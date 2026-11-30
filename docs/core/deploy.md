@@ -53,13 +53,17 @@ You can get a plan there too and set the API keys in the config.js file.
 
 GraphHopper can handle the world-wide [OpenStreetMap road network](http://planet.osm.org/).
 
-Parsing this planet file and creating the GraphHopper base graph requires ~60GB RAM and takes ~3h for the import. If you can accept
-much slower import times (3 days!) this can be reduced to 31GB RAM when you set `graph.dataaccess.default_type: MMAP` in the config file.
-As of May 2022 the graph has around 415M edges (150M for Europe, 86M for North America).
+As of November 2026 the graph has around 590M edges (205M for Europe). Measured with car, bike and foot profiles,
+elevation (pmtiles zoom 11) and `prepare.subnetworks.threads: 1`:
 
-Running the CH preparation, required for best response times, needs ~120GB RAM and the additional CH preparation takes ~25 hours
-(for the car profile with turn cost) but heavily depends on the CPU and memory speed. Without turn cost
-support, e.g. sufficient for bike, it takes much less (~5 hours).
+ * without CH: 64GB RAM with `-Xmx52g` and `graph.dataaccess.default_type: FOREIGN_MMAP`, import takes ~16h.
+   More heap is slower as less memory is left for the page cache. With ~128GB RAM and `FOREIGN_ANON` it takes ~4.5h.
+ * with CH for car (turn costs): 128GB RAM with `-Xmx70g`, `graph.dataaccess.default_type: FOREIGN_ANON`,
+   `graph.dataaccess.type.shortcuts_.*: FOREIGN_MMAP` and `graph.dataaccess.type.nodes_ch.*: FOREIGN_MMAP`.
+   Import plus CH preparation takes ~33h. Europe needs 40GB RAM (`-Xmx22g`) and ~6.5h.
+
+The JVM options `-XX:MinHeapFreeRatio=5 -XX:MaxHeapFreeRatio=10 -XX:G1PeriodicGCInterval=30000` reduce memory usage.
+More profiles need more memory, see [#3053](https://github.com/graphhopper/graphhopper/issues/3053).
 
 Running the LM preparation for the car profile needs ~80GB RAM and
 the additional LM preparation takes ~4 hours.
