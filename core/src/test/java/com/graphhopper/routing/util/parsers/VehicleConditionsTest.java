@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class VehicleConditionsTest {
     private final VehicleConditions truck = new VehicleConditions(List.of("hgv", "motor_vehicle", "vehicle", "access"),
-            Set.of("yes", "destination")).weight(26).height(3.7).width(2.55, 0.45).length(12).axes(3).hgv(true);
+            Set.of("yes", "destination")).weight(26).height(3.7).width(2.55, 0.45).length(12).hgv(true);
 
     @Test
     public void conditional() {
@@ -94,11 +94,8 @@ class VehicleConditionsTest {
         way.setTag("hgv:conditional", "yes @ (weight > 7.5)");
         assertFalse(truck.exceedsLimits(way));
         way.clearTags();
-        way.setTag("maxaxleload", "8.6");
-        assertTrue(truck.exceedsLimits(way));
-        way.setTag("maxaxleload", "8.6 t");
-        assertTrue(truck.exceedsLimits(way));
-        way.setTag("maxaxleload", "9");
+        // actual axle load depends on the unknown payload
+        way.setTag("maxaxleload", "4");
         assertFalse(truck.exceedsLimits(way));
         way.clearTags();
 

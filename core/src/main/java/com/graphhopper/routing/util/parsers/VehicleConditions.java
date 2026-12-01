@@ -26,7 +26,8 @@ import java.util.Set;
 
 /**
  * Evaluates the non-temporal conditional restrictions ("no @ (weight > 7.5)", "no @ hgv", "none @ delivery") and the
- * dimension limits (maxweight, maxheight, maxwidth, maxlength, maxaxleload) for a vehicle of the given dimensions.
+ * dimension limits (maxweight, maxheight, maxwidth, maxlength) for a vehicle of the given dimensions. maxaxleload is
+ * ignored: it limits the actual axle load, which depends on the unknown payload.
  * Temporal conditions are not evaluated here, see OSMTemporalAccessParser.
  */
 public class VehicleConditions {
@@ -37,7 +38,6 @@ public class VehicleConditions {
     private final List<String> liftKeys;
     private final Set<String> allowed;
     private double weight = 2.5, height = 2, width = 1.9, mirrorWidth = 0, length = 4.5;
-    private int axes = 2;
     private boolean hgv;
 
     /**
@@ -72,11 +72,6 @@ public class VehicleConditions {
 
     public VehicleConditions length(double length) {
         this.length = length;
-        return this;
-    }
-
-    public VehicleConditions axes(int axes) {
-        this.axes = axes;
         return this;
     }
 
@@ -134,9 +129,8 @@ public class VehicleConditions {
     }
 
     /**
-     * @return true if a maxheight, maxwidth, maxlength, maxweight(rating) or maxaxleload tag is below the vehicle
-     * dimensions. A weight limit is lifted by its own conditional or an access conditional with an allowed value,
-     * e.g. maxweightrating:hgv:conditional=none @ destination or access:conditional=yes @ (weight > 7.5)
+     * @return true if a maxheight, maxwidth, maxlength or maxweight(rating) tag is below the vehicle dimensions. A
+     * weight limit is lifted by its own conditional or an access conditional with an allowed value, e.g. maxweightrating:hgv:conditional=none @ destination or access:conditional=yes @ (weight > 7.5)
      */
     public boolean exceedsLimits(ReaderWay way) {
         // bridges often tag their own height instead of a limit, https://discuss.graphhopper.com/t/1468
@@ -148,9 +142,7 @@ public class VehicleConditions {
             return true;
         if (meter(way, "maxlength") < length || hgv && meter(way, "maxlength:hgv") < length)
             return true;
-        if (exceedsWeight(way, WEIGHT_KEYS) || hgv && exceedsWeight(way, HGV_WEIGHT_KEYS))
-            return true;
-        return tons(way, "maxaxleload") < weight / axes;
+        return exceedsWeight(way, WEIGHT_KEYS) || hgv && exceedsWeight(way, HGV_WEIGHT_KEYS);
     }
 
     private boolean exceedsWeight(ReaderWay way, List<String> weightKeys) {
