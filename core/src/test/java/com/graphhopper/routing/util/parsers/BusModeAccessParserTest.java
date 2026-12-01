@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -274,8 +275,14 @@ class BusModeAccessParserTest {
         parser.handleWayTags(edgeId, access, way, null);
         assertFalse(busAccessEnc.getBool(false, edgeId, access));
 
-        // a locked gate is passable with destination
-        way.setTag("node_tags", List.of(Map.of("barrier", "gate", "locked", "yes", "access", "destination"), Map.of()));
+        // a locked gate is passable with an explicit permission or destination, but not with customers
+        for (String value : List.of("destination", "permissive", "customers")) {
+            way.setTag("node_tags", List.of(Map.of("barrier", "gate", "locked", "yes", "access", value), Map.of()));
+            access = new ArrayEdgeIntAccess(1);
+            parser.handleWayTags(edgeId, access, way, null);
+            assertEquals(!value.equals("customers"), busAccessEnc.getBool(false, edgeId, access), value);
+        }
+        way.setTag("node_tags", List.of(Map.of("barrier", "gate", "access", "customers"), Map.of()));
         access = new ArrayEdgeIntAccess(1);
         parser.handleWayTags(edgeId, access, way, null);
         assertTrue(busAccessEnc.getBool(false, edgeId, access));

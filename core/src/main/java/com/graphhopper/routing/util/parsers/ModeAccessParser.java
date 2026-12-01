@@ -15,7 +15,8 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-import static com.graphhopper.routing.util.parsers.AccessResolver.ALLOWED;
+import static com.graphhopper.routing.util.parsers.AccessResolver.INTENDED;
+import static com.graphhopper.routing.util.parsers.AccessResolver.PURPOSE;
 import static com.graphhopper.routing.util.parsers.AccessResolver.RESTRICTED;
 
 /**
@@ -40,7 +41,7 @@ public class ModeAccessParser implements TagParser {
         static final Predicate<ReaderWay> EMERGENCY_ACCESS = way -> way.hasTag("highway", "service") && way.hasTag("service", "emergency_access");
 
         final List<String> restrictionKeys;
-        Set<String> allowed = ALLOWED;
+        Set<String> allowed = INTENDED;
         Set<String> restricted = RESTRICTED;
         final List<Predicate<ReaderWay>> blocked = new ArrayList<>(List.of(IMPASSABLE, EMERGENCY_ACCESS));
         Set<String> highways;
@@ -48,25 +49,20 @@ public class ModeAccessParser implements TagParser {
         Map<String, Map<String, String>> barrierDefaults = AccessResolver.BARRIER_TYPE_DEFAULTS;
         Set<String> onewayHighways = Set.of("motorway", "motorway_link");
         List<String> backwardLaneKeys = List.of();
-        Set<String> lockedValues = ALLOWED;
         boolean unknownBarrierValueHides;
         boolean impliedFerryAccess;
         VehicleConditions conditions;
 
         /**
          * A motor vehicle like the car, see createCar: highway allowlist, pedestrian only if explicitly allowed,
-         * oneway implied by motorway but not by motorway_link, customers unknown.
+         * oneway implied by motorway but not by motorway_link.
          */
         public static Options motorVehicle(List<String> restrictionKeys) {
-            Set<String> restricted = new HashSet<>(RESTRICTED);
-            restricted.remove("customers");
             return new Options(restrictionKeys).
-                    values(ALLOWED, restricted).
                     highways(CAR_HIGHWAYS).
                     impliedDefaults(way -> way.hasTag("highway", "pedestrian") ? Map.of("access", "no") : Map.of()).
                     barrierDefaults(barriers(CAR_BARRIERS)).
                     onewayHighways(Set.of("motorway")).
-                    lockedValues(AccessResolver.INTENDED).
                     unknownBarrierValueHides(true).
                     impliedFerryAccess(true);
         }
@@ -82,11 +78,14 @@ public class ModeAccessParser implements TagParser {
 
         public Options(List<String> restrictionKeys) {
             this.restrictionKeys = restrictionKeys;
+            allow(Set.of("destination", "customers"), Set.of());
             impliedFerryAccess = restrictionKeys.contains("motorcar");
         }
 
         /**
-         * Moves the given values from restricted to allowed (allow) or adds them to restricted (restrict).
+         * Moves the given values from restricted to allowed (allow) or adds them to restricted (restrict). The
+         * values with a purpose (destination, customers, delivery, private, permit, service, military) can be
+         * moved both ways.
          */
         public Options allow(Set<String> allow, Set<String> restrict) {
             Set<String> allowed = new HashSet<>(this.allowed), restricted = new HashSet<>(this.restricted);
@@ -97,8 +96,9 @@ public class ModeAccessParser implements TagParser {
                     throw new IllegalArgumentException("cannot allow '" + value + "' — not a known restricted value");
             }
             for (String value : restrict) {
-                if (allowed.contains(value))
+                if (allowed.contains(value) && !PURPOSE.contains(value))
                     throw new IllegalArgumentException("cannot restrict '" + value + "' — it is an allowed value");
+                allowed.remove(value);
                 restricted.add(value);
             }
             return values(allowed, restricted);
@@ -181,15 +181,6 @@ public class ModeAccessParser implements TagParser {
         }
 
         /**
-         * @param lockedValues the access values that make a barrier with locked=yes passable, default: yes,
-         *                     designated, official, permissive and destination
-         */
-        public Options lockedValues(Set<String> lockedValues) {
-            this.lockedValues = lockedValues;
-            return this;
-        }
-
-        /**
          * @param unknownBarrierValueHides true if an unknown node value like motor_vehicle=unknown hides the less specific
          *                                 keys of a barrier, default: false (skipped like for ways)
          */
@@ -235,7 +226,7 @@ public class ModeAccessParser implements TagParser {
         this.roundaboutEnc = roundaboutEnc;
         this.options = options;
         resolver = new AccessResolver(options.restrictionKeys, options.allowed, options.restricted,
-                options.impliedDefaults, options.barrierDefaults, options.conditions, options.lockedValues,
+                options.impliedDefaults, options.barrierDefaults, options.conditions,
                 options.unknownBarrierValueHides);
         blockingRules = options.blockingRules();
         largerVehicleFerryAccess = options.impliedFerryAccess && !options.restrictionKeys.contains("hgv");
@@ -369,7 +360,7 @@ public class ModeAccessParser implements TagParser {
         for (int i = 0; i < directionKeys.size(); i++) {
             String value = way.getTag(directionKeys.get(i));
             if (value != null) return "no".equals(value) || !intended && resolver.isRestricted(value);
-            intended |= way.hasTag(options.restrictionKeys.get(i), AccessResolver.INTENDED);
+            intended |= way.hasTag(options.restrictionKeys.get(i), INTENDED);
         }
         return false;
     }

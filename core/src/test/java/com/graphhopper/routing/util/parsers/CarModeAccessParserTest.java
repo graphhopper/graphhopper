@@ -47,6 +47,24 @@ class CarModeAccessParserTest {
     }
 
     @Test
+    public void testPurposeValues() {
+        ReaderWay way = new ReaderWay(1);
+        way.setTag("highway", "service");
+        ModeAccessParser restricting = createParser(em, new PMap().putObject("restrict", "destination;customers"));
+        ModeAccessParser allowing = createParser(em, new PMap().putObject("allow", "delivery;military").putObject("block_private", false));
+        EdgeIntAccess edgeIntAccess;
+        for (String value : List.of("destination", "customers", "delivery", "private", "military")) {
+            way.setTag("motor_vehicle", value);
+            assertEquals(value.equals("destination") || value.equals("customers"), isAccessible(way), value);
+            restricting.handleWayTags(1, edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags() * 2), way, null);
+            assertFalse(accessEnc.getBool(false, 1, edgeIntAccess), value);
+            allowing.handleWayTags(1, edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags() * 2), way, null);
+            assertTrue(accessEnc.getBool(false, 1, edgeIntAccess), value);
+        }
+        assertThrows(IllegalArgumentException.class, () -> createParser(em, new PMap().putObject("restrict", "yes")));
+    }
+
+    @Test
     public void testAccess() {
         ReaderWay way = new ReaderWay(1);
         assertFalse(isAccessible(way));

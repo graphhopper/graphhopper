@@ -31,9 +31,10 @@ import static com.graphhopper.routing.util.parsers.OSMTemporalAccessParser.hasPe
  */
 class AccessResolver {
     static final Set<String> INTENDED = Set.of("yes", "designated", "official", "permissive");
-    static final Set<String> ALLOWED = Set.of("yes", "designated", "official", "permissive", "destination");
-    static final Set<String> RESTRICTED = Set.of("no", "restricted", "military", "emergency",
-            "private", "permit", "service", "delivery", "customers", "agricultural", "forestry");
+    // access with a purpose: restricted unless the mode allows the value, see ModeAccessParser.Options.allow
+    static final Set<String> PURPOSE = Set.of("destination", "customers", "delivery", "private", "permit", "service", "military");
+    static final Set<String> RESTRICTED = Set.of("no", "restricted", "emergency", "agricultural", "forestry",
+            "destination", "customers", "delivery", "private", "permit", "service", "military");
     private static final Map<String, String> MOTORROAD_DEFAULTS = Map.of("foot", "no", "bicycle", "no");
     static final Map<String, Map<String, String>> HIGHWAY_TYPE_DEFAULTS;
     static final Map<String, Map<String, String>> BARRIER_TYPE_DEFAULTS;
@@ -100,27 +101,24 @@ class AccessResolver {
     private final Function<ReaderWay, Map<String, String>> impliedDefaults;
     private final Map<String, Map<String, String>> barrierDefaults;
     private final VehicleConditions conditions;
-    private final Set<String> lockedValues;
     private final boolean unknownBarrierValueHides;
 
     /**
      * @param impliedDefaults the access values implied by the way tags per restriction key, see osmDefaults
      * @param barrierDefaults the access values implied by a barrier node per barrier value and restriction key
      * @param conditions      evaluates key:conditional, null to ignore non-temporal conditionals
-     * @param lockedValues    the access values that make a barrier with locked=yes passable
      * @param unknownBarrierValueHides true if an unknown node value hides the less specific keys of a barrier
      */
     AccessResolver(List<String> restrictionKeys, Set<String> allowed, Set<String> restricted,
                           Function<ReaderWay, Map<String, String>> impliedDefaults,
                           Map<String, Map<String, String>> barrierDefaults, VehicleConditions conditions,
-                          Set<String> lockedValues, boolean unknownBarrierValueHides) {
+                          boolean unknownBarrierValueHides) {
         this.restrictionKeys = restrictionKeys;
         this.allowed = allowed;
         this.restricted = restricted;
         this.impliedDefaults = impliedDefaults;
         this.barrierDefaults = barrierDefaults;
         this.conditions = conditions;
-        this.lockedValues = lockedValues;
         this.unknownBarrierValueHides = unknownBarrierValueHides;
     }
 
@@ -204,7 +202,9 @@ class AccessResolver {
                 break;
             }
         }
-        return restricted.contains(nodeValue) || "yes".equals(nodeTags.get("locked")) && !lockedValues.contains(nodeValue);
+        // a locked barrier needs an explicit permission. destination passes too, the custom model can still avoid it
+        return restricted.contains(nodeValue) || "yes".equals(nodeTags.get("locked"))
+                && !INTENDED.contains(nodeValue) && !"destination".equals(nodeValue);
     }
 
     /**
