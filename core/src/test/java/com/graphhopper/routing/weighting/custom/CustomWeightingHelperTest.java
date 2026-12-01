@@ -12,6 +12,8 @@ import com.graphhopper.util.*;
 import com.graphhopper.util.shapes.GHPoint3D;
 import com.graphhopper.util.shapes.Polygon;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.Arrays;
 import java.util.List;
@@ -176,8 +178,10 @@ class CustomWeightingHelperTest {
         assertEquals(10, weighting.calcTurnWeight(edge25.getEdge(), 2, edge12.getEdge()));
     }
 
-    @Test
-    public void testCalcChangeAngleBarrierEdge() {
+    @ParameterizedTest
+    // a barrier at the first or last node of its way only knows one neighbour
+    @CsvSource({"true,true", "true,false", "false,true"})
+    public void testCalcChangeAngleBarrierEdge(boolean withPrev, boolean withNext) {
         // a "barrier" edge has two endpoints at exactly the same lat/lon (see
         // WaySegmentParser#splitSegmentAtSplitNodes). The change angle when entering or leaving
         // such an edge on an otherwise straight road must still be ~0, not a U-turn.
@@ -201,8 +205,8 @@ class CustomWeightingHelperTest {
         EdgeIteratorState edge12 = handleWayTags(edgeIntAccess, calc, graph.edge(1, 2), List.of());
         // simulate the transient tags that WaySegmentParser attaches for barrier edges
         ReaderWay barrierWay = new ReaderWay(2);
-        barrierWay.setTag("gh:barrier_prev_point", new GHPoint3D(prevLat, prevLon, Double.NaN));
-        barrierWay.setTag("gh:barrier_next_point", new GHPoint3D(nextLat, nextLon, Double.NaN));
+        if (withPrev) barrierWay.setTag("gh:barrier_prev_point", new GHPoint3D(prevLat, prevLon, Double.NaN));
+        if (withNext) barrierWay.setTag("gh:barrier_next_point", new GHPoint3D(nextLat, nextLon, Double.NaN));
         EdgeIteratorState edge23 = graph.edge(2, 3);
         barrierWay.setTag("point_list", edge23.fetchWayGeometry(FetchMode.ALL));
         calc.handleWayTags(edge23.getEdge(), edgeIntAccess, barrierWay, null);

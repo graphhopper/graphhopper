@@ -44,8 +44,9 @@ public class OrientationCalculator implements TagParser {
             GHPoint prev = way.getTag("gh:barrier_prev_point", null);
             GHPoint next = way.getTag("gh:barrier_next_point", null);
             if (prev != null || next != null) {
-                if (next == null) next = prev;
-                if (prev == null) prev = next;
+                // the barrier is the first or last node of its way: assume the road continues straight
+                if (next == null) next = mirror(prev, pointList);
+                if (prev == null) prev = mirror(next, pointList);
                 PointList replaced = new PointList(3, false);
                 replaced.add(prev.getLat(), prev.getLon());
                 replaced.add(pointList.getLat(0), pointList.getLon(0));
@@ -69,6 +70,10 @@ public class OrientationCalculator implements TagParser {
             orientationEnc.setDecimal(false, edgeId, edgeIntAccess, azimuth);
             orientationEnc.setDecimal(true, edgeId, edgeIntAccess, revAzimuth);
         }
+    }
+
+    private static GHPoint mirror(GHPoint point, PointList barrier) {
+        return new GHPoint(2 * barrier.getLat(0) - point.getLat(), 2 * barrier.getLon(0) - point.getLon());
     }
 }
 
