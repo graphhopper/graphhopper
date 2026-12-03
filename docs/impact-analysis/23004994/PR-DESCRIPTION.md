@@ -121,14 +121,16 @@ Static tools cannot show how the framework behaves at run time. So I sent test r
 
 ### AI assistant (extra helper, not the main tool)
 
-I used Claude Code (an AI coding assistant) as an extra helper. **Prompts used** (written here in a shorter, formal form; the original messages were informal chat):
-1. *"Read the original GraphHopper repository, our group's fork and the attached assignment brief. Suggest a change request that is different from the ones my team members have chosen. Then help me do the impact analysis on my own branch, `assignment_SohChangZheng`, using the same report structure as my group."*
-2. *"My matric number is 23004994. Please continue with the analysis."*
-3. *"Keep the pull request as a draft so I can check it first."* After my review I asked for changes: *"Use simpler English, redraw the graph in draw.io in black and white, remove the comma before 'and' and check the report again against the assignment brief and the code."*
+I used Claude Code (an AI coding assistant) as an extra helper. **Prompts used** (shortened and written in formal wording; the meaning is the same as my original messages):
+1. *"Using the assignment brief and our group's fork, suggest a suitable change request that does not overlap with my team members' CRs. Then carry out the impact analysis on my branch `assignment_SohChangZheng`, following the report structure used by my group."*
+2. *"My matric number is 23004994. Please continue."*
+3. *"Keep the pull request as a draft for my review."* After reviewing it: *"Revise the draft: simplify the language, redraw the graph in draw.io in black and white, fix the punctuation and re-check the report against the brief and the code."*
 
-What the assistant did for each prompt:
-- **Prompt 1–2:** listed open upstream issues and suggested #2773, because it is in a different area from my team's CRs. It built the project, wrote and ran the scripts in `scripts/` (jdeps, git grep, git log, curl) and drafted the CIS, the graph and the candidate false positives and DIS items.
-- **Prompt 3:** checked the report against every task in the brief (A1–A4, B1–B5, the CIS columns, the graph, the hand trace, the FPIS/DIS items and the tool reflection). It also checked all 28 file and line references against the code at commit `0fbbee79d`. All of them matched; one reference (`web-api/pom.xml`) was made more exact.
+What the assistant did:
+- **Prompts 1–2:** listed open upstream issues and suggested #2773, because it is in a different area from my team's CRs. It built the project, wrote and ran the scripts in `scripts/` (jdeps, git grep, git log, curl) and drafted the CIS, the graph and the candidate false positives and DIS items.
+- **Prompt 3:** revised the report as asked. It checked the report against every task in the brief and checked all 28 file and line references against the code at commit `0fbbee79d`. All of them matched; one reference (`web-api/pom.xml`) was made more exact.
+
+My own part: I confirmed the CR with my team, reviewed the draft and asked for the corrections above.
 
 I checked every item against the code and the tool output above. Items that came from the assistant's code reading (not directly from a tool) are marked **(AI)** in the CIS table.
 
