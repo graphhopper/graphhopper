@@ -2,7 +2,7 @@
 
 **Student:** Soh Chang Zheng (23004994) · **Branch:** `assignment_SohChangZheng` · **Repository:** group fork of GraphHopper, analysed at commit `0fbbee79d` (fork `master`, 1 Dec 2026). All line numbers refer to this commit.
 
-All screenshots and the graph are in [`docs/impact-analysis/23004994/`](https://github.com/DYing04/graphhopper-sme-project/tree/assignment_SohChangZheng/docs/impact-analysis/23004994). The scripts that made the screenshots are in [`scripts/`](https://github.com/DYing04/graphhopper-sme-project/tree/assignment_SohChangZheng/docs/impact-analysis/23004994/scripts). The full tool output is in [`raw/`](https://github.com/DYing04/graphhopper-sme-project/tree/assignment_SohChangZheng/docs/impact-analysis/23004994/raw), so every number can be checked. Paths are relative to the repository root. `.../` means `src/main/java/com/graphhopper/`.
+All screenshots and the graph are in [`docs/impact-analysis/23004994/`](https://github.com/DYing04/graphhopper-sme-project/tree/assignment_SohChangZheng/docs/impact-analysis/23004994). The PowerShell scripts that made the screenshots are in [`scripts/powershell/`](https://github.com/DYing04/graphhopper-sme-project/tree/assignment_SohChangZheng/docs/impact-analysis/23004994/scripts/powershell). The full tool output is in [`raw/`](https://github.com/DYing04/graphhopper-sme-project/tree/assignment_SohChangZheng/docs/impact-analysis/23004994/raw), so every number can be checked. Paths are relative to the repository root. `.../` means `src/main/java/com/graphhopper/`.
 
 ---
 
@@ -70,7 +70,7 @@ The only traceability links are informal. Some commit messages name the change (
 
 I used three tools: two static tools (`jdeps` and `git grep`) and one version history tool (`git log`). I also checked some results on a running server. I used an AI assistant as an extra helper.
 
-**How the screenshots were made:** each screenshot (01–06) shows the real output of one script in `scripts/`. I ran them with bash on Linux. The fork was checked out on my branch and built with Maven. In the screenshots, yellow lines starting with `$` are commands. Cyan lines starting with `#` are my notes. Green `==` lines are headings. Lines longer than 170 characters are cut with `…`. The full output is in `raw/`.
+**How the screenshots were made:** each screenshot (01–06) shows the real output of one PowerShell script in `scripts/powershell/`. I ran them in Windows PowerShell on my PC. The fork was checked out on my branch and built with Maven. In the screenshots, yellow lines starting with `PS>` are the commands. Cyan lines starting with `#` are my notes. Green `==` lines are headings. To fit the window, long paths are shortened (`.../` = `src/main/java/com/graphhopper/`) and very long lines are cut with `...`. The same analysis is also available as bash scripts in `scripts/`.
 
 ### Tool 1: `jdeps` (static analysis, class dependency graph)
 

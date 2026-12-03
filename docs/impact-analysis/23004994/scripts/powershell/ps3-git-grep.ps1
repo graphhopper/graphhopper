@@ -10,7 +10,7 @@ if ($Part -eq 1) {
 } else {
     Show-Cmd 'git grep -n -e "application/gpx+xml" -e "contentType:" -e "Content-Type" -e "/match?" -- <main code, web page, docs>'
     git -c color.ui=never grep -n -e "application/gpx+xml" -e "contentType:" -e "Content-Type" -e "/match?" -e 'basePath = .match.' -- `
-        web-bundle/src/main web/src/main map-matching/README.md docs client-hc/src/main ':!*bundle.*.js' | Out-Short
+        web-bundle/src/main web/src/main map-matching/README.md docs client-hc/src/main ':!*bundle.*.js' ':!docs/impact-analysis' | Out-Short
     Show-Cmd 'git grep -n -A1 "Access-Control-Allow-Headers" -- web-bundle/src/main   # CORS for browser JSON POSTs'
     git -c color.ui=never grep -n -A1 "Access-Control-Allow-Headers" -- web-bundle/src/main | Out-Short
     Show-Cmd 'git grep -n -e "addDeserializer(GHPoint" -e "static GHPoint fromJson" -- web-api/src/main   # JSON [lon,lat] -> GHPoint'
