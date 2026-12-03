@@ -17,6 +17,6 @@ $files | ForEach-Object {
     Select-Object -First 20 | ForEach-Object { '   {0,3}  {1}' -f $_.Count, $_.Name }
 
 Show-Cmd "git show --stat d87656ff0      # the last change to the request body of /match"
-git show --stat --format='%h %ad %s' --date=short d87656ff0
+git -c color.ui=never show --stat --format='%h %ad %s' --date=short d87656ff0 | Out-Short
 Show-Cmd "git log --follow -S Consumes --format='%h %ad %s' --date=short -- $F   # when was the accepted input format set?"
-git log --follow -S Consumes --format='%h %ad %s' --date=short -- $F
+git -c color.ui=never log --follow -S Consumes --format='%h %ad %s' --date=short -- $F | Out-Short
