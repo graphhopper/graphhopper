@@ -1,0 +1,663 @@
+== e6a535bc4 2026-08-26 Improve instructions for customized profiles (#3394)
+   CHANGELOG.md
+   config-example.yml
+   core/src/main/java/com/graphhopper/GraphHopper.java
+   core/src/main/java/com/graphhopper/config/Profile.java
+   core/src/main/java/com/graphhopper/routing/InstructionsFromEdges.java
+   core/src/main/java/com/graphhopper/routing/InstructionsOutgoingEdges.java
+   core/src/main/java/com/graphhopper/routing/Router.java
+   core/src/main/java/com/graphhopper/util/PathMerger.java
+   core/src/test/java/com/graphhopper/routing/HeadingAndCustomModelRoutingTest.java
+   core/src/test/java/com/graphhopper/routing/PathTest.java
+   navigation/src/main/java/com/graphhopper/navigation/NavigateResource.java
+   navigation/src/test/java/com/graphhopper/navigation/DistanceConfigTest.java
+   reader-gtfs/src/main/java/com/graphhopper/gtfs/TripFromLabel.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web/src/main/java/com/graphhopper/application/cli/MatchCommand.java
+== cfc7184b7 2026-06-01 Reduce log verbosity of map matching, log ms instead of ns (#3358)
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+== 25494d285 2026-03-09 map matching: add U-turn edges at candidate nodes and debug visualizer
+   map-matching/src/main/java/com/graphhopper/matching/Distributions.java
+   map-matching/src/main/java/com/graphhopper/matching/MapMatching.java
+   map-matching/src/main/java/com/graphhopper/matching/MatchDebugInfo.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web-bundle/src/main/resources/com/graphhopper/maps/map-matching/debug.html
+   web/src/test/java/com/graphhopper/application/MapMatchingTest.java
+   web/src/test/resources/debug-visualizer-template.html
+== 11c42b37d 2025-08-25 Upgrade dropwizard to 4.0.15 (#3188)
+   navigation/src/main/java/com/graphhopper/navigation/NavigateResource.java
+   pom.xml
+   reader-gtfs/pom.xml
+   reader-gtfs/src/main/java/com/graphhopper/gtfs/PtRouterFreeWalkImpl.java
+   reader-gtfs/src/main/java/com/graphhopper/gtfs/PtRouterImpl.java
+   reader-gtfs/src/main/java/com/graphhopper/gtfs/PtRouterTripBasedImpl.java
+   web-bundle/pom.xml
+   web-bundle/src/main/java/com/graphhopper/http/CORSFilter.java
+   web-bundle/src/main/java/com/graphhopper/http/GHJerseyViolationExceptionMapper.java
+   web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java
+   web-bundle/src/main/java/com/graphhopper/http/IllegalArgumentExceptionMapper.java
+   web-bundle/src/main/java/com/graphhopper/http/MultiExceptionGPXMessageBodyWriter.java
+   web-bundle/src/main/java/com/graphhopper/http/MultiExceptionMapper.java
+   web-bundle/src/main/java/com/graphhopper/http/PtRedirectFilter.java
+   web-bundle/src/main/java/com/graphhopper/http/RealtimeConfiguration.java
+   web-bundle/src/main/java/com/graphhopper/http/RealtimeFeedLoadingCache.java
+   web-bundle/src/main/java/com/graphhopper/http/TypeGPXFilter.java
+   web-bundle/src/main/java/com/graphhopper/resources/HealthCheckResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/I18NResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/InfoResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/IsochroneResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/MVTResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/NearestResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/PtIsochroneResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/PtMVTResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/PtRouteResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/SPTResource.java
+   web/src/main/java/com/graphhopper/application/GraphHopperApplication.java
+   web/src/main/java/com/graphhopper/application/GraphHopperServerConfiguration.java
+   web/src/main/java/com/graphhopper/application/resources/RootResource.java
+   web/src/test/java/com/graphhopper/application/resources/IsochroneResourceTest.java
+   web/src/test/java/com/graphhopper/application/resources/MapMatchingResourceTest.java
+   web/src/test/java/com/graphhopper/application/resources/MapMatchingResourceTurnCostsTest.java
+   web/src/test/java/com/graphhopper/application/resources/PtIsochroneTest.java
+   web/src/test/java/com/graphhopper/application/resources/PtRouteResourceTest.java
+   web/src/test/java/com/graphhopper/application/resources/PtRouteResourceTripBasedTest.java
+   web/src/test/java/com/graphhopper/application/resources/RouteResourceCustomModelLMTest.java
+   web/src/test/java/com/graphhopper/application/resources/RouteResourceTest.java
+   web/src/test/java/com/graphhopper/application/resources/Util.java
+   web/src/test/java/com/graphhopper/application/util/TestUtils.java
+== 05b2db573 2024-09-17 Stop using javax.annotation.Nullable
+   web-bundle/src/main/java/com/graphhopper/http/DurationParam.java
+   web-bundle/src/main/java/com/graphhopper/http/GHLocationParam.java
+   web-bundle/src/main/java/com/graphhopper/http/GHPointParam.java
+   web-bundle/src/main/java/com/graphhopper/http/OffsetDateTimeParam.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java
+== 307db953e 2024-04-18 higher default precision for way geometry (#2950)
+   core/src/main/java/com/graphhopper/routing/OSMReaderConfig.java
+   core/src/main/java/com/graphhopper/routing/Router.java
+   core/src/test/java/com/graphhopper/GraphHopperTest.java
+   reader-gtfs/src/test/java/com/graphhopper/FreeWalkIT.java
+   reader-gtfs/src/test/java/com/graphhopper/GraphHopperMultimodalIT.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java
+   web/src/test/java/com/graphhopper/application/MapMatchingTest.java
+   web/src/test/java/com/graphhopper/application/resources/IsochroneResourceTest.java
+   web/src/test/java/com/graphhopper/application/resources/MVTResourceTest.java
+   web/src/test/java/com/graphhopper/application/resources/RouteResourceClientHCTest.java
+   web/src/test/java/com/graphhopper/application/resources/RouteResourceCustomModelTest.java
+   web/src/test/java/com/graphhopper/application/resources/RouteResourceLeipzigTest.java
+   web/src/test/java/com/graphhopper/application/resources/RouteResourceTest.java
+== 322be2aa4 2024-04-04 polyline multiplier (#2951)
+   client-hc/src/main/java/com/graphhopper/api/GHMatrixBatchRequester.java
+   client-hc/src/main/java/com/graphhopper/api/GHMatrixSyncRequester.java
+   client-hc/src/main/java/com/graphhopper/api/GraphHopperWeb.java
+   client-hc/src/test/java/com/graphhopper/api/GraphHopperWebTest.java
+   docs/web/api-doc.md
+   web-api/src/main/java/com/graphhopper/jackson/GHResponseDeserializer.java
+   web-api/src/main/java/com/graphhopper/jackson/GraphHopperModule.java
+   web-api/src/main/java/com/graphhopper/jackson/ResponsePathDeserializerHelper.java
+   web-api/src/main/java/com/graphhopper/jackson/ResponsePathSerializer.java
+   web-api/src/test/java/com/graphhopper/jackson/PathDetailDeserializerTest.java
+   web-api/src/test/java/com/graphhopper/jackson/ResponsePathRepresentationTest.java
+   web-api/src/test/java/com/graphhopper/jackson/RouteResourceRepresentationTest.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/PtRouteResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java
+   web/src/test/java/com/graphhopper/application/resources/ExtendedJsonResponseTest.java
+   web/src/test/java/com/graphhopper/application/resources/MapMatchingResourceTest.java
+   web/src/test/java/com/graphhopper/application/resources/MapMatchingResourceTurnCostsTest.java
+   web/src/test/java/com/graphhopper/application/resources/RouteResourceClientHCTest.java
+== 710b821a7 2024-04-01 move copyrights to config
+   core/src/main/java/com/graphhopper/GraphHopperConfig.java
+   web-api/src/main/java/com/graphhopper/jackson/ResponsePathSerializer.java
+   web-bundle/src/main/java/com/graphhopper/resources/IsochroneResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/PtIsochroneResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/PtRouteResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java
+   web/src/test/java/com/graphhopper/application/resources/RouteResourceTest.java
+== d87656ff0 2024-03-17 mapmatching: request body must not be null
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+== b5a27c108 2024-03-12 mapmatching: change default gpc_accuracy; this should be better for literally everyone
+   map-matching/src/main/java/com/graphhopper/matching/MapMatching.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web/src/test/java/com/graphhopper/application/MapMatchingTest.java
+== 90fda0a9a 2023-09-25 include osm date in response, replaces #2818 (#2877)
+   web-api/src/main/java/com/graphhopper/jackson/ResponsePathSerializer.java
+   web-bundle/src/main/java/com/graphhopper/resources/IsochroneResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/PtRouteResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java
+== b17d84ad8 2022-11-10 Revert "Remove outdated comment and rule"
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+== 03e64dac8 2022-11-10 Remove outdated comment and rule
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+== 9668e4ddb 2022-10-27 remove (low) maxvisitednodes default for mapmatching #2677
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+== b907cdfb8 2022-09-26 units
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+== 5fff1eec6 2022-09-24 mapmatching: structured and more informative logging
+   map-matching/src/main/java/com/graphhopper/matching/MapMatching.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java
+== 7adbce541 2022-09-17 MapMatching router interface
+   map-matching/src/main/java/com/graphhopper/matching/MapMatching.java
+   map-matching/src/main/java/com/graphhopper/matching/ObservationWithCandidateStates.java
+   web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+== abbee4e62 2022-09-09 map match without graphhopper class (#2657)
+   map-matching/src/main/java/com/graphhopper/matching/MapMatching.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web/src/main/java/com/graphhopper/application/cli/MatchCommand.java
+   web/src/test/java/com/graphhopper/application/MapMatching2Test.java
+   web/src/test/java/com/graphhopper/application/MapMatchingTest.java
+== 0a0264a5f 2022-07-24 renamed DouglasPeucker to RamerDouglasPeucker
+   CHANGELOG.md
+   core/src/main/java/com/graphhopper/reader/osm/OSMReader.java
+   core/src/main/java/com/graphhopper/routing/OSMReaderConfig.java
+   core/src/main/java/com/graphhopper/routing/Router.java
+   core/src/main/java/com/graphhopper/routing/RouterConfig.java
+   core/src/main/java/com/graphhopper/util/PathMerger.java
+   core/src/main/java/com/graphhopper/util/PathSimplification.java
+   core/src/main/java/com/graphhopper/util/RamerDouglasPeucker.java
+   core/src/test/java/com/graphhopper/util/PathSimplificationTest.java
+   core/src/test/java/com/graphhopper/util/RamerDouglasPeuckerTest.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+== 09ed4d2d4 2022-07-21 ProfileResolver only resolves name of the profile (#2629)
+   web-bundle/src/main/java/com/graphhopper/http/ProfileResolver.java
+   web-bundle/src/main/java/com/graphhopper/resources/IsochroneResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/SPTResource.java
+== b85ba214b 2022-07-21 Make profile resolving more flexible for web API (#2629)
+   web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java
+   web-bundle/src/main/java/com/graphhopper/http/LegacyProfileResolver.java
+   web-bundle/src/main/java/com/graphhopper/http/ProfileResolver.java
+   web-bundle/src/main/java/com/graphhopper/resources/IsochroneResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/SPTResource.java
+   web-bundle/src/test/java/com/graphhopper/http/CHLegacyProfileSelectorTest.java
+   web-bundle/src/test/java/com/graphhopper/http/LMLegacyProfileSelectorTest.java
+   web-bundle/src/test/java/com/graphhopper/http/LegacyProfileResolverTest.java
+   web/src/test/java/com/graphhopper/application/resources/MapMatchingResourceTurnCostsTest.java
+   web/src/test/java/com/graphhopper/application/resources/RouteResourceProfileSelectionTest.java
+== cc874c050 2022-06-11 Log map-matching took value in ms instead of seconds (#2591)
+   core/src/main/java/com/graphhopper/util/StopWatch.java
+   web-api/src/main/java/com/graphhopper/jackson/ResponsePathSerializer.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java
+== 4a57859ad 2022-05-27 Use edge keys consistently, store keys in CH shortcuts (#2567)
+   core/src/main/java/com/graphhopper/routing/AbstractBidirAlgo.java
+   core/src/main/java/com/graphhopper/routing/AbstractBidirCHAlgo.java
+   core/src/main/java/com/graphhopper/routing/AbstractBidirectionEdgeCHNoSOD.java
+   core/src/main/java/com/graphhopper/routing/AbstractNonCHBidirAlgo.java
+   core/src/main/java/com/graphhopper/routing/AlternativeRoute.java
+   core/src/main/java/com/graphhopper/routing/DijkstraBidirectionEdgeCHNoSOD.java
+   core/src/main/java/com/graphhopper/routing/ch/BridgePathFinder.java
+   core/src/main/java/com/graphhopper/routing/ch/CHEntry.java
+   core/src/main/java/com/graphhopper/routing/ch/CHPreparationGraph.java
+   core/src/main/java/com/graphhopper/routing/ch/EdgeBasedNodeContractor.java
+   core/src/main/java/com/graphhopper/routing/ch/EdgeBasedWitnessPathSearcher.java
+   core/src/main/java/com/graphhopper/routing/ch/ShortcutUnpacker.java
+   core/src/main/java/com/graphhopper/routing/querygraph/QueryOverlayBuilder.java
+   core/src/main/java/com/graphhopper/routing/querygraph/QueryRoutingCHGraph.java
+   core/src/main/java/com/graphhopper/routing/querygraph/VirtualEdgeIterator.java
+   core/src/main/java/com/graphhopper/routing/querygraph/VirtualEdgeIteratorState.java
+   core/src/main/java/com/graphhopper/routing/subnetwork/EdgeBasedTarjanSCC.java
+   core/src/main/java/com/graphhopper/routing/subnetwork/PrepareRoutingSubnetworks.java
+   core/src/main/java/com/graphhopper/routing/util/TraversalMode.java
+   core/src/main/java/com/graphhopper/storage/BaseGraph.java
+   core/src/main/java/com/graphhopper/storage/CHStorage.java
+   core/src/main/java/com/graphhopper/storage/CHStorageBuilder.java
+   core/src/main/java/com/graphhopper/storage/RoutingCHEdgeIteratorImpl.java
+   core/src/main/java/com/graphhopper/storage/RoutingCHEdgeIteratorState.java
+   core/src/main/java/com/graphhopper/storage/RoutingCHEdgeIteratorStateImpl.java
+   core/src/main/java/com/graphhopper/util/Constants.java
+   core/src/main/java/com/graphhopper/util/EdgeIteratorState.java
+   core/src/main/java/com/graphhopper/util/GHUtility.java
+   core/src/test/java/com/graphhopper/routing/CHQueryWithTurnCostsTest.java
+   core/src/test/java/com/graphhopper/routing/QueryRoutingCHGraphTest.java
+   core/src/test/java/com/graphhopper/routing/RoutingCHGraphImplTest.java
+   core/src/test/java/com/graphhopper/routing/ch/CHPreparationGraphTest.java
+   core/src/test/java/com/graphhopper/routing/ch/CHTurnCostTest.java
+   core/src/test/java/com/graphhopper/routing/ch/EdgeBasedNodeContractorTest.java
+   core/src/test/java/com/graphhopper/routing/querygraph/QueryGraphTest.java
+   core/src/test/java/com/graphhopper/routing/util/AccessFilterTest.java
+   core/src/test/java/com/graphhopper/routing/weighting/FastestWeightingTest.java
+   core/src/test/java/com/graphhopper/storage/ShortcutUnpackerTest.java
+   core/src/test/java/com/graphhopper/util/GHUtilityTest.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+== 5368617e7 2022-03-21 Reduce usages of GraphHopper#getTagParserManager
+   core/src/main/java/com/graphhopper/GraphHopper.java
+   core/src/test/java/com/graphhopper/GraphHopperTest.java
+   core/src/test/java/com/graphhopper/reader/osm/OSMReaderTest.java
+   core/src/test/java/com/graphhopper/storage/GraphHopperStorageLMTest.java
+   example/src/main/java/com/graphhopper/example/IsochroneExample.java
+   map-matching/src/main/java/com/graphhopper/matching/MapMatching.java
+   reader-gtfs/src/test/java/com/graphhopper/GraphHopperMultimodalIT.java
+   tools/src/main/java/com/graphhopper/tools/Measurement.java
+   tools/src/main/java/com/graphhopper/ui/MiniGraphUI.java
+   web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java
+   web-bundle/src/main/java/com/graphhopper/resources/IsochroneResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/SPTResource.java
+   web/src/main/java/com/graphhopper/application/cli/MatchCommand.java
+SKIP fcba4c200e9c283f38aa22d659843d771557ac28 (76 files)
+== 148efbd56 2021-04-21 remove GraphHopper.setEncodingManager  (#2281)
+   config-example.yml
+   core/files/changelog.txt
+   core/src/main/java/com/graphhopper/GraphHopper.java
+   core/src/main/java/com/graphhopper/routing/util/DefaultFlagEncoderFactory.java
+   core/src/main/java/com/graphhopper/routing/util/EncodingManager.java
+   core/src/main/java/com/graphhopper/routing/util/parsers/DefaultTagParserFactory.java
+   core/src/main/java/com/graphhopper/storage/GraphBuilder.java
+   core/src/main/java/com/graphhopper/util/GHUtility.java
+   core/src/test/java/com/graphhopper/GraphHopperAPITest.java
+   core/src/test/java/com/graphhopper/GraphHopperProfileTest.java
+   core/src/test/java/com/graphhopper/routing/ch/CHProfileSelectorTest.java
+   core/src/test/java/com/graphhopper/routing/util/EncodingManagerTest.java
+   core/src/test/java/com/graphhopper/storage/AbstractGraphStorageTester.java
+   core/src/test/java/com/graphhopper/storage/GraphHopperStorageTest.java
+   docs/core/create-new-flagencoder.md
+   docs/core/routing.md
+   example/src/main/java/com/graphhopper/example/IsochroneExample.java
+   example/src/main/java/com/graphhopper/example/LocationIndexExample.java
+   example/src/main/java/com/graphhopper/example/LowLevelAPIExample.java
+   example/src/main/java/com/graphhopper/example/RoutingExample.java
+   example/src/main/java/com/graphhopper/example/RoutingExampleTC.java
+   navigation/src/test/java/com/graphhopper/navigation/NavigateResponseConverterTest.java
+   reader-gtfs/src/main/java/com/graphhopper/gtfs/GraphHopperGtfs.java
+   reader-osm/src/test/java/com/graphhopper/GraphHopperTest.java
+   reader-osm/src/test/java/com/graphhopper/reader/osm/GraphHopperOSMTest.java
+   reader-osm/src/test/java/com/graphhopper/reader/osm/OSMReaderTest.java
+   reader-osm/src/test/java/com/graphhopper/routing/RoutingAlgorithmWithOSMTest.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web/src/test/java/com/graphhopper/http/MapMatching2Test.java
+   web/src/test/java/com/graphhopper/http/MapMatchingTest.java
+   web/src/test/java/com/graphhopper/http/RoutingAdditivityTest.java
+   web/src/test/java/com/graphhopper/http/resources/GpxTravelTimeConsistencyTest.java
+== d2f51c582 2021-01-04 Move GPX-stuff more
+   web-api/pom.xml
+   web-api/src/main/java/com/graphhopper/jackson/Gpx.java
+   web-bundle/pom.xml
+   web-bundle/src/main/java/com/graphhopper/gpx/GPXEntry.java
+   web-bundle/src/main/java/com/graphhopper/gpx/Gpx.java
+   web-bundle/src/main/java/com/graphhopper/gpx/GpxConversions.java
+   web-bundle/src/main/java/com/graphhopper/gpx/Trkpt.java
+   web-bundle/src/main/java/com/graphhopper/gpx/Trkseg.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java
+   web-bundle/src/test/java/com/graphhopper/gpx/GpxConversionsTest.java
+   web/src/main/java/com/graphhopper/http/cli/GetBoundsCommand.java
+   web/src/main/java/com/graphhopper/http/cli/MatchCommand.java
+   web/src/test/java/com/graphhopper/http/MapMatching2Test.java
+   web/src/test/java/com/graphhopper/http/MapMatchingTest.java
+   web/src/test/java/com/graphhopper/http/TrkTest.java
+   web/src/test/java/com/graphhopper/http/resources/GpxTravelTimeConsistencyTest.java
+== 1f0256bb4 2021-01-04 Move GPX-stuff
+   web-bundle/src/main/java/com/graphhopper/gpx/GPXEntry.java
+   web-bundle/src/main/java/com/graphhopper/gpx/Gpx.java
+   web-bundle/src/main/java/com/graphhopper/gpx/GpxFromInstructions.java
+   web-bundle/src/main/java/com/graphhopper/gpx/Trk.java
+   web-bundle/src/main/java/com/graphhopper/gpx/Trkpt.java
+   web-bundle/src/main/java/com/graphhopper/gpx/Trkseg.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java
+   web-bundle/src/test/java/com/graphhopper/gpx/GpxFromInstructionsTest.java
+   web/src/main/java/com/graphhopper/http/cli/GetBoundsCommand.java
+   web/src/main/java/com/graphhopper/http/cli/MatchCommand.java
+   web/src/test/java/com/graphhopper/http/MapMatching2Test.java
+   web/src/test/java/com/graphhopper/http/MapMatchingTest.java
+   web/src/test/java/com/graphhopper/http/TrkTest.java
+   web/src/test/java/com/graphhopper/http/resources/GpxTravelTimeConsistencyTest.java
+== 65b7a8ceb 2021-01-04 Dissolve an old pre-DropWizard utility class
+   client-hc/src/main/java/com/graphhopper/api/GraphHopperGeocoding.java
+   client-hc/src/main/java/com/graphhopper/api/GraphHopperWeb.java
+   navigation/src/main/java/com/graphhopper/navigation/NavigateResponseConverter.java
+   web-api/src/main/java/com/graphhopper/jackson/ResponsePathDeserializer.java
+   web-api/src/main/java/com/graphhopper/jackson/ResponsePathSerializer.java
+   web-api/src/test/java/com/graphhopper/jackson/ResponsePathRepresentationTest.java
+   web-bundle/src/main/java/com/graphhopper/resources/CustomWeightingRouteResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/IsochroneResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/PtIsochroneResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/PtRouteResource.java
+   web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java
+   web/src/test/java/com/graphhopper/http/resources/MapMatchingResourceTest.java
+   web/src/test/java/com/graphhopper/http/resources/MapMatchingResourceTurnCostsTest.java
+== 18ae82fe1 2020-12-13 Dissolve obsolete map-matching web modules
+   matching-web-bundle/pom.xml
+   matching-web/pom.xml
+   matching-web/src/main/java/com/graphhopper/matching/cli/ImportCommand.java
+   matching-web/src/main/java/com/graphhopper/matching/http/MapMatchingApplication.java
+   matching-web/src/main/java/com/graphhopper/matching/http/MapMatchingServerConfiguration.java
+   matching-web/src/main/java/com/graphhopper/matching/http/RootResource.java
+   matching-web/src/test/resources/logback.xml
+   pom.xml
+   web-bundle/pom.xml
+   web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java
+   web-bundle/src/main/java/com/graphhopper/matching/gpx/Gpx.java
+   web-bundle/src/main/java/com/graphhopper/matching/gpx/Trk.java
+   web-bundle/src/main/java/com/graphhopper/matching/gpx/Trkpt.java
+   web-bundle/src/main/java/com/graphhopper/matching/gpx/Trkseg.java
+   web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+   web/pom.xml
+   web/src/main/java/com/graphhopper/http/cli/GetBoundsCommand.java
+   web/src/main/java/com/graphhopper/http/cli/MatchCommand.java
+   web/src/main/java/com/graphhopper/http/cli/MeasurementCommand.java
+   web/src/main/resources/assets/mapmatching-webapp/css/images/layers-2x.png
+   web/src/main/resources/assets/mapmatching-webapp/css/images/layers.png
+   web/src/main/resources/assets/mapmatching-webapp/css/images/loading.gif
+   web/src/main/resources/assets/mapmatching-webapp/css/images/marker-icon-2x.png
+   web/src/main/resources/assets/mapmatching-webapp/css/images/marker-icon.png
+   web/src/main/resources/assets/mapmatching-webapp/css/images/marker-shadow.png
+   web/src/main/resources/assets/mapmatching-webapp/css/leaflet.css
+   web/src/main/resources/assets/mapmatching-webapp/css/style.css
+   web/src/main/resources/assets/mapmatching-webapp/img/header.png
+   web/src/main/resources/assets/mapmatching-webapp/index.html
+   web/src/main/resources/assets/mapmatching-webapp/js/GHUtil.js
+   web/src/main/resources/assets/mapmatching-webapp/js/demo.js
+   web/src/main/resources/assets/mapmatching-webapp/js/jquery-2.2.3.min.js
+   web/src/main/resources/assets/mapmatching-webapp/js/leaflet.js
+   web/src/main/resources/assets/mapmatching-webapp/js/togeojson.js
+   web/src/test/java/com/graphhopper/http/MapMatching2Test.java
+   web/src/test/java/com/graphhopper/http/MapMatchingTest.java
+   web/src/test/java/com/graphhopper/http/RoutingAdditivityTest.java
+   web/src/test/java/com/graphhopper/http/TrkTest.java
+   web/src/test/java/com/graphhopper/http/resources/ExtendedJsonResponseTest.java
+   web/src/test/java/com/graphhopper/http/resources/MapMatchingResourceBikeTest.java
+   web/src/test/java/com/graphhopper/http/resources/MapMatchingResourceProfileTest.java
+   web/src/test/java/com/graphhopper/http/resources/MapMatchingResourceTest.java
+   web/src/test/resources/com/graphhopper/http/resources/gpxv1_0.gpx
+   web/src/test/resources/com/graphhopper/http/resources/test-only-wpt.gpx
+   web/src/test/resources/com/graphhopper/http/resources/tour2-with-loop.gpx
+   web/src/test/resources/issue-127.gpx
+   web/src/test/resources/issue-13.gpx
+   web/src/test/resources/issue-70.gpx
+   web/src/test/resources/no_trk.gpx
+   web/src/test/resources/no_trkpt.gpx
+   web/src/test/resources/no_trkseg.gpx
+   web/src/test/resources/test1.gpx
+   web/src/test/resources/test2.gpx
+   web/src/test/resources/test2_no_millis.gpx
+   web/src/test/resources/tour-with-loop.gpx
+   web/src/test/resources/tour2-with-loop.gpx
+   web/src/test/resources/tour3-with-long-edge.gpx
+   web/src/test/resources/tour4-with-uturn.gpx
+== 16d6c560f 2020-09-30 Update GH
+   matching-core/src/main/java/com/graphhopper/matching/MapMatching.java
+   matching-core/src/main/java/com/graphhopper/matching/State.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatching2Test.java
+   matching-web/src/test/java/com/graphhopper/matching/http/ExtendedJsonResponseTest.java
+   pom.xml
+== c7f115d71 2020-09-29 Update GH core to 'Rename: QueryResult -> Snap'
+   matching-core/src/main/java/com/graphhopper/matching/MapMatching.java
+   matching-core/src/main/java/com/graphhopper/matching/State.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatching2Test.java
+   matching-web/src/test/java/com/graphhopper/matching/http/ExtendedJsonResponseTest.java
+   pom.xml
+== 972e0d3b1 2020-09-29 Java 8, adapt terminology a bit
+   matching-core/src/main/java/com/graphhopper/matching/MapMatching.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MatchCommand.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MeasurementCommand.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatching2Test.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatchingTest.java
+   pom.xml
+== ba7130ac7 2020-09-04 Update GH core to 'Remove loop-avoidance optimization as it is not working currently.'
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MatchCommand.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatchingTest.java
+   pom.xml
+== 3aea3a792 2020-07-14 Fix some profile resolving issues (#179)
+   matching-core/src/main/java/com/graphhopper/matching/MapMatching.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/test/java/com/graphhopper/matching/http/MapMatchingResourceProfileTest.java
+   pom.xml
+== 5e4f217b7 2020-05-10 Rename: PathWrapper -> ResponsePath
+   matching-core/src/main/java/com/graphhopper/matching/MapMatching.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MatchCommand.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatchingTest.java
+   matching-web/src/test/java/com/graphhopper/matching/RoutingAdditivityTest.java
+   pom.xml
+== aaf41dd58 2020-04-24 update to latest 1.0-pre35 including dropwizard 2.0
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MeasurementCommand.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatching2Test.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatchingTest.java
+   pom.xml
+== 9b2d932e4 2020-03-25 Use GH core 1.0-pre33 (#171)
+   README.md
+   config.yml
+   matching-core/src/main/java/com/graphhopper/matching/MapMatching.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/ImportCommand.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MatchCommand.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MeasurementCommand.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatching2Test.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatchingTest.java
+   matching-web/src/test/java/com/graphhopper/matching/RoutingAdditivityTest.java
+   matching-web/src/test/java/com/graphhopper/matching/http/MapMatchingResourceBikeTest.java
+   matching-web/src/test/java/com/graphhopper/matching/http/MapMatchingResourceTest.java
+   pom.xml
+== e36c5d343 2020-03-18 Use GH core 1.0-pre30
+   matching-core/src/main/java/com/graphhopper/matching/MapMatching.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MatchCommand.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatching2Test.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatchingTest.java
+   pom.xml
+== a888fe3eb 2019-11-20 bug regarding encoder matching, fixes #160
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/test/java/com/graphhopper/matching/http/MapMatchingResource2Test.java
+== 09ca6ec7f 2019-10-24 Fix XML model class to work when lists are empty; fixes #154
+   matching-web-bundle/src/main/java/com/graphhopper/matching/gpx/Gpx.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/gpx/Trk.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/gpx/Trkseg.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/test/java/com/graphhopper/matching/TrkTest.java
+   matching-web/src/test/resources/no_trk.gpx
+   matching-web/src/test/resources/no_trkpt.gpx
+   matching-web/src/test/resources/no_trkseg.gpx
+== bf4d94078 2019-10-24 Remove misplaced AlgorithmOptions
+   matching-core/src/main/java/com/graphhopper/matching/MapMatching.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MatchCommand.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MeasurementCommand.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatching2Test.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatchingTest.java
+== 0ff0eb015 2019-10-23 Pass Graph and Weighting
+   matching-core/src/main/java/com/graphhopper/matching/MapMatching.java
+   matching-core/src/main/java/com/graphhopper/matching/MatchResult.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatchingTest.java
+== 3c9aaff97 2019-10-18 Start upgrading to core 1.0-pre3
+   matching-core/src/main/java/com/graphhopper/matching/MapMatching.java
+   matching-core/src/main/java/com/graphhopper/matching/State.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MatchCommand.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatchingTest.java
+   matching-web/src/test/java/com/graphhopper/matching/http/ExtendedJsonResponseTest.java
+   pom.xml
+== 97190ba7b 2019-09-17 updated GH core to 0.13.0 (merged branch recent_core)
+   matching-core/src/main/java/com/graphhopper/matching/MapMatching.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/pom.xml
+   matching-web/src/main/java/com/graphhopper/matching/cli/MatchCommand.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatchingTest.java
+   pom.xml
+== 1f96424b5 2019-08-30 Use GH core 0.13.0-pre16
+   matching-core/src/main/java/com/graphhopper/matching/MapMatching.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MatchCommand.java
+   pom.xml
+== f1032dc1c 2019-07-10 minor refactoring to adapat to GH core
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+== 182a87c53 2019-04-12 Bump to GH Snapshot; Remove timestamp from input model (was unused)
+   matching-core/src/main/java/com/graphhopper/matching/EdgeMatch.java
+   matching-core/src/main/java/com/graphhopper/matching/MapMatching.java
+   matching-core/src/main/java/com/graphhopper/matching/MatchResult.java
+   matching-core/src/main/java/com/graphhopper/matching/Observation.java
+   matching-core/src/main/java/com/graphhopper/matching/State.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/gpx/Trk.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/GetBoundsCommand.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MatchCommand.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MeasurementCommand.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatching2Test.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatchingTest.java
+   matching-web/src/test/java/com/graphhopper/matching/TrkTest.java
+   matching-web/src/test/java/com/graphhopper/matching/http/ExtendedJsonResponseTest.java
+   pom.xml
+== 12b933beb 2018-12-20 made intsref_rectoring branch of GH core working
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MatchCommand.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatchingTest.java
+   matching-web/src/test/java/com/graphhopper/matching/http/ExtendedJsonResponseTest.java
+   pom.xml
+== 3eea6a5a5 2018-09-12 Use same logic for time and validation in cli as in web
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MatchCommand.java
+== 676bcb410 2018-09-12 Move Gpx model and Gpx-model-based tests to app module - not used by the core
+   matching-core/pom.xml
+   matching-web-bundle/pom.xml
+   matching-web-bundle/src/main/java/com/graphhopper/matching/gpx/Gpx.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/gpx/Trk.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/gpx/Trkpt.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/gpx/Trkseg.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/GetBoundsCommand.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MatchCommand.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatching2Test.java
+   matching-web/src/test/java/com/graphhopper/matching/MapMatchingTest.java
+   matching-web/src/test/java/com/graphhopper/matching/TrkTest.java
+   matching-web/src/test/resources/issue-13.gpx
+   matching-web/src/test/resources/issue-70.gpx
+   matching-web/src/test/resources/logback.xml
+   matching-web/src/test/resources/test1.gpx
+   matching-web/src/test/resources/test2.gpx
+   matching-web/src/test/resources/test2_no_millis.gpx
+   matching-web/src/test/resources/tour-with-loop.gpx
+   matching-web/src/test/resources/tour2-with-loop.gpx
+   matching-web/src/test/resources/tour3-with-long-edge.gpx
+   matching-web/src/test/resources/tour4-with-uturn.gpx
+== aaa08e163 2018-09-12 Put Trkseg in representation class explicitly
+   matching-core/src/main/java/com/graphhopper/gpx/Gpx.java
+   matching-core/src/main/java/com/graphhopper/gpx/Trk.java
+   matching-core/src/main/java/com/graphhopper/gpx/Trkpt.java
+   matching-core/src/main/java/com/graphhopper/gpx/Trkseg.java
+   matching-core/src/test/java/com/graphhopper/matching/MapMatching2Test.java
+   matching-core/src/test/java/com/graphhopper/matching/MapMatchingTest.java
+   matching-core/src/test/java/com/graphhopper/matching/TrkTest.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/GetBoundsCommand.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MatchCommand.java
+== 64bdedb58 2018-09-11 Content-Disposition header doesn't seem to apply
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+== af554997c 2018-09-11 Waypoints make no sense here, neither does specifying a fake time
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+== a269760a9 2018-09-11 gpx.trackname query parameter makes no sense for an endpoint that has gpx as input
+   matching-core/src/main/java/com/graphhopper/gpx/Trk.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MatchCommand.java
+== 02de570d0 2018-09-11 Do it with JAXB. Doesn't work yet in server.
+   matching-core/src/main/java/com/graphhopper/gpx/Gpx.java
+   matching-core/src/main/java/com/graphhopper/gpx/Trk.java
+   matching-core/src/main/java/com/graphhopper/gpx/Trkpnt.java
+   matching-core/src/main/java/com/graphhopper/gpx/package-info.java
+   matching-core/src/main/java/com/graphhopper/matching/GPXFile.java
+   matching-core/src/test/java/com/graphhopper/matching/MapMatching2Test.java
+   matching-core/src/test/java/com/graphhopper/matching/MapMatchingTest.java
+   matching-core/src/test/java/com/graphhopper/matching/TrkTest.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/GetBoundsCommand.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MatchCommand.java
+   matching-web/src/test/java/com/graphhopper/matching/http/MapMatchingResourceTest.java
+   matching-web/src/test/resources/com/graphhopper/matching/http/gpxv1_0.gpx
+== fd8a88865 2018-07-02 no EncodingManager necessary anymore due to exception mapping in GH core
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+== d2ee953b2 2018-06-16 Move validation of GPX to the front -- GPX files without trackpoints are legal; we still raise an error to advise user that they must use tracks instead of waypoints or routes.
+   matching-core/src/main/java/com/graphhopper/matching/GPXFile.java
+   matching-core/src/test/java/com/graphhopper/matching/GPXFileTest.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/test/java/com/graphhopper/matching/http/MapMatchingResourceTest.java
+   matching-web/src/test/resources/com/graphhopper/matching/http/test-only-wpt.gpx
+== 4bee77766 2018-05-31 Adapt to upstream
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+== a6b8a189f 2018-05-26 Move bundle to separate module; Dropwizard 1.3.2
+   matching-core/pom.xml
+   matching-web-bundle/pom.xml
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingBundle.java
+   matching-web-bundle/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/pom.xml
+   pom.xml
+== 3f2cf0766 2018-05-23 Remove duplicate WebHelper
+   matching-web/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+== 488dca2c6 2018-05-21 Typo
+   matching-web/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+== e380cefa2 2018-05-19 Path now begins and ends on correct edge splits, see PR #51
+   matching-core/src/main/java/com/graphhopper/matching/MapMatching.java
+   matching-core/src/main/java/com/graphhopper/matching/MatchResult.java
+   matching-core/src/test/java/com/graphhopper/matching/MapMatchingTest.java
+   matching-web/src/main/java/com/graphhopper/matching/cli/MatchCommand.java
+   matching-web/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/test/java/com/graphhopper/matching/http/MapMatchingResourceTest.java
+== 0c63af46c 2018-05-18 Move stuff around
+   matching-web/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+== bafa13205 2018-05-18 Remove special handling of empty input / output
+   matching-core/src/main/java/com/graphhopper/matching/MapMatching.java
+   matching-web/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/test/java/com/graphhopper/matching/http/MapMatchingResourceTest.java
+== 260533c7b 2018-05-18 Remove some explicit exception handling
+   matching-core/src/main/java/com/graphhopper/matching/GPXFile.java
+   matching-web/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+== ddef731b2 2018-05-18 Remove silent parameter rewrites
+   matching-web/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+== 6ad465f46 2018-05-18 Remove apparently unused code
+   matching-web/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+== 016797da7 2018-05-17 Dropwizardify
+   config.yml
+   matching-web/src/main/java/com/graphhopper/matching/http/MapMatchingApplication.java
+   matching-web/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/main/java/com/graphhopper/matching/http/MapMatchingServerConfiguration.java
+   matching-web/src/main/java/com/graphhopper/matching/http/RootResource.java
+   matching-web/src/main/resources/assets/mapmatching-webapp/css/images/layers-2x.png
+   matching-web/src/main/resources/assets/mapmatching-webapp/css/images/layers.png
+   matching-web/src/main/resources/assets/mapmatching-webapp/css/images/loading.gif
+   matching-web/src/main/resources/assets/mapmatching-webapp/css/images/marker-icon-2x.png
+   matching-web/src/main/resources/assets/mapmatching-webapp/css/images/marker-icon.png
+   matching-web/src/main/resources/assets/mapmatching-webapp/css/images/marker-shadow.png
+   matching-web/src/main/resources/assets/mapmatching-webapp/css/leaflet.css
+   matching-web/src/main/resources/assets/mapmatching-webapp/css/style.css
+   matching-web/src/main/resources/assets/mapmatching-webapp/index.html
+   matching-web/src/main/resources/assets/mapmatching-webapp/js/GHUtil.js
+   matching-web/src/main/resources/assets/mapmatching-webapp/js/demo.js
+   matching-web/src/main/resources/assets/mapmatching-webapp/js/jquery-2.2.3.min.js
+   matching-web/src/main/resources/assets/mapmatching-webapp/js/leaflet.js
+   matching-web/src/main/resources/assets/mapmatching-webapp/js/togeojson.js
+   matching-web/src/test/java/com/graphhopper/matching/http/MapMatchingResourceIT.java
+== 21b5d3ab1 2018-05-17 Dropwizardify
+   matching-web/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/test/java/com/graphhopper/matching/http/MapMatchingResourceIT.java
+== 69ef82b4e 2018-05-17 Dropwizardify
+   matching-core/src/test/java/com/graphhopper/matching/MapMatching2Test.java
+   matching-core/src/test/java/com/graphhopper/matching/MapMatchingTest.java
+   matching-web/pom.xml
+   matching-web/src/main/java/com/graphhopper/matching/http/MapMatchingModule.java
+   matching-web/src/main/java/com/graphhopper/matching/http/MapMatchingResource.java
+   matching-web/src/main/java/com/graphhopper/matching/http/MapMatchingServletModule.java
+   matching-web/src/main/java/com/graphhopper/matching/http/MatchResultToJson.java
+   matching-web/src/main/java/com/graphhopper/matching/http/MatchServer.java
+   matching-web/src/main/java/com/graphhopper/matching/http/MatchServlet.java
+   matching-web/src/main/resources/log4j.xml
+   matching-web/src/test/java/com/graphhopper/matching/http/BaseServletTester.java
+   matching-web/src/test/java/com/graphhopper/matching/http/MapMatchingResourceIT.java
+   matching-web/src/test/java/com/graphhopper/matching/http/MatchResultToJsonTest.java
+   matching-web/src/test/java/com/graphhopper/matching/http/MatchServletTest.java
+   pom.xml

@@ -1,0 +1,32 @@
+$ git log --follow --format=%H -- web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java   # 71 commits, 70 analysed, 1 skipped (>60 files)
+
+Top files changed together with MapMatchingResource.java (count; Java files by class name because the
+map-matching code moved matching-web -> map-matching/web -> web-bundle; other files by full path):
+     25 MapMatchingTest.java  (test)
+     23 MatchCommand.java
+     21 MapMatching.java
+     18 pom.xml
+     17 MapMatching2Test.java  (test)
+     13 RouteResource.java
+      9 MapMatchingResourceTest.java  (test)
+      8 TrkTest.java  (test)
+      8 Trk.java
+      8 Gpx.java
+      7 IsochroneResource.java
+      7 GetBoundsCommand.java
+      7 ExtendedJsonResponseTest.java  (test)
+      6 Trkseg.java
+      6 MeasurementCommand.java
+      5 Trkpt.java
+      5 ResponsePathSerializer.java
+      5 PtRouteResource.java
+      5 GraphHopperBundle.java
+      4 matching-web/pom.xml
+
+$ git show --stat d87656ff0   # the last change to the request-body handling of /match
+   d87656ff0 2024-03-17 mapmatching: request body must not be null
+    .../src/main/java/com/graphhopper/resources/MapMatchingResource.java   | 3 ++-
+    1 file changed, 2 insertions(+), 1 deletion(-)
+
+$ git log --follow -S 'Consumes' -- $F   # when was the accepted input format (@Consumes) last changed?
+   69ef82b4e 2018-05-17 Dropwizardify

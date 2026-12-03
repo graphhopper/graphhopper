@@ -1,0 +1,21 @@
+# a) CORS pre-flight a browser sends before a JSON POST to /match (CORSFilter)
+$ curl -i -X OPTIONS -H 'Origin: http://example.org' -H 'Access-Control-Request-Headers: Content-Type' localhost:8989/match
+   HTTP/1.1 200 OK
+   Access-Control-Allow-Headers: Origin,Accept,X-Requested-With,Content-Type,Access-Control-Request-Method,Access-Control-Request-Headers,Range,GH-Client
+   Access-Control-Allow-Origin: *
+
+# b) How a bad JSON coordinate is reported today by the existing JSON endpoint POST /route
+$ curl -X POST -H 'Content-Type: application/json' -d '{"points":[["x",42.6],[1.54,42.62]],"profile":"car"}' localhost:8989/route
+   {"code":400,"message":"Unable to process JSON"}   (HTTP 400)
+   -> GHPointDeserializer's own message ('point is invalid: ...') is lost; Dropwizard's
+      JsonProcessingExceptionMapper (framework code, not in this repository) answers instead.
+
+# c) A GPX trace with 0 points is accepted today and gives an empty path (no validation)
+$ curl -X POST -H 'Content-Type: application/gpx+xml' --data-binary @web/src/test/resources/no_trkpt.gpx 'localhost:8989/match?profile=car'
+   paths[0]: distance = 0.0 , points = "", map_matching = {'original_distance': 0.0, 'distance': 0.0, 'time': 0}
+   (HTTP 200)
+
+# d) The same trace with lat and lon swapped (the mistake a JSON [lon,lat] list invites)
+$ sed -E 's/lat="([^"]*)" lon="([^"]*)"/lat="\2" lon="\1"/' andorra_for_map_matching.gpx > swapped.gpx; curl ... --data-binary @swapped.gpx
+   {"message":"Sequence is broken for submitted track at initial time step.","hints":[{"message":"Sequence is broken for submitted track at initial time step.","details":"java.lang.IllegalArgumentExce
+   (HTTP 400)

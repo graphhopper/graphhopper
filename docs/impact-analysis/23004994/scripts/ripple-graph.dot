@@ -1,0 +1,94 @@
+// Ripple-effect graph for CR "POST /match accepts a JSON list of coordinates" (#2773)
+// Render: dot -Tpng -Gdpi=150 scripts/ripple-graph.dot -o 07-ripple-effect-graph.png
+digraph ripple {
+  rankdir=LR; newrank=true; ordering=out; nodesep=0.18; ranksep=0.55;
+  fontname="DejaVu Sans"; fontsize=20; labelloc=t;
+  label=<<b>Ripple effect of CR #2773: POST /match accepts a JSON list of coordinates</b><br/><font point-size="13">arrow = "is affected by a change in" (from the changed item to the item that depends on it); numbers [n] = row in the B3 CIS table</font>>;
+  node [shape=box, style="rounded,filled", fillcolor=white, fontname="DejaVu Sans", fontsize=11, penwidth=1.2];
+  edge [fontname="DejaVu Sans", fontsize=9, arrowsize=0.7];
+
+  subgraph cluster_sis { label=<<b>SIS (changed directly)</b>>; fontsize=13; style="rounded,filled"; fillcolor="#fde2e2"; color="#c0392b";
+    S1 [label=<<b>S1 MapMatchingResource</b><br/>match(Gpx ...) split into GPX + new<br/>@Consumes(JSON) method, shared core<br/><font point-size="9">web-bundle/.../resources/</font>>, penwidth=3.2, color="#c0392b"];
+    S2 [label=<<b>S2 new MatchRequest DTO</b><br/>points: List&lt;GHPoint&gt; [lon,lat]<br/><font point-size="9">web-api/.../jackson/ (new file)</font>>, penwidth=3.2, color="#c0392b"];
+    S3 [label=<<b>S3 map-matching/README.md</b><br/>/match usage (curl example)>, penwidth=3.2, color="#c0392b"];
+  }
+
+  subgraph cluster_l1 { label=<<b>Ripple level 1</b>>; fontsize=13; style="rounded,filled"; fillcolor="#fff4d6"; color="#d4a017";
+    BUNDLE [label="[1] GraphHopperBundle\nregisters resource, configures\nshared ObjectMapper"];
+    MODULE [label="[2] GraphHopperModule +\nGHPointDeserializer / GHPoint.fromJson"];
+    GPXC   [label="[3] GpxConversions\ngetEntries() / createGPX()"];
+    MM     [label="[4] MapMatching.match()\n+ Observation  (map-matching)"];
+    OUT    [label="[5] PathMerger +\nResponsePathSerializer.jsonObject()"];
+    RRH    [label="[6] RouteResource.initHints()\nremoveLegacyParameters()"];
+    IAEM   [label="[7] IllegalArgumentExceptionMapper\n(400 error JSON)"];
+    GPXOUT [label="[8] TypeGPXFilter +\nMultiExceptionGPXMessageBodyWriter"];
+    TESTS1 [label="[9] MapMatchingResourceTest  (MODIFY)\nMapMatchingResourceTurnCostsTest", penwidth=2, color="#1e8449"];
+    CORS   [label="[10] CORSFilter\n(browser pre-flight)", style="rounded,dashed,filled"];
+    UI     [label="[11] map-matching demo.js\n(sends application/xml)", style="rounded,dashed,filled"];
+    CLI    [label="[12] MatchCommand CLI\n(reads GPX files itself)", style="rounded,dashed,filled"];
+    EXT    [label="[13] ExtendedJsonResponseTest\n(convertToTree unchanged)", style="rounded,dashed,filled"];
+    POM    [label="[14] pom.xml / web-bundle/pom.xml", style="rounded,dashed,filled"];
+    LOG    [label="[15] CHANGELOG.md  (MODIFY)", penwidth=2, color="#1e8449"];
+  }
+
+  subgraph cluster_l2 { label=<<b>Ripple level 2</b>>; fontsize=13; style="rounded,filled"; fillcolor="#e3f1fb"; color="#2874a6";
+    APP    [label="[16] GraphHopperApplication\n(web: starts server, adds CORS)"];
+    ROUTE  [label="[17] POST /route, /navigate ...\nother JSON endpoints sharing\nthe ObjectMapper / GHPoint"];
+    HMM    [label="[18] MapMatching internals\nfilterObservations, findCandidateSnaps\n-> LocationIndexTree.query, QueryGraph"];
+    TESTS2 [label="[19] TrkTest, MapMatchingTest,\nMapMatching2Test, MapMatchingAndorraTest"];
+  }
+
+  subgraph cluster_l3 { label=<<b>Ripple level 3</b>>; fontsize=13; style="rounded,filled"; fillcolor="#eef7ee"; color="#1e8449";
+    CLIENTS [label="[20] HTTP clients of /match\n(scripts, Mapbox-style apps,\nGraphHopper Maps users)"];
+  }
+
+  subgraph cluster_dis { label=<<b>DIS (found in B4, not in the tools' output)</b>>; fontsize=13; style="rounded,dotted"; color="#7d3c98";
+    DW  [label="Dropwizard JsonProcessingExceptionMapper\n(framework: 'Unable to process JSON')", style="rounded,dotted,filled", fillcolor="#f4ecf7"];
+    BV  [label="Bean Validation on the DTO\n(@NotNull / @Size, Hibernate Validator)", style="rounded,dotted,filled", fillcolor="#f4ecf7"];
+    DOC [label="External API docs\n(docs.graphhopper.com, separate repo)", style="rounded,dotted,filled", fillcolor="#f4ecf7"];
+  }
+
+  // call = solid black, data = dashed blue, configuration = bold orange, co-change = dotted grey, test = green
+  S2 -> MODULE [label="data", color="#2874a6", style=dashed];
+  S1 -> BUNDLE [label="config", color="#d35400", style=bold];
+  S1 -> GPXC  [label="call"];
+  S1 -> MM    [label="call + data"];
+  S1 -> OUT   [label="call"];
+  S1 -> RRH   [label="call"];
+  S1 -> IAEM  [label="call (exception)"];
+  S1 -> GPXOUT [label="config", color="#d35400", style=bold];
+  S1 -> TESTS1 [label="test", color="#1e8449", arrowhead=empty];
+  S1 -> CORS  [label="config", color="#d35400", style=bold];
+  S1 -> UI    [label="data (HTTP)", color="#2874a6", style=dashed];
+  S1 -> CLI   [label="co-change 23x", color="#808b96", style=dotted];
+  S1 -> EXT   [label="call", style=solid];
+  S1 -> POM   [label="co-change 18x", color="#808b96", style=dotted];
+  S1 -> LOG   [label="co-change 2x", color="#808b96", style=dotted];
+  S3 -> CLIENTS [label="doc", color="#2874a6", style=dashed];
+
+  BUNDLE -> APP  [label="call"];
+  MODULE -> ROUTE [label="data", color="#2874a6", style=dashed];
+  MM -> HMM [label="call + data"];
+  GPXC -> TESTS2 [label="test", color="#1e8449", arrowhead=empty];
+  MM -> TESTS2 [label="test", color="#1e8449", arrowhead=empty];
+  APP -> CLIENTS [label="data (HTTP)", color="#2874a6", style=dashed];
+
+  S2 -> DW [label="data", color="#7d3c98", style=dotted];
+  S2 -> BV [label="config", color="#7d3c98", style=dotted];
+  S3 -> DOC [label="co-change", color="#7d3c98", style=dotted];
+
+  legend [shape=plaintext, style="", label=<<table border="1" cellborder="0" cellspacing="2" cellpadding="3" color="#999999">
+   <tr><td colspan="2"><b>Legend</b></td></tr>
+   <tr><td align="left"><b>thick red border</b></td><td align="left">SIS item</td></tr>
+   <tr><td align="left">thin border</td><td align="left">CIS item, retest only</td></tr>
+   <tr><td align="left"><font color="#1e8449"><b>green border</b></font></td><td align="left">CIS item to MODIFY</td></tr>
+   <tr><td align="left">dashed border</td><td align="left">likely false positive (FPIS)</td></tr>
+   <tr><td align="left">dotted border</td><td align="left">discovered item (DIS)</td></tr>
+   <tr><td align="left">solid black line</td><td align="left">call dependency</td></tr>
+   <tr><td align="left"><font color="#2874a6">dashed blue line</font></td><td align="left">data dependency</td></tr>
+   <tr><td align="left"><font color="#d35400"><b>bold orange line</b></font></td><td align="left">configuration dependency</td></tr>
+   <tr><td align="left"><font color="#808b96">dotted grey line</font></td><td align="left">co-change (git history)</td></tr>
+   <tr><td align="left"><font color="#1e8449">hollow arrowhead</font></td><td align="left">test dependency</td></tr>
+  </table>>];
+  { rank=same; CLIENTS; legend; }
+}

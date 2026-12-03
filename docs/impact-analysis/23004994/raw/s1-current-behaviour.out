@@ -1,0 +1,14 @@
+# 1) Today: the GPS trace sent as a GPX file (21 <trkpt>) -> works
+$ curl -X POST -H 'Content-Type: application/gpx+xml' --data-binary @map-matching/files/andorra_for_map_matching.gpx 'localhost:8989/match?profile=car&type=json&instructions=false'
+   HTTP 200
+   paths[0].distance = 671.6 m, time = 39336 ms, map_matching = {'original_distance': 675.441167982788, 'distance': 671.5600000000001, 'time': 39336}
+
+# 2) The CR: the SAME 21 points sent as a JSON list of coordinates -> rejected
+$ curl -X POST -H 'Content-Type: application/json' -d '{"points":[[1.532909,42.623636],[1.53312,42.623543],[1.533435,42.62337...]}' 'localhost:8989/match?profile=car&type=json&instructions=false'
+   {"code":415,"message":"HTTP 415 Unsupported Media Type"}
+   HTTP 415
+
+# 3) Why: Jersey has only ONE resource method for POST /match, and it consumes XML only
+$ grep 'POST    /match' graphhopper.log ; grep -n '@Consumes' MapMatchingResource.java
+   POST    /match (com.graphhopper.resources.MapMatchingResource)
+   MapMatchingResource.java:86:    @Consumes({MediaType.APPLICATION_XML, "application/gpx+xml"})

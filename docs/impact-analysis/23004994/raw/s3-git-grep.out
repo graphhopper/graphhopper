@@ -1,0 +1,66 @@
+$ git grep -n "MapMatchingResource" -- "*.java"   # who references the resource class
+web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java:172:    static class MapMatchingRouterFactoryFactory implements Factory<MapMatchingResource.MapMatchingRouterFactory> {
+web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java:178:        public MapMatchingResource.MapMatchingRouterFactory provide() {
+web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java:183:        public void dispose(MapMatchingResource.MapMatchingRouterFactory mapMatchingRouterFactory) {
+web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java:285:                bindFactory(MapMatchingRouterFactoryFactory.class).to(MapMatchingResource.MapMatchingRouterFactory.class);
+web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java:302:        environment.jersey().register(MapMatchingResource.class);
+web/src/test/java/com/graphhopper/application/resources/ExtendedJsonResponseTest.java:26:import com.graphhopper.resources.MapMatchingResource;
+web/src/test/java/com/graphhopper/application/resources/ExtendedJsonResponseTest.java:48:        JsonNode jsonObject = MapMatchingResource.convertToTree(new MatchResult(getEdgeMatch()), false, false, -1);
+web/src/test/java/com/graphhopper/application/resources/MapMatchingResourceTest.java:48:public class MapMatchingResourceTest {
+web/src/test/java/com/graphhopper/application/resources/MapMatchingResourceTurnCostsTest.java:53:public class MapMatchingResourceTurnCostsTest {
+
+$ git grep -n "GpxConversions.getEntries(\|jackson.Gpx;" -- "*.java"   # who turns GPX into Observations
+web-bundle/src/main/java/com/graphhopper/gpx/GpxConversions.java:21:import com.graphhopper.jackson.Gpx;
+web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java:31:import com.graphhopper.jackson.Gpx;
+web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java:134:        List<Observation> measurements = GpxConversions.getEntries(gpx.trk.get(0));
+web/src/main/java/com/graphhopper/application/cli/MatchCommand.java:27:import com.graphhopper.jackson.Gpx;
+web/src/main/java/com/graphhopper/application/cli/MatchCommand.java:120:                List<Observation> measurements = GpxConversions.getEntries(gpx.trk.get(0));
+web/src/test/java/com/graphhopper/application/MapMatching2Test.java:24:import com.graphhopper.jackson.Gpx;
+web/src/test/java/com/graphhopper/application/MapMatching2Test.java:70:        MatchResult mr = mapMatching.match(GpxConversions.getEntries(gpx.trk.get(0)));
+web/src/test/java/com/graphhopper/application/MapMatching2Test.java:96:        MatchResult mr = mapMatching.match(GpxConversions.getEntries(gpx.trk.get(0)));
+web/src/test/java/com/graphhopper/application/MapMatching2Test.java:118:        MatchResult mr = mapMatching.match(GpxConversions.getEntries(gpx.trk.get(0)));
+web/src/test/java/com/graphhopper/application/MapMatchingAndorraTest.java:7:import com.graphhopper.jackson.Gpx;
+web/src/test/java/com/graphhopper/application/MapMatchingAndorraTest.java:65:        List<Observation> observations = GpxConversions.getEntries(gpx.trk.get(0));
+web/src/test/java/com/graphhopper/application/MapMatchingTest.java:26:import com.graphhopper.jackson.Gpx;
+web/src/test/java/com/graphhopper/application/MapMatchingTest.java:196:        MatchResult mr = mapMatching.match(GpxConversions.getEntries(gpx.trk.get(0)));
+web/src/test/java/com/graphhopper/application/MapMatchingTest.java:207:        List<Observation> observations = GpxConversions.getEntries(gpx.trk.get(0));
+web/src/test/java/com/graphhopper/application/MapMatchingTest.java:249:        MatchResult mr = mapMatching.match(GpxConversions.getEntries(gpx.trk.get(0)));
+web/src/test/java/com/graphhopper/application/MapMatchingTest.java:267:        MatchResult mr = mapMatching.match(GpxConversions.getEntries(gpx.trk.get(0)));
+web/src/test/java/com/graphhopper/application/MapMatchingTest.java:287:        MatchResult mr = mapMatching.match(GpxConversions.getEntries(gpx.trk.get(0)));
+web/src/test/java/com/graphhopper/application/MapMatchingTest.java:292:        mr = mapMatching.match(GpxConversions.getEntries(gpx.trk.get(0)));
+web/src/test/java/com/graphhopper/application/MapMatchingTest.java:324:        List<Observation> observations = GpxConversions.getEntries(gpx.trk.get(0));
+web/src/test/java/com/graphhopper/application/TrkTest.java:22:import com.graphhopper.jackson.Gpx;
+web/src/test/java/com/graphhopper/application/TrkTest.java:43:        List<Observation> gpxEntries = GpxConversions.getEntries(gpx.trk.get(0));
+web/src/test/java/com/graphhopper/application/TrkTest.java:52:        List<Observation> gpxEntries = GpxConversions.getEntries(gpx.trk.get(0));
+web/src/test/java/com/graphhopper/application/TrkTest.java:59:        List<Observation> gpxEntries = GpxConversions.getEntries(gpx.trk.get(0));
+web/src/test/java/com/graphhopper/application/TrkTest.java:74:        assertTrue(GpxConversions.getEntries(gpx.trk.get(0)).isEmpty());
+web/src/test/java/com/graphhopper/application/TrkTest.java:80:        assertTrue(GpxConversions.getEntries(gpx.trk.get(0)).isEmpty());
+
+$ git grep -n -e "application/gpx+xml" -e "contentType" -e "/match" -- <main code, UI, docs>   # how clients call /match
+map-matching/README.md:20:curl -XPOST -H "Content-Type: application/gpx+xml" -d @web/src/test/resources/test1.gpx "localhost:8989/match?profile=car&type=json"
+web-bundle/src/main/java/com/graphhopper/http/CORSFilter.java:33:                + "Content-Type,Access-Control-Request-Method,Access-Control-Request-Headers,Range,GH-Client");
+web-bundle/src/main/java/com/graphhopper/http/MultiExceptionGPXMessageBodyWriter.java:43:@Produces("application/gpx+xml")
+web-bundle/src/main/java/com/graphhopper/http/TypeGPXFilter.java:36:            rc.getHeaders().putSingle(HttpHeaders.ACCEPT, "application/gpx+xml");
+web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java:86:    @Consumes({MediaType.APPLICATION_XML, "application/gpx+xml"})
+web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java:87:    @Produces({MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, "application/gpx+xml"})
+web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java:175:                return Response.ok(GpxConversions.createGPX(rsp.getBest().getInstructions(), gpx.trk.get(0).name != null ? gpx.trk.get(0).name : "", time, enableElevation, withRoute, withTrack, false, Constants.VERSION, tr), "application/gpx+xml").
+web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java:83:    @Produces({MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML, "application/gpx+xml"})
+web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java:165:                    type(writeGPX ? "application/gpx+xml" : MediaType.APPLICATION_JSON).
+web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java:251:        return Response.ok(GpxConversions.createGPX(instructions, trackName, time, enableElevation, withRoute, withTrack, withWayPoints, version, instructions.getTr()), "application/gpx+xml").
+web-bundle/src/main/resources/com/graphhopper/maps/map-matching/js/demo.js:98:    this.basePath = "match";
+web-bundle/src/main/resources/com/graphhopper/maps/map-matching/js/demo.js:122:        contentType: "application/xml",
+
+$ git grep -n -e "Access-Control-Allow-Headers" -A1 -- web-bundle/src/main   # CORS config for browser JSON POSTs
+web-bundle/src/main/java/com/graphhopper/http/CORSFilter.java:32:        rsp.setHeader("Access-Control-Allow-Headers", "Origin,Accept,X-Requested-With,"
+web-bundle/src/main/java/com/graphhopper/http/CORSFilter.java-33-                + "Content-Type,Access-Control-Request-Method,Access-Control-Request-Headers,Range,GH-Client");
+
+$ git grep -n -e "addDeserializer(GHPoint" -e "fromJson(double" -- web-api/src/main   # how JSON [lon,lat] becomes GHPoint
+web-api/src/main/java/com/graphhopper/jackson/GraphHopperModule.java:34:        addDeserializer(GHPoint.class, new GHPointDeserializer());
+web-api/src/main/java/com/graphhopper/util/shapes/GHPoint.java:52:    public static GHPoint fromJson(double[] xy) {
+
+$ git grep -n -e "gpx.trk.get(0)" -- web-bundle/src/main   # GPX-only data the resource reads
+web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java:106:        if (gpx.trk.isEmpty()) {
+web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java:109:        if (gpx.trk.size() > 1) {
+web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java:134:        List<Observation> measurements = GpxConversions.getEntries(gpx.trk.get(0));
+web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java:172:                long time = gpx.trk.get(0).getStartTime()
+web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java:175:                return Response.ok(GpxConversions.createGPX(rsp.getBest().getInstructions(), gpx.trk.get(0).name != null ? gpx.trk.get(0).name : "", time, enableElevation, withRoute, withTrack, false, Constants.VERSION, tr), "application/gpx+xml").

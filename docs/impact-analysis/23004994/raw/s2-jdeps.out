@@ -1,0 +1,37 @@
+$ jdeps -verbose:class -e 'com\.graphhopper\..*' <8 modules>/target/classes   # 5268 class->class edges
+
+== classes that depend on com.graphhopper.resources.MapMatchingResource
+   com.graphhopper.http.GraphHopperBundle
+
+== classes that depend on com.graphhopper.jackson.Gpx
+   com.graphhopper.application.cli.MatchCommand
+   com.graphhopper.gpx.GpxConversions
+   com.graphhopper.resources.MapMatchingResource
+
+== classes that depend on com.graphhopper.gpx.GpxConversions
+   com.graphhopper.application.cli.MatchCommand
+   com.graphhopper.resources.MapMatchingResource
+   com.graphhopper.resources.RouteResource
+
+== classes MapMatchingResource itself uses: 41 (full list in raw/); the ones relevant to the CR:
+   com.graphhopper.GraphHopper
+   com.graphhopper.gpx.GpxConversions
+   com.graphhopper.http.ProfileResolver
+   com.graphhopper.jackson.Gpx
+   com.graphhopper.jackson.Jackson
+   com.graphhopper.jackson.ResponsePathSerializer
+   com.graphhopper.matching.MapMatching
+   com.graphhopper.matching.MatchResult
+   com.graphhopper.resources.RouteResource
+   com.graphhopper.util.PathMerger
+   com.graphhopper.util.TranslationMap
+   (note: matching.Observation is NOT listed - it only appears inside List<Observation>, a generic type that jdeps cannot see)
+
+== classes that depend on com.graphhopper.http.GraphHopperBundle
+   com.graphhopper.application.GraphHopperApplication
+
+== classes that depend on com.graphhopper.matching.Observation
+   com.graphhopper.gpx.GpxConversions
+   com.graphhopper.matching.MapMatching
+   com.graphhopper.matching.ObservationWithCandidateStates
+   com.graphhopper.matching.State
