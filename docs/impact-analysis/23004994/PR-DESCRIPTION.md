@@ -124,11 +124,11 @@ Static tools cannot show how the framework behaves at run time. So I sent test r
 I used Claude Code (an AI coding assistant) as an extra helper. **Prompts used** (written here in a shorter, formal form; the original messages were informal chat):
 1. *"Read the original GraphHopper repository, our group's fork and the attached assignment brief. Suggest a change request that is different from the ones my team members have chosen. Then help me do the impact analysis on my own branch, `assignment_SohChangZheng`, using the same report structure as my group."*
 2. *"My matric number is 23004994. Please continue with the analysis."*
+3. *"Keep the pull request as a draft so I can check it first."* After my review I asked for changes: *"Use simpler English, redraw the graph in draw.io in black and white, remove the comma before 'and' and check the report again against the assignment brief and the code."*
 
-The assistant:
-- listed open upstream issues and suggested #2773, because it is in a different area from my team's CRs;
-- built the project and wrote and ran the scripts in `scripts/` (jdeps, git grep, git log, curl);
-- drafted the CIS, the graph and the candidate false positives and DIS items.
+What the assistant did for each prompt:
+- **Prompt 1–2:** listed open upstream issues and suggested #2773, because it is in a different area from my team's CRs. It built the project, wrote and ran the scripts in `scripts/` (jdeps, git grep, git log, curl) and drafted the CIS, the graph and the candidate false positives and DIS items.
+- **Prompt 3:** checked the report against every task in the brief (A1–A4, B1–B5, the CIS columns, the graph, the hand trace, the FPIS/DIS items and the tool reflection). It also checked all 28 file and line references against the code at commit `0fbbee79d`. All of them matched; one reference (`web-api/pom.xml`) was made more exact.
 
 I checked every item against the code and the tool output above. Items that came from the assistant's code reading (not directly from a tool) are marked **(AI)** in the CIS table.
 
@@ -180,7 +180,7 @@ I checked every item against the code and the tool output above. Items that came
 
 - **`CORSFilter` (row 10).** A browser sends a pre-flight request before a JSON POST. Screenshot 06 (a) shows that the filter already answers `Access-Control-Allow-Headers: ...,Content-Type,...` for `/match`. So it needs no change.
 - **`demo.js` and `MatchCommand` (rows 11 and 12).** The web page sends `application/xml`, so Jersey still sends it to the GPX method, which does not change. `MatchCommand` reads GPX files by itself with an `XmlMapper` (`MatchCommand.java:108–120`). It never calls the HTTP resource. git log lists it 23 times only because it was often edited together with the resource in the past.
-- **`pom.xml` (row 14).** JSON support (Jackson) is already in the project (`jackson-databind`, `web-api/pom.xml:24`). `POST /route` already reads JSON. So a JSON-only design needs no new library. Note: the upstream PR #3273 *does* change `pom.xml`, because it also reads WKT/WKB with a new `jts-io-common` library. So this row depends on the design.
+- **`pom.xml` (row 14).** JSON support (Jackson) is already in the project (`jackson-databind`, `web-api/pom.xml` lines 24–25). `POST /route` already reads JSON. So a JSON-only design needs no new library. Note: the upstream PR #3273 *does* change `pom.xml`, because it also reads WKT/WKB with a new `jts-io-common` library. So this row depends on the design.
 - **`ExtendedJsonResponseTest` (row 13)** tests `convertToTree()`, which builds the output. That method does not change.
 
 ### Possibly missing items (DIS)
