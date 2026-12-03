@@ -8,6 +8,9 @@ import com.graphhopper.routing.util.EncodingManager;
 import com.graphhopper.util.PMap;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+import java.util.Map;
+
 import static com.graphhopper.routing.util.parsers.TruckVehicles.backward;
 import static com.graphhopper.routing.util.parsers.TruckVehicles.forward;
 import static org.junit.jupiter.api.Assertions.*;
@@ -378,30 +381,34 @@ class TruckModeAccessParserTest {
         ReaderWay way = new ReaderWay(1);
         way.setTag("highway", "secondary");
         way.setTag("gh:barrier_edge", true);
-        way.setTag("node_tags", java.util.List.of(java.util.Map.of("barrier", "bollard"), java.util.Map.of()));
+        way.setTag("node_tags", List.of(Map.of("barrier", "bollard"), Map.of()));
         assertFalse(forward(carParser, way));
-        way.setTag("node_tags", java.util.List.of(java.util.Map.of("barrier", "bollard", "motor_vehicle", "yes"), java.util.Map.of()));
+        way.setTag("node_tags", List.of(Map.of("barrier", "bollard", "motor_vehicle", "yes"), Map.of()));
         assertTrue(forward(carParser, way));
-        way.setTag("node_tags", java.util.List.of(java.util.Map.of("barrier", "gate"), java.util.Map.of()));
+        way.setTag("node_tags", List.of(Map.of("barrier", "gate"), Map.of()));
         assertTrue(forward(carParser, way));
-        way.setTag("node_tags", java.util.List.of(java.util.Map.of("barrier", "gate", "locked", "yes"), java.util.Map.of()));
+        way.setTag("node_tags", List.of(Map.of("barrier", "gate", "locked", "yes"), Map.of()));
         assertFalse(forward(carParser, way));
-        way.setTag("node_tags", java.util.List.of(java.util.Map.of("barrier", "log"), java.util.Map.of()));
+        way.setTag("node_tags", List.of(Map.of("barrier", "log"), Map.of()));
         assertTrue(forward(carParser, way));
-        // unknown values hide the less specific keys on nodes
-        way.setTag("node_tags", java.util.List.of(java.util.Map.of("barrier", "gate", "access", "private", "motor_vehicle", "unknown"), java.util.Map.of()));
-        assertTrue(forward(carParser, way));
-        way.setTag("node_tags", java.util.List.of(java.util.Map.of("barrier", "bollard", "access", "yes", "motor_vehicle", "unknown"), java.util.Map.of()));
+        // like for ways an unknown value defers to the next key and value lists are split
+        way.setTag("node_tags", List.of(Map.of("barrier", "gate", "access", "private", "motor_vehicle", "unknown"), Map.of()));
         assertFalse(forward(carParser, way));
+        way.setTag("node_tags", List.of(Map.of("barrier", "bollard", "access", "yes", "motor_vehicle", "unknown"), Map.of()));
+        assertTrue(forward(carParser, way));
+        way.setTag("node_tags", List.of(Map.of("barrier", "gate", "motor_vehicle", "agricultural; forestry"), Map.of()));
+        assertFalse(forward(carParser, way));
+        way.setTag("node_tags", List.of(Map.of("barrier", "bollard", "motor_vehicle", "agricultural;destination "), Map.of()));
+        assertTrue(forward(carParser, way));
         // customers is an allowed value
-        way.setTag("node_tags", java.util.List.of(java.util.Map.of("barrier", "bollard", "access", "no", "motor_vehicle", "customers"), java.util.Map.of()));
+        way.setTag("node_tags", List.of(Map.of("barrier", "bollard", "access", "no", "motor_vehicle", "customers"), Map.of()));
         assertTrue(forward(carParser, way));
         // destination passes a locked gate, the other purpose values do not
-        way.setTag("node_tags", java.util.List.of(java.util.Map.of("barrier", "gate", "access", "destination", "locked", "yes"), java.util.Map.of()));
+        way.setTag("node_tags", List.of(Map.of("barrier", "gate", "access", "destination", "locked", "yes"), Map.of()));
         assertTrue(forward(carParser, way));
-        way.setTag("node_tags", java.util.List.of(java.util.Map.of("barrier", "gate", "access", "customers", "locked", "yes"), java.util.Map.of()));
+        way.setTag("node_tags", List.of(Map.of("barrier", "gate", "access", "customers", "locked", "yes"), Map.of()));
         assertFalse(forward(carParser, way));
-        way.setTag("node_tags", java.util.List.of(java.util.Map.of("barrier", "gate", "access", "private", "locked", "yes"), java.util.Map.of()));
+        way.setTag("node_tags", List.of(Map.of("barrier", "gate", "access", "private", "locked", "yes"), Map.of()));
         assertFalse(forward(TruckVehicles.create(em, "car", new PMap("block_private=false")), way));
     }
 

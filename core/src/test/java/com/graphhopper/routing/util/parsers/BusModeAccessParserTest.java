@@ -82,6 +82,16 @@ class BusModeAccessParserTest {
         assertTrue(busAccessEnc.getBool(false, edgeId, edgeIntAccess));
         assertFalse(busAccessEnc.getBool(true, edgeId, edgeIntAccess));
 
+        // oneway is implied by motorway but not by motorway_link
+        for (String highway : List.of("motorway", "motorway_link")) {
+            way.clearTags();
+            way.setTag("highway", highway);
+            edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
+            parser.handleWayTags(edgeId, edgeIntAccess, way, null);
+            assertTrue(busAccessEnc.getBool(false, edgeId, edgeIntAccess));
+            assertEquals(highway.equals("motorway_link"), busAccessEnc.getBool(true, edgeId, edgeIntAccess));
+        }
+
         way.clearTags();
         way.setTag("highway", "tertiary");
         way.setTag("vehicle:forward", "no");

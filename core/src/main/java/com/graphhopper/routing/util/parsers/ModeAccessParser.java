@@ -47,23 +47,18 @@ public class ModeAccessParser implements TagParser {
         Set<String> highways;
         Function<ReaderWay, Map<String, String>> impliedDefaults = AccessResolver::osmDefaults;
         Map<String, Map<String, String>> barrierDefaults = AccessResolver.BARRIER_TYPE_DEFAULTS;
-        Set<String> onewayHighways = Set.of("motorway", "motorway_link");
         List<String> backwardLaneKeys = List.of();
-        boolean unknownBarrierValueHides;
         boolean impliedFerryAccess;
         VehicleConditions conditions;
 
         /**
-         * A motor vehicle like the car, see createCar: highway allowlist, pedestrian only if explicitly allowed,
-         * oneway implied by motorway but not by motorway_link.
+         * A motor vehicle like the car, see createCar: highway allowlist, pedestrian only if explicitly allowed.
          */
         public static Options motorVehicle(List<String> restrictionKeys) {
             return new Options(restrictionKeys).
                     highways(CAR_HIGHWAYS).
                     impliedDefaults(way -> way.hasTag("highway", "pedestrian") ? Map.of("access", "no") : Map.of()).
                     barrierDefaults(barriers(CAR_BARRIERS)).
-                    onewayHighways(Set.of("motorway")).
-                    unknownBarrierValueHides(true).
                     impliedFerryAccess(true);
         }
 
@@ -164,28 +159,11 @@ public class ModeAccessParser implements TagParser {
         }
 
         /**
-         * @param onewayHighways the highway values that imply oneway=yes
-         */
-        public Options onewayHighways(Set<String> onewayHighways) {
-            this.onewayHighways = onewayHighways;
-            return this;
-        }
-
-        /**
          * @param backwardLaneKeys the keys like psv for which a lane against the oneway opens the backward direction,
          *                         e.g. oneway:psv=no, psv=opposite_lane, lanes:psv:backward=1 or psv:backward=yes
          */
         public Options backwardLaneKeys(List<String> backwardLaneKeys) {
             this.backwardLaneKeys = backwardLaneKeys;
-            return this;
-        }
-
-        /**
-         * @param unknownBarrierValueHides true if an unknown node value like motor_vehicle=unknown hides the less specific
-         *                                 keys of a barrier, default: false (skipped like for ways)
-         */
-        public Options unknownBarrierValueHides(boolean unknownBarrierValueHides) {
-            this.unknownBarrierValueHides = unknownBarrierValueHides;
             return this;
         }
 
@@ -226,8 +204,7 @@ public class ModeAccessParser implements TagParser {
         this.roundaboutEnc = roundaboutEnc;
         this.options = options;
         resolver = new AccessResolver(options.restrictionKeys, options.allowed, options.restricted,
-                options.impliedDefaults, options.barrierDefaults, options.conditions,
-                options.unknownBarrierValueHides);
+                options.impliedDefaults, options.barrierDefaults, options.conditions);
         blockingRules = options.blockingRules();
         largerVehicleFerryAccess = options.impliedFerryAccess && !options.restrictionKeys.contains("hgv");
         vehicleForward = options.restrictionKeys.stream().map(r -> r + ":forward").toList();
@@ -347,7 +324,7 @@ public class ModeAccessParser implements TagParser {
         //    oneway=no explicitly relaxes the motorway/roundabout implication.
         if (way.hasTag("oneway", ONEWAYS_FW)) return false;
         if (way.hasTag("oneway", "no") || way.hasTag("oneway", "-1")) return true;
-        if (way.hasTag("highway", options.onewayHighways)) return false;
+        if (way.hasTag("highway", "motorway")) return false;
         return !isRoundabout;
     }
 

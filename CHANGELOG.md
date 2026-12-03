@@ -1,5 +1,6 @@
 ### 12.0 [not yet released]
 
+- car, bus, hgv, hov access: access values of barrier nodes are handled like way values (an unknown value defers to the next key, lists like agricultural;forestry are split); bus, hgv and hov no longer imply oneway=yes for motorway_link
 - car, bus, hgv, hov access: a more specific key overrules the direction of a less specific one, e.g. psv=yes or bus=yes overrules vehicle:forward=no, see the OSM wiki about the evaluation of conflicting restrictions
 - access=customers is allowed for car, bus, hgv and hov like destination (was: ignored for car, blocked for bus, hgv, hov), use e.g. hgv_access|restrict=customers for the old behaviour. A barrier with locked=yes is passable with yes, designated, official, permissive or destination for every motor vehicle mode (car did not accept destination).
 - removed CarAccessParser, car_access is now created from ModeAccessParser: the tracktype is no longer considered (car.json blocks grade4 and grade5, add a similar rule to your own models), direction-specific and conditional restrictions are evaluated like for hgv_access; allow and restrict are supported in addition to block_private
