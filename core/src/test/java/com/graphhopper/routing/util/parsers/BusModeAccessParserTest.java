@@ -99,13 +99,18 @@ class BusModeAccessParserTest {
         assertFalse(busAccessEnc.getBool(false, edgeId, edgeIntAccess));
         assertTrue(busAccessEnc.getBool(true, edgeId, edgeIntAccess));
 
-        // a more specific bus=yes lifts a restricted direction, but not a direction with no
+        // the more specific bus=yes overrules the direction of a less specific key, bus:backward=no does not
         way.clearTags();
         way.setTag("highway", "unclassified");
         way.setTag("bus", "yes");
         way.setTag("motor_vehicle", "no");
         way.setTag("motor_vehicle:forward", "delivery");
         way.setTag("motor_vehicle:backward", "no");
+        edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
+        parser.handleWayTags(edgeId, edgeIntAccess, way, null);
+        assertTrue(busAccessEnc.getBool(false, edgeId, edgeIntAccess));
+        assertTrue(busAccessEnc.getBool(true, edgeId, edgeIntAccess));
+        way.setTag("bus:backward", "no");
         edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
         parser.handleWayTags(edgeId, edgeIntAccess, way, null);
         assertTrue(busAccessEnc.getBool(false, edgeId, edgeIntAccess));

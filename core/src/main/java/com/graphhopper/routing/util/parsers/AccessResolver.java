@@ -149,6 +149,10 @@ class AccessResolver {
         return restricted.contains(value);
     }
 
+    boolean isRecognized(String value) {
+        return recognized(value) != null;
+    }
+
     Result findDecidingValue(ReaderWay way) {
         Map<String, String> defaults = impliedDefaults.apply(way);
         for (int i = 0; i < restrictionKeys.size(); i++) {

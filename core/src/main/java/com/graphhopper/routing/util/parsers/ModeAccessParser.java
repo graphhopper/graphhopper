@@ -352,15 +352,15 @@ public class ModeAccessParser implements TagParser {
     }
 
     /**
-     * The first directional value in key order decides. "no" always closes the direction, another restricted value only
-     * if no more specific key is intended, e.g. bus=yes overrules vehicle:forward=delivery but not vehicle:forward=no
+     * The first value in key order decides, per key the directional tag before the plain tag: a more specific mode
+     * overrules the direction of a less specific one, e.g. psv=yes overrules vehicle:forward=no, see
+     * https://wiki.openstreetmap.org/wiki/Conditional_restrictions#Evaluation_of_conflicting_restrictions
      */
     private boolean isDirectionRestricted(ReaderWay way, List<String> directionKeys) {
-        boolean intended = false;
         for (int i = 0; i < directionKeys.size(); i++) {
             String value = way.getTag(directionKeys.get(i));
-            if (value != null) return "no".equals(value) || !intended && resolver.isRestricted(value);
-            intended |= way.hasTag(options.restrictionKeys.get(i), INTENDED);
+            if (value != null) return resolver.isRestricted(value);
+            if (resolver.isRecognized(way.getTag(options.restrictionKeys.get(i)))) return false;
         }
         return false;
     }
