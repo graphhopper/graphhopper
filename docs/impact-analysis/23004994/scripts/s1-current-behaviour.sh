@@ -16,7 +16,7 @@ echo "# 2) The CR: the SAME 21 points sent as a JSON list of coordinates -> reje
 echo "\$ curl -X POST -H 'Content-Type: application/json' -d '${JSON:0:70}...]}' '$URL'"
 curl -s -w '\n   HTTP %{http_code}\n' -X POST -H 'Content-Type: application/json' -d "$JSON" "$URL" | sed 's/^{/   {/'
 echo
-echo "# 3) Why: Jersey has only ONE resource method for POST /match, and it consumes XML only"
+echo "# 3) Why: Jersey has only ONE resource method for POST /match. It only accepts XML"
 echo "\$ grep 'POST    /match' graphhopper.log ; grep -n '@Consumes' MapMatchingResource.java"
 grep -E "^ +POST +/match \(" "${GH_LOG:-graphhopper.log}" | sed 's/^ */   /'
 grep -n "@Consumes" web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java | sed 's/^/   MapMatchingResource.java:/'

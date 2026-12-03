@@ -8,7 +8,7 @@ $ curl -X POST -H 'Content-Type: application/json' -d '{"points":[[1.532909,42.6
    {"code":415,"message":"HTTP 415 Unsupported Media Type"}
    HTTP 415
 
-# 3) Why: Jersey has only ONE resource method for POST /match, and it consumes XML only
+# 3) Why: Jersey has only ONE resource method for POST /match. It only accepts XML
 $ grep 'POST    /match' graphhopper.log ; grep -n '@Consumes' MapMatchingResource.java
    POST    /match (com.graphhopper.resources.MapMatchingResource)
    MapMatchingResource.java:86:    @Consumes({MediaType.APPLICATION_XML, "application/gpx+xml"})
