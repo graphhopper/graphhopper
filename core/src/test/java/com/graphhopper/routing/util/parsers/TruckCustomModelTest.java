@@ -29,14 +29,13 @@ public class TruckCustomModelTest {
     @BeforeEach
     public void setup() {
         EnumEncodedValue<VehicleAccess> hgvAccess = VehicleAccess.create("hgv");
-        EnumEncodedValue<RoadAccess> hgvRoadAccess = HgvRoadAccess.create();
         EnumEncodedValue<RoadAccess> roadAccess = RoadAccess.create();
         DecimalEncodedValue maxHeight = MaxHeight.create();
         DecimalEncodedValue maxWidth = MaxWidth.create();
         DecimalEncodedValue maxWeight = MaxWeight.create();
         EnumEncodedValue<MaxWeightExcept> maxWeightExcept = MaxWeightExcept.create();
         em = new EncodingManager.Builder().
-                add(hgvAccess).add(hgvRoadAccess).add(roadAccess).
+                add(hgvAccess).add(roadAccess).
                 add(VehicleSpeed.create("car", 5, 5, false)).
                 add(RoadEnvironment.create()).add(RoadClass.create()).
                 add(Roundabout.create()).add(FerrySpeed.create()).
@@ -49,7 +48,6 @@ public class TruckCustomModelTest {
                 addWayTagParser(new OSMMaxWidthParser(maxWidth)).
                 addWayTagParser(new OSMMaxWeightParser(maxWeight)).
                 addWayTagParser(new MaxWeightExceptParser(maxWeightExcept)).
-                addWayTagParser(OSMRoadAccessParser.forHgv(hgvRoadAccess)).
                 addWayTagParser(OSMRoadAccessParser.forCar(roadAccess)).
                 addWayTagParser(new ModeAccessParser(OSMRoadAccessParser.toOSMRestrictions(TransportationMode.HGV),
                         hgvAccess, true, em.getBooleanEncodedValue(Roundabout.KEY),

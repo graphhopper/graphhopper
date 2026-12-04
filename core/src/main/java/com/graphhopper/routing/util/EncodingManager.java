@@ -43,7 +43,8 @@ import java.util.stream.Collectors;
  * @author Nop
  */
 public class EncodingManager implements EncodedValueLookup {
-    private static final Map<String, String> ALIASES = Map.of("bike_road_access", "bike_access", "foot_road_access", "foot_access");
+    private static final Map<String, String> ALIASES = Map.of("bike_road_access", "bike_access", "foot_road_access", "foot_access",
+            "hgv_road_access", "hgv_access");
     private final LinkedHashMap<String, EncodedValue> encodedValueMap;
     private final LinkedHashMap<String, EncodedValue> turnEncodedValueMap;
     private int bytesForFlags;
@@ -176,8 +177,8 @@ public class EncodingManager implements EncodedValueLookup {
     }
 
     /**
-     * @return the name of the encoded value that replaced the given, deprecated one: bike_road_access and
-     * foot_road_access are part of bike_access and foot_access, see VehicleAccess.
+     * @return the name of the encoded value that replaced the given, deprecated one: bike_road_access,
+     * foot_road_access and hgv_road_access are part of bike_access, foot_access and hgv_access, see VehicleAccess.
      */
     public static String resolveAlias(String key) {
         return ALIASES.getOrDefault(key, key);

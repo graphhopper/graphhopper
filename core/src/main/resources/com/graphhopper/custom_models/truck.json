@@ -1,5 +1,5 @@
 // to use this custom model you need to set the following option in the config.yml
-// graph.encoded_values: hgv_access|allow=delivery;private, hgv_road_access, road_class, max_width, max_height, car_average_speed, max_weight, max_weight_except, max_speed, ferry_speed
+// graph.encoded_values: hgv_access|allow=delivery;private, road_class, max_width, max_height, car_average_speed, max_weight, max_weight_except, max_speed, ferry_speed
 // profiles:
 //    - name: truck
 //      turn_costs:

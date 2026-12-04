@@ -66,11 +66,6 @@ public class DefaultImportRegistry implements ImportRegistry {
                     (lookup, props) -> OSMRoadAccessParser.forCar(
                             lookup.getEnumEncodedValue(RoadAccess.KEY, RoadAccess.class))
             );
-        else if (HgvRoadAccess.KEY.equals(name))
-            return ImportUnit.create(name, props -> HgvRoadAccess.create(),
-                    (lookup, props) -> OSMRoadAccessParser.forHgv(
-                            lookup.getEnumEncodedValue(HgvRoadAccess.KEY, RoadAccess.class))
-            );
         else if (MaxSpeed.KEY.equals(name))
             return ImportUnit.create(name, props -> MaxSpeed.create(),
                     (lookup, props) -> new OSMMaxSpeedParser(

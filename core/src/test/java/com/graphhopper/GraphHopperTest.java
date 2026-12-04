@@ -2488,12 +2488,13 @@ public class GraphHopperTest {
         GraphHopper hopper = new GraphHopper().
                 setGraphHopperLocation(GH_LOCATION).
                 setOSMFile(MONACO).
-                setEncodedValuesString("bike_road_access, bike_priority, bike_average_speed").
+                setEncodedValuesString("bike_road_access, hgv_road_access, bike_priority, bike_average_speed").
                 setProfiles(new Profile("bike").setCustomModel(new CustomModel().
                         addToPriority(If("bike_road_access == NO || backward_bike_road_access == PRIVATE", MULTIPLY, "0")).
                         addToSpeed(If("true", LIMIT, "bike_average_speed"))));
         hopper.importOrLoad();
         assertTrue(hopper.getEncodingManager().hasEncodedValue("bike_access"));
+        assertTrue(hopper.getEncodingManager().hasEncodedValue("hgv_access"));
         assertEquals(hopper.getEncodingManager().getEncodedValue("bike_access", EncodedValue.class),
                 hopper.getEncodingManager().getEncodedValue("bike_road_access", EncodedValue.class));
 

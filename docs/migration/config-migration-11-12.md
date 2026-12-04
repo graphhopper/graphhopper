@@ -23,8 +23,9 @@ Custom models:
 { "if": "bike_access == DISMOUNT && backward_bike_access != DISMOUNT", "multiply_by": "0.5" }
 ```
 
-`bike_road_access` and `foot_road_access` were merged into `bike_access` and `foot_access`. The old names still
-work as alias, but a rule like `bike_road_access == NO` is no longer necessary and MISSING no longer exists.
-`road_access` and `hgv_road_access` are unchanged.
+`bike_road_access`, `foot_road_access` and `hgv_road_access` were merged into `bike_access`, `foot_access` and
+`hgv_access`. The old names still work as alias, but a rule like `bike_road_access == NO` is no longer necessary and
+MISSING no longer exists. For the truck use `hgv_access|allow=delivery;private` to keep DELIVERY and PRIVATE, see
+truck.json and hgv_avoid_private_etc.json. `road_access` is unchanged.
 
 Java: `getBooleanEncodedValue(VehicleAccess.key("car"))` -> `getEnumEncodedValue(VehicleAccess.key("car"), VehicleAccess.class)`.

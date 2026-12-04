@@ -294,8 +294,4 @@ public class OSMRoadAccessParser<T extends Enum> implements TagParser {
     public static OSMRoadAccessParser<RoadAccess> forCar(EnumEncodedValue<RoadAccess> roadAccessEnc) {
         return new OSMRoadAccessParser<>(roadAccessEnc, toOSMRestrictions(TransportationMode.CAR), CAR_HANDLER, RoadAccess::find);
     }
-
-    public static OSMRoadAccessParser<RoadAccess> forHgv(EnumEncodedValue<RoadAccess> roadAccessEnc) {
-        return new OSMRoadAccessParser<>(roadAccessEnc, toOSMRestrictions(TransportationMode.HGV), CAR_HANDLER, RoadAccess::find);
-    }
 }
