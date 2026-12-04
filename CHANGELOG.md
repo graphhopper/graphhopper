@@ -1,5 +1,6 @@
 ### 12.0 [not yet released]
 
+- custom models: a parameter can be a set of integers, e.g. OSM way ids, usable in conditions like `p_closed_ways.contains(osm_way_id)`; a request can replace the set without recompiling the custom model class. The sets of a request are limited via `routing.custom_model.max_set_size` (default 10000). An IllegalArgumentException while reading the JSON of a request, e.g. for an invalid parameter, now returns its message instead of "Unable to process JSON"
 - removed CarAccessParser, car_access is now created from ModeAccessParser: the tracktype is no longer considered (car.json blocks grade4 and grade5, add a similar rule to your own models), direction-specific and conditional restrictions are evaluated like for hgv_access; allow and restrict are supported in addition to block_private
 - An unknown tracktype value like grade6 is now GRADE5 instead of MISSING.
 - the KVStorage (path details like access_conditional) now only gets the :conditional tags of access keys (access, vehicle, motor_vehicle, motorcar, motorcycle, hgv, psv, bus, hov, bicycle, foot, optionally :forward/:backward), no longer every :conditional tag like oneway:conditional or parking:*:conditional (requires reimport)
