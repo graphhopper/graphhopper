@@ -28,7 +28,7 @@ public class TruckCustomModelTest {
 
     @BeforeEach
     public void setup() {
-        BooleanEncodedValue hgvAccess = VehicleAccess.create("hgv");
+        EnumEncodedValue<VehicleAccess> hgvAccess = VehicleAccess.create("hgv");
         EnumEncodedValue<RoadAccess> hgvRoadAccess = HgvRoadAccess.create();
         EnumEncodedValue<RoadAccess> roadAccess = RoadAccess.create();
         DecimalEncodedValue maxHeight = MaxHeight.create();

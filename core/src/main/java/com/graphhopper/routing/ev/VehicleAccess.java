@@ -19,14 +19,46 @@
 package com.graphhopper.routing.ev;
 
 import com.graphhopper.routing.util.EncodingManager;
+import com.graphhopper.util.Helper;
 
-public class VehicleAccess {
+/**
+ * The access of a mode (car, bike, foot, ...) per direction: NO or the deciding OSM access value. Stored in the
+ * xy_access encoded values, see ModeAccessParser.
+ */
+public enum VehicleAccess {
+    NO, YES, DESIGNATED, DISMOUNT, USE_SIDEPATH, DESTINATION, CUSTOMERS, DELIVERY, PRIVATE, MILITARY, AGRICULTURAL, FORESTRY;
 
     public static String key(String name) {
         return EncodingManager.getKey(name, "access");
     }
 
-    public static BooleanEncodedValue create(String name) {
-        return new SimpleBooleanEncodedValue(key(name), true);
+    public static EnumEncodedValue<VehicleAccess> create(String name) {
+        return new EnumEncodedValue<>(key(name), VehicleAccess.class, true);
+    }
+
+    @Override
+    public String toString() {
+        return Helper.toLowerCase(super.toString());
+    }
+
+    /**
+     * @return the value for an allowed OSM access value, YES if empty or unknown
+     */
+    public static VehicleAccess find(String name) {
+        if (name == null || name.isEmpty())
+            return YES;
+        switch (name) {
+            case "official":
+                return DESIGNATED;
+            case "permit":
+            case "service":
+                return PRIVATE;
+        }
+        try {
+            // permissive is converted into YES
+            return VehicleAccess.valueOf(Helper.toUpperCase(name));
+        } catch (IllegalArgumentException ex) {
+            return YES;
+        }
     }
 }

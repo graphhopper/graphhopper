@@ -78,6 +78,11 @@ encoded values are the following (some of their possible values are given in bra
 - road_environment: (ROAD, FERRY, BRIDGE, TUNNEL, ...)
 - road_access: (DESIGNATED, YES, DISCOURAGED, DESTINATION, DELIVERY, PRIVATE, NO, ...)
 - hgv_road_access: like road_access but the hgv tag wins over motor_vehicle, vehicle and access
+- with postfix `_access` like car_access, bike_access or foot_access: the access of this vehicle per direction
+  (NO, YES, DESIGNATED, DISMOUNT, USE_SIDEPATH, DESTINATION, CUSTOMERS, DELIVERY, PRIVATE, MILITARY, AGRICULTURAL, FORESTRY).
+  NO means closed, use e.g. `car_access == NO` to block. For bike_access DISMOUNT means the bike can only be pushed
+  e.g. against a oneway (`bike_access == DISMOUNT && backward_bike_access != DISMOUNT`) or where bicycle=no but
+  walking is allowed. Values like PRIVATE only appear if not blocked, e.g. via `car_access|block_private=false`.
 - surface: (PAVED, DIRT, SAND, GRAVEL, ...)
 - sidewalk: (YES, SEPARATE, NO, ...) stores two directions
 - cycleway: (TRACK, LANE, SEPARATE, NO, ...) stores two directions
@@ -112,7 +117,6 @@ boolean value (they are either true or false for a given road segment), like:
 - motorroad: true for `motorroad=yes`
 - road_class_link
 - roundabout
-- with postfix `_access` contains the access (as boolean) for a specific vehicle
 
 There are also some that take on a numeric value, like:
 

@@ -38,7 +38,7 @@ class CustomWeightingTest {
 
     @BeforeEach
     public void setup() {
-        accessEnc = VehicleAccess.create("car");
+        accessEnc = new SimpleBooleanEncodedValue("car_access", true);
         avSpeedEnc = VehicleSpeed.create("car", 5, 5, true);
         encodingManager = new EncodingManager.Builder().add(accessEnc).add(avSpeedEnc)
                 .add(Toll.create())

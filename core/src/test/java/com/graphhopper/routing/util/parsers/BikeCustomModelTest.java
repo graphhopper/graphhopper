@@ -32,7 +32,6 @@ public class BikeCustomModelTest {
     public void setup() {
         IntEncodedValue bikeRating = MtbRating.create();
         IntEncodedValue hikeRating = HikeRating.create();
-        EnumEncodedValue<BikeRoadAccess> bikeRA = BikeRoadAccess.create();
         em = new EncodingManager.Builder().
                 add(VehicleAccess.create("bike")).
                 add(VehicleSpeed.create("bike", 4, 2, false)).
@@ -51,23 +50,21 @@ public class BikeCustomModelTest {
                 add(Roundabout.create()).
                 add(Smoothness.create()).
                 add(RoadAccess.create()).
-                add(bikeRA).
-                add(FootRoadAccess.create()).
                 add(bikeRating).
                 add(hikeRating).build();
 
         parsers = new OSMParsers().
                 addWayTagParser(new OSMMtbRatingParser(bikeRating)).
                 addWayTagParser(new OSMHikeRatingParser(hikeRating)).
-                addWayTagParser(new BikeAccessParser(em, new PMap())).
+                addWayTagParser(ModeAccessParser.createBike(em, "bike", new PMap())).
+                addWayTagParser(ModeAccessParser.createBike(em, "mtb", new PMap())).
+                addWayTagParser(ModeAccessParser.createBike(em, "racingbike", new PMap())).
                 addWayTagParser(new BikeAverageSpeedParser(em)).
                 addWayTagParser(new MountainBikeAverageSpeedParser(em)).
                 addWayTagParser(new RacingBikeAverageSpeedParser(em)).
                 addWayTagParser(new BikePriorityParser(em)).
                 addWayTagParser(new MountainBikePriorityParser(em)).
-                addWayTagParser(new RacingBikePriorityParser(em)).
-                addWayTagParser(new OSMBarrierParser(em.getEnumEncodedValue(Barrier.KEY, Barrier.class))).
-                addWayTagParser(OSMRoadAccessParser.forBike(bikeRA));
+                addWayTagParser(new RacingBikePriorityParser(em));
 
         parsers.addRelationTagParser(relConfig -> new OSMBikeNetworkTagParser(em.getEnumEncodedValue(BikeNetwork.KEY, RouteNetwork.class), relConfig, "bicycle")).
                 addRelationTagParser(relConfig -> new OSMBikeNetworkTagParser(em.getEnumEncodedValue(MtbNetwork.KEY, RouteNetwork.class), relConfig, "mtb"));
@@ -120,9 +117,11 @@ public class BikeCustomModelTest {
 
         way.clearTags();
         way.setTag("highway", "tertiary");
+        // only walking is allowed
         way.setTag("vehicle", "private");
         edge = createEdge(way);
-        assertEquals(0.1, p.getEdgeToPriorityMapping().get(edge, false), 0.01);
+        assertEquals(1, p.getEdgeToPriorityMapping().get(edge, false), 0.01);
+        assertEquals(6, p.getEdgeToSpeedMapping().get(edge, false), 0.01);
     }
 
     @Test

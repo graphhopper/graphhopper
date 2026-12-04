@@ -70,9 +70,9 @@ public class OSMReaderTest {
     private final String file4 = "test-osm4.xml";
     private final String fileBarriers = "test-barriers.xml";
     private final String dir = "./target/tmp/test-db";
-    private BooleanEncodedValue carAccessEnc;
+    private EnumEncodedValue<VehicleAccess> carAccessEnc;
     private DecimalEncodedValue carSpeedEnc;
-    private BooleanEncodedValue footAccessEnc;
+    private EnumEncodedValue<VehicleAccess> footAccessEnc;
     private EdgeExplorer carOutExplorer;
     private EdgeExplorer carAllExplorer;
 
@@ -111,8 +111,8 @@ public class OSMReaderTest {
         assertEquals("street 123, B 122", iter.getName());
         assertEquals(n50, iter.getAdjNode());
         AbstractGraphStorageTester.assertPList(Helper.createPointList(51.25, 9.43), iter.fetchWayGeometry(FetchMode.PILLAR_ONLY));
-        assertTrue(iter.get(carAccessEnc));
-        assertTrue(iter.getReverse(carAccessEnc));
+        assertNotEquals(VehicleAccess.NO, iter.get(carAccessEnc));
+        assertNotEquals(VehicleAccess.NO, iter.getReverse(carAccessEnc));
 
         assertTrue(iter.next());
         assertEquals("route 666", iter.getName());
@@ -124,8 +124,8 @@ public class OSMReaderTest {
         assertEquals(n10, iter.getAdjNode());
         assertEquals(88643, iter.getDistance(), 1);
 
-        assertTrue(iter.get(carAccessEnc));
-        assertTrue(iter.getReverse(carAccessEnc));
+        assertNotEquals(VehicleAccess.NO, iter.get(carAccessEnc));
+        assertNotEquals(VehicleAccess.NO, iter.getReverse(carAccessEnc));
         assertFalse(iter.next());
 
         // get third added location id=30
@@ -176,27 +176,27 @@ public class OSMReaderTest {
         iter = carAllExplorer.setBaseNode(n20);
         assertTrue(iter.next());
         assertEquals(n23, iter.getAdjNode());
-        assertTrue(iter.get(carAccessEnc));
-        assertFalse(iter.getReverse(carAccessEnc));
+        assertNotEquals(VehicleAccess.NO, iter.get(carAccessEnc));
+        assertEquals(VehicleAccess.NO, iter.getReverse(carAccessEnc));
 
         assertTrue(iter.next());
         assertEquals(n22, iter.getAdjNode());
-        assertFalse(iter.get(carAccessEnc));
-        assertTrue(iter.getReverse(carAccessEnc));
+        assertEquals(VehicleAccess.NO, iter.get(carAccessEnc));
+        assertNotEquals(VehicleAccess.NO, iter.getReverse(carAccessEnc));
 
         assertTrue(iter.next());
-        assertFalse(iter.get(carAccessEnc));
-        assertTrue(iter.getReverse(carAccessEnc));
+        assertEquals(VehicleAccess.NO, iter.get(carAccessEnc));
+        assertNotEquals(VehicleAccess.NO, iter.getReverse(carAccessEnc));
 
         assertTrue(iter.next());
         assertEquals(n30, iter.getAdjNode());
-        assertTrue(iter.get(carAccessEnc));
-        assertFalse(iter.getReverse(carAccessEnc));
+        assertNotEquals(VehicleAccess.NO, iter.get(carAccessEnc));
+        assertEquals(VehicleAccess.NO, iter.getReverse(carAccessEnc));
 
         assertTrue(iter.next());
         assertEquals(n10, iter.getAdjNode());
-        assertFalse(iter.get(carAccessEnc));
-        assertTrue(iter.getReverse(carAccessEnc));
+        assertEquals(VehicleAccess.NO, iter.get(carAccessEnc));
+        assertNotEquals(VehicleAccess.NO, iter.getReverse(carAccessEnc));
     }
 
     @Test
@@ -231,7 +231,7 @@ public class OSMReaderTest {
             @Override
             protected List<Profile> createProfiles() {
                 return List.of(new Profile("car").setCustomModel(new CustomModel().
-                        addToPriority(If("!car_access", MULTIPLY, "0")).
+                        addToPriority(If("car_access == NO", MULTIPLY, "0")).
                         addToSpeed(If("road_environment == FERRY", LIMIT, "ferry_speed")).
                         addToSpeed(Else(LIMIT, "car_average_speed"))));
             }
@@ -333,7 +333,7 @@ public class OSMReaderTest {
         assertEquals(GHUtility.asSet(n10, n30, n40), GHUtility.getNeighbors(carAllExplorer.setBaseNode(n20)));
         assertEquals(GHUtility.asSet(n30, n40), GHUtility.getNeighbors(carOutExplorer.setBaseNode(n20)));
 
-        EdgeExplorer footOutExplorer = graph.createEdgeExplorer(AccessFilter.outEdges(footAccessEnc));
+        EdgeExplorer footOutExplorer = graph.createEdgeExplorer(e -> e.get(footAccessEnc) != VehicleAccess.NO);
         assertEquals(GHUtility.asSet(n20, n50), GHUtility.getNeighbors(footOutExplorer.setBaseNode(n10)));
         assertEquals(GHUtility.asSet(n20, n50), GHUtility.getNeighbors(footOutExplorer.setBaseNode(n30)));
         assertEquals(GHUtility.asSet(n10, n30), GHUtility.getNeighbors(footOutExplorer.setBaseNode(n20)));
@@ -918,7 +918,7 @@ public class OSMReaderTest {
         }.setOSMFile("dummy").
                 setEncodedValuesString("car_access,car_average_speed,road_environment,ferry_speed").
                 setProfiles(new Profile("car").setCustomModel(new CustomModel().
-                        addToPriority(If("!car_access", MULTIPLY, "0")).
+                        addToPriority(If("car_access == NO", MULTIPLY, "0")).
                         addToSpeed(If("road_environment == FERRY", LIMIT, "ferry_speed")).
                         addToSpeed(Else(LIMIT, "car_average_speed")))).
                 setMinNetworkSize(0).
@@ -1103,11 +1103,11 @@ public class OSMReaderTest {
             BaseGraph baseGraph = new BaseGraph.Builder(getEncodingManager()).set3D(hasElevation()).withTurnCosts(getEncodingManager().needsTurnCostsSupport()).build();
             setBaseGraph(baseGraph);
             super.importOSM();
-            carAccessEnc = getEncodingManager().getBooleanEncodedValue(VehicleAccess.key("car"));
+            carAccessEnc = getEncodingManager().getEnumEncodedValue(VehicleAccess.key("car"), VehicleAccess.class);
             carSpeedEnc = getEncodingManager().getDecimalEncodedValue(VehicleSpeed.key("car"));
-            carOutExplorer = getBaseGraph().createEdgeExplorer(AccessFilter.outEdges(carAccessEnc));
-            carAllExplorer = getBaseGraph().createEdgeExplorer(AccessFilter.allEdges(carAccessEnc));
-            footAccessEnc = getEncodingManager().getBooleanEncodedValue(VehicleAccess.key("foot"));
+            carOutExplorer = getBaseGraph().createEdgeExplorer(e -> e.get(carAccessEnc) != VehicleAccess.NO);
+            carAllExplorer = getBaseGraph().createEdgeExplorer(e -> e.get(carAccessEnc) != VehicleAccess.NO || e.getReverse(carAccessEnc) != VehicleAccess.NO);
+            footAccessEnc = getEncodingManager().getEnumEncodedValue(VehicleAccess.key("foot"), VehicleAccess.class);
         }
 
         @Override

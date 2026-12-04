@@ -153,68 +153,67 @@ public class OSMRoadAccessParser<T extends Enum> implements TagParser {
         };
     };
 
+    // The country specific defaults of foot_access and bike_access, see ModeAccessParser.Options
     // Based on https://wiki.openstreetmap.org/wiki/OSM_tags_for_routing/Access_restrictions
-    // The motorroad tag is handled in FootAccessParser and BikeCommonAccessParser via always skipping.
-    // See https://wiki.openstreetmap.org/wiki/Tag:motorroad%3Dyes
-    public static RoadAccessDefaultHandler<FootRoadAccess> FOOT_HANDLER = (readerWay, country) -> {
+    public static RoadAccessDefaultHandler<VehicleAccess> FOOT_HANDLER = (readerWay, country) -> {
         RoadClass roadClass = getRoadClass(readerWay);
         switch (country) {
             case AUT, CHE, HRV, SVK, FRA -> {
                 if (roadClass == RoadClass.TRUNK || roadClass == RoadClass.BRIDLEWAY)
-                    return FootRoadAccess.NO;
+                    return VehicleAccess.NO;
             }
             case BEL -> {
                 if (roadClass == RoadClass.TRUNK /* foot=no implied for highway=trunk without motorroad=yes? */ || roadClass == RoadClass.BUSWAY)
-                    return FootRoadAccess.NO;
+                    return VehicleAccess.NO;
                 else if (roadClass == RoadClass.CYCLEWAY)
-                    return FootRoadAccess.YES;
+                    return VehicleAccess.YES;
             }
             case BLR, RUS, DEU, ESP, UKR -> {
-                if (roadClass == RoadClass.BRIDLEWAY) return FootRoadAccess.NO;
+                if (roadClass == RoadClass.BRIDLEWAY) return VehicleAccess.NO;
             }
             case BRA -> {
-                if (roadClass == RoadClass.BUSWAY) return FootRoadAccess.NO;
+                if (roadClass == RoadClass.BUSWAY) return VehicleAccess.NO;
             }
             case CHN -> {
-                if (roadClass == RoadClass.CYCLEWAY) return FootRoadAccess.YES;
-                else if (roadClass == RoadClass.BRIDLEWAY) return FootRoadAccess.NO;
+                if (roadClass == RoadClass.CYCLEWAY) return VehicleAccess.YES;
+                else if (roadClass == RoadClass.BRIDLEWAY) return VehicleAccess.NO;
             }
             case DNK -> {
                 if (roadClass == RoadClass.TRUNK || roadClass == RoadClass.BRIDLEWAY)
-                    return FootRoadAccess.NO;
+                    return VehicleAccess.NO;
                 else if (roadClass == RoadClass.CYCLEWAY)
-                    return FootRoadAccess.YES;
+                    return VehicleAccess.YES;
             }
             case FIN -> {
-                if (roadClass == RoadClass.BRIDLEWAY) return FootRoadAccess.NO;
-                else if (roadClass == RoadClass.CYCLEWAY) return FootRoadAccess.YES;
+                if (roadClass == RoadClass.BRIDLEWAY) return VehicleAccess.NO;
+                else if (roadClass == RoadClass.CYCLEWAY) return VehicleAccess.YES;
             }
             case GBR, GRC, ISL, PHL, THA, USA, NOR -> {
-                if (roadClass == RoadClass.CYCLEWAY) return FootRoadAccess.YES;
+                if (roadClass == RoadClass.CYCLEWAY) return VehicleAccess.YES;
             }
             case HUN -> {
                 if (roadClass == RoadClass.TRUNK || roadClass == RoadClass.BRIDLEWAY)
-                    return FootRoadAccess.NO;
+                    return VehicleAccess.NO;
                 else if (roadClass == RoadClass.CYCLEWAY)
-                    return FootRoadAccess.YES;
+                    return VehicleAccess.YES;
             }
             case NLD -> {
                 if (roadClass == RoadClass.BUSWAY
-                        || roadClass == RoadClass.BRIDLEWAY) return FootRoadAccess.NO;
-                else if (roadClass == RoadClass.CYCLEWAY) return FootRoadAccess.YES;
+                        || roadClass == RoadClass.BRIDLEWAY) return VehicleAccess.NO;
+                else if (roadClass == RoadClass.CYCLEWAY) return VehicleAccess.YES;
             }
             case OMN -> {
-                if (roadClass == RoadClass.CYCLEWAY) return FootRoadAccess.DESIGNATED;
+                if (roadClass == RoadClass.CYCLEWAY) return VehicleAccess.DESIGNATED;
             }
             case SWE -> {
-                if (roadClass == RoadClass.BUSWAY) return FootRoadAccess.NO;
-                else if (roadClass == RoadClass.CYCLEWAY) return FootRoadAccess.YES;
+                if (roadClass == RoadClass.BUSWAY) return VehicleAccess.NO;
+                else if (roadClass == RoadClass.CYCLEWAY) return VehicleAccess.YES;
             }
         }
         return null;
     };
 
-    public static RoadAccessDefaultHandler<BikeRoadAccess> BIKE_HANDLER = (ReaderWay readerWay, Country country) -> {
+    public static RoadAccessDefaultHandler<VehicleAccess> BIKE_HANDLER = (ReaderWay readerWay, Country country) -> {
         // Unfortunately in practise bicycle=no is not distinguishable from bicycle=dismount
         // and so we use the implicit 'dismount' for footway and pedestrian for all countries,
         // except countries with an explicit 'yes'.
@@ -222,55 +221,55 @@ public class OSMRoadAccessParser<T extends Enum> implements TagParser {
         switch (country) {
             case AUT, HRV, HUN, CHE, DNK, SVK -> {
                 if (roadClass == RoadClass.TRUNK || roadClass == RoadClass.BRIDLEWAY)
-                    return BikeRoadAccess.NO;
+                    return VehicleAccess.NO;
             }
             case BEL -> {
                 if (roadClass == RoadClass.TRUNK /* bicycle=no implied for highway=trunk without motorroad=yes? */
                         || roadClass == RoadClass.BUSWAY || roadClass == RoadClass.BRIDLEWAY)
-                    return BikeRoadAccess.NO;
-                if (roadClass == RoadClass.PEDESTRIAN) return BikeRoadAccess.YES;
+                    return VehicleAccess.NO;
+                if (roadClass == RoadClass.PEDESTRIAN) return VehicleAccess.YES;
             }
             case BLR -> {
-                if (roadClass == RoadClass.BRIDLEWAY) return BikeRoadAccess.NO;
-                else if (roadClass == RoadClass.PEDESTRIAN) return BikeRoadAccess.DESIGNATED;
-                else if (roadClass == RoadClass.FOOTWAY) return BikeRoadAccess.YES;
+                if (roadClass == RoadClass.BRIDLEWAY) return VehicleAccess.NO;
+                else if (roadClass == RoadClass.PEDESTRIAN) return VehicleAccess.DESIGNATED;
+                else if (roadClass == RoadClass.FOOTWAY) return VehicleAccess.YES;
             }
             case BRA -> {
-                if (roadClass == RoadClass.BUSWAY) return BikeRoadAccess.NO;
+                if (roadClass == RoadClass.BUSWAY) return VehicleAccess.NO;
             }
             case CHN -> {
-                if (roadClass == RoadClass.BRIDLEWAY) return BikeRoadAccess.NO;
-                else if (roadClass == RoadClass.PEDESTRIAN) return BikeRoadAccess.YES;
+                if (roadClass == RoadClass.BRIDLEWAY) return VehicleAccess.NO;
+                else if (roadClass == RoadClass.PEDESTRIAN) return VehicleAccess.YES;
             }
             case DEU, TUR, RUS, UKR -> {
-                if (roadClass == RoadClass.BRIDLEWAY) return BikeRoadAccess.NO;
+                if (roadClass == RoadClass.BRIDLEWAY) return VehicleAccess.NO;
             }
             case ESP -> {
-                if (roadClass == RoadClass.BRIDLEWAY) return BikeRoadAccess.NO;
-                else if (roadClass == RoadClass.PEDESTRIAN) return BikeRoadAccess.YES;
+                if (roadClass == RoadClass.BRIDLEWAY) return VehicleAccess.NO;
+                else if (roadClass == RoadClass.PEDESTRIAN) return VehicleAccess.YES;
             }
             case FIN -> {
-                if (roadClass == RoadClass.BRIDLEWAY) return BikeRoadAccess.NO;
-                else if (roadClass == RoadClass.PEDESTRIAN) return BikeRoadAccess.YES;
+                if (roadClass == RoadClass.BRIDLEWAY) return VehicleAccess.NO;
+                else if (roadClass == RoadClass.PEDESTRIAN) return VehicleAccess.YES;
             }
             case FRA -> {
                 if (roadClass == RoadClass.TRUNK || roadClass == RoadClass.BRIDLEWAY)
-                    return BikeRoadAccess.NO;
-                else if (roadClass == RoadClass.PEDESTRIAN) return BikeRoadAccess.YES;
+                    return VehicleAccess.NO;
+                else if (roadClass == RoadClass.PEDESTRIAN) return VehicleAccess.YES;
             }
             case ISL, NOR -> {
                 if (roadClass == RoadClass.PEDESTRIAN || roadClass == RoadClass.FOOTWAY)
-                    return BikeRoadAccess.YES;
+                    return VehicleAccess.YES;
             }
             case ITA, PHL, THA, USA, SWE -> {
-                if (roadClass == RoadClass.PEDESTRIAN) return BikeRoadAccess.YES;
+                if (roadClass == RoadClass.PEDESTRIAN) return VehicleAccess.YES;
             }
             case NLD -> {
                 if (roadClass == RoadClass.BUSWAY || roadClass == RoadClass.BRIDLEWAY)
-                    return BikeRoadAccess.NO;
+                    return VehicleAccess.NO;
             }
             case OMN -> {
-                if (roadClass == RoadClass.MOTORWAY) return BikeRoadAccess.YES;
+                if (roadClass == RoadClass.MOTORWAY) return VehicleAccess.YES;
             }
         }
         return null;
@@ -298,27 +297,5 @@ public class OSMRoadAccessParser<T extends Enum> implements TagParser {
 
     public static OSMRoadAccessParser<RoadAccess> forHgv(EnumEncodedValue<RoadAccess> roadAccessEnc) {
         return new OSMRoadAccessParser<>(roadAccessEnc, toOSMRestrictions(TransportationMode.HGV), CAR_HANDLER, RoadAccess::find);
-    }
-
-    public static OSMRoadAccessParser<BikeRoadAccess> forBike(EnumEncodedValue<BikeRoadAccess> roadAccessEnc) {
-        return new OSMRoadAccessParser<>(roadAccessEnc, toOSMRestrictions(TransportationMode.BIKE), BIKE_HANDLER, BikeRoadAccess::find);
-    }
-
-    public static OSMRoadAccessParser<FootRoadAccess> forFoot(EnumEncodedValue<FootRoadAccess> roadAccessEnc) {
-        return new OSMRoadAccessParser<>(roadAccessEnc, toOSMRestrictions(TransportationMode.FOOT), FOOT_HANDLER, FootRoadAccess::find)
-        {
-            private final Set<String> SIDEWALKS_NO_VALS = Set.of("no", "none", "separate");
-
-            @Override
-            public void handleWayTags(int edgeId, EdgeIntAccess edgeIntAccess, ReaderWay way, IntsRef relationFlags) {
-                if (way.hasTag("sidewalk", "separate")
-                        || way.hasTag("sidewalk:both", "separate")
-                        || (way.hasTag("sidewalk:left", "separate") && way.hasTag("sidewalk:right", SIDEWALKS_NO_VALS))
-                        || (way.hasTag("sidewalk:right", "separate") && way.hasTag("sidewalk:left", SIDEWALKS_NO_VALS)))
-                    accessEnc.setEnum(false, edgeId, edgeIntAccess, FootRoadAccess.USE_SIDEPATH);
-                else
-                    super.handleWayTags(edgeId, edgeIntAccess, way, relationFlags);
-            }
-        };
     }
 }

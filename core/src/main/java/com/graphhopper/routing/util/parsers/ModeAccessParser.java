@@ -1,11 +1,7 @@
 package com.graphhopper.routing.util.parsers;
 
 import com.graphhopper.reader.ReaderWay;
-import com.graphhopper.routing.ev.BooleanEncodedValue;
-import com.graphhopper.routing.ev.EdgeIntAccess;
-import com.graphhopper.routing.ev.EncodedValueLookup;
-import com.graphhopper.routing.ev.Roundabout;
-import com.graphhopper.routing.ev.VehicleAccess;
+import com.graphhopper.routing.ev.*;
 import com.graphhopper.routing.util.FerrySpeedCalculator;
 import com.graphhopper.routing.util.TransportationMode;
 import com.graphhopper.storage.IntsRef;
@@ -20,12 +16,15 @@ import static com.graphhopper.routing.util.parsers.AccessResolver.PURPOSE;
 import static com.graphhopper.routing.util.parsers.AccessResolver.RESTRICTED;
 
 /**
- * Writes the boolean access of a mode: blocking rules, then the AccessResolver, barrier nodes, ferries and the
- * direction.
+ * Writes the access of a mode per direction: NO or the deciding access value like YES, DESTINATION or DISMOUNT.
+ * Blocking rules, then the AccessResolver, barrier nodes, ferries and the direction.
  */
 public class ModeAccessParser implements TagParser {
     private static final Set<String> ONEWAYS_FW = Set.of("yes", "true", "1");
     private static final List<String> LARGER_VEHICLES = List.of("motorcar", "hgv");
+    private static final Set<String> OPPOSITE_LANES = Set.of("opposite", "opposite_lane", "opposite_track");
+    private static final Set<String> SIDEWALKS = Set.of("yes", "both", "left", "right");
+    private static final Set<String> NO_SIDEWALKS = Set.of("no", "none", "separate");
 
     /**
      * Everything that distinguishes one mode from another. The defaults describe a generic mode without
@@ -39,6 +38,16 @@ public class ModeAccessParser implements TagParser {
                 "cycle_barrier", "motorcycle_barrier", "block", "bus_trap", "sump_buster", "jersey_barrier");
         static final Predicate<ReaderWay> IMPASSABLE = way -> way.hasTag("highway") && (way.hasTag("impassable", "yes") || way.hasTag("status", "impassable"));
         static final Predicate<ReaderWay> EMERGENCY_ACCESS = way -> way.hasTag("highway", "service") && way.hasTag("service", "emergency_access");
+        public static final Set<String> FOOT_HIGHWAYS = Set.of("footway", "path", "steps", "pedestrian", "living_street",
+                "track", "residential", "service", "platform", "trunk", "trunk_link", "primary", "primary_link",
+                "secondary", "secondary_link", "tertiary", "tertiary_link", "cycleway", "unclassified", "road", "bridleway");
+        public static final Set<String> BIKE_HIGHWAYS;
+
+        static {
+            Set<String> set = new HashSet<>(FOOT_HIGHWAYS);
+            set.addAll(List.of("motorway", "motorway_link"));
+            BIKE_HIGHWAYS = Set.copyOf(set);
+        }
 
         final List<String> restrictionKeys;
         Set<String> allowed = INTENDED;
@@ -50,6 +59,12 @@ public class ModeAccessParser implements TagParser {
         List<String> backwardLaneKeys = List.of();
         boolean impliedFerryAccess;
         VehicleConditions conditions;
+        Predicate<ReaderWay> otherWays = way -> false;
+        Predicate<ReaderWay> oneway = way -> true;
+        Predicate<ReaderWay> contraflow = way -> false;
+        Options dismount;
+        Set<String> storeAsYes = Set.of();
+        int directionKeys = Integer.MAX_VALUE;
 
         /**
          * A motor vehicle like the car, see createCar: highway allowlist, pedestrian only if explicitly allowed.
@@ -60,6 +75,86 @@ public class ModeAccessParser implements TagParser {
                     impliedDefaults(way -> way.hasTag("highway", "pedestrian") ? Map.of("access", "no") : Map.of()).
                     barrierDefaults(barriers(CAR_BARRIERS)).
                     impliedFerryAccess(true);
+        }
+
+        /**
+         * The pedestrian: destination, customers, delivery, agricultural and forestry do not restrict walking. The
+         * highway allowlist is only an implied foot=no so that an explicit tag or a sidewalk opens the way. Oneway
+         * applies only for steps and ferries.
+         */
+        public static Options foot() {
+            return foot(false);
+        }
+
+        /**
+         * @param pushing true for the pedestrian pushing a bike: a cycleway is used e.g. against its oneway
+         */
+        private static Options foot(boolean pushing) {
+            Options options = new Options(OSMRoadAccessParser.toOSMRestrictions(TransportationMode.FOOT)).
+                    allow(Set.of("delivery", "agricultural", "forestry"), Set.of()).
+                    storeAsYes(Set.of("delivery", "agricultural", "forestry")).
+                    blocked(way -> way.hasTag("highway", "via_ferrata")).
+                    otherWays(way -> way.hasTag("railway", "platform") || way.hasTag("man_made", "pier")).
+                    oneway(way -> way.hasTag("highway", "steps") || FerrySpeedCalculator.isFerry(way)).
+                    skipEmergency(false).
+                    // access:backward=no is about vehicles e.g. in a oneway with a bus contraflow
+                    directionKeys(1).
+                    impliedFerryAccess(true);
+            return options.addAllowed("use_sidepath").impliedDefaults(way -> {
+                String highway = way.getTag("highway");
+                if (highway == null) return Map.of();
+                Map<String, String> defaults;
+                VehicleAccess country = OSMRoadAccessParser.FOOT_HANDLER.getAccess(way, way.getTag("country", Country.MISSING));
+                if (country != null) {
+                    defaults = Map.of("foot", country.toString());
+                } else {
+                    // the foot=no of a cycleway is opened by access=yes or designated too, same for the indoor corridor
+                    defaults = "corridor".equals(highway) || "cycleway".equals(highway) && !pushing ? Map.of("access", "no")
+                            : "cycleway".equals(highway) ? Map.of() : AccessResolver.HIGHWAY_TYPE_DEFAULTS.getOrDefault(highway, Map.of());
+                    if (!defaults.containsKey("foot") && !defaults.containsKey("access") && !way.hasTag("sidewalk", SIDEWALKS))
+                        // an unknown highway like elevator or rest_area is opened by access=yes too
+                        defaults = way.hasTag("motorroad", "yes") ? Map.of("foot", "no") : FOOT_HIGHWAYS.contains(highway) ? Map.of() : Map.of("access", "no");
+                }
+                if (!"no".equals(defaults.get("foot")) && (!defaults.containsKey("access") || "cycleway".equals(highway))
+                        && (way.hasTag("sidewalk", "separate") || way.hasTag("sidewalk:both", "separate")
+                        || way.hasTag("sidewalk:left", "separate") && way.hasTag("sidewalk:right", NO_SIDEWALKS)
+                        || way.hasTag("sidewalk:right", "separate") && way.hasTag("sidewalk:left", NO_SIDEWALKS)))
+                    return Map.of("foot", "use_sidepath");
+                return defaults;
+            });
+        }
+
+        /**
+         * The bicycle: where riding is restricted (also against a oneway) but walking is allowed the value is
+         * DISMOUNT, see dismount.
+         *
+         * @param barriers the barrier values that do not block this bike although they imply vehicle=no
+         */
+        public static Options bike(Set<String> barriers) {
+            Map<String, Map<String, String>> barrierDefaults = new HashMap<>(AccessResolver.BARRIER_TYPE_DEFAULTS);
+            barrierDefaults.keySet().removeAll(barriers);
+            Options options = new Options(OSMRoadAccessParser.toOSMRestrictions(TransportationMode.BIKE)).
+                    addAllowed("dismount", "use_sidepath").
+                    highways(BIKE_HIGHWAYS).
+                    barrierDefaults(barrierDefaults).
+                    otherWays(way -> way.hasTag("railway", "platform") || way.hasTag("man_made", "pier")).
+                    // cycleway:*:oneway describes the cycle facility, not the carriageway: only no and the contraflow -1 lift the oneway
+                    contraflow(way -> way.hasTag("cycleway", OPPOSITE_LANES) || way.hasTag("cycleway:left", OPPOSITE_LANES)
+                            || way.hasTag("cycleway:right", OPPOSITE_LANES) || way.hasTag("cycleway:left:oneway", "no", "-1")
+                            || way.hasTag("cycleway:right:oneway", "no", "-1")).
+                    backwardLaneKeys(List.of("bicycle")).
+                    skipEmergency(false).
+                    impliedFerryAccess(true).
+                    dismount(foot(true));
+            return options.impliedDefaults(way -> {
+                if (way.hasTag("railway", "platform")) return Map.of("bicycle", "dismount");
+                Map<String, String> defaults = AccessResolver.osmDefaults(way);
+                VehicleAccess country = OSMRoadAccessParser.BIKE_HANDLER.getAccess(way, way.getTag("country", Country.MISSING));
+                if (country == null) return defaults;
+                defaults = new HashMap<>(defaults);
+                defaults.put("bicycle", country.toString());
+                return defaults;
+            });
         }
 
         /**
@@ -99,6 +194,12 @@ public class ModeAccessParser implements TagParser {
             return values(allowed, restricted);
         }
 
+        private Options addAllowed(String... values) {
+            Set<String> allowed = new HashSet<>(this.allowed);
+            allowed.addAll(List.of(values));
+            return values(allowed, restricted);
+        }
+
         public Options values(Set<String> allowed, Set<String> restricted) {
             this.allowed = Set.copyOf(allowed);
             this.restricted = Set.copyOf(restricted);
@@ -111,6 +212,22 @@ public class ModeAccessParser implements TagParser {
 
         public Set<String> getRestricted() {
             return restricted;
+        }
+
+        /**
+         * @param values allowed values that say nothing about this mode like agricultural for foot and are stored as YES
+         */
+        public Options storeAsYes(Set<String> values) {
+            this.storeAsYes = values;
+            return this;
+        }
+
+        /**
+         * @param count the number of leading restriction keys whose :forward and :backward tags are evaluated
+         */
+        public Options directionKeys(int count) {
+            this.directionKeys = count;
+            return this;
         }
 
         public Options skipEmergency(boolean skipEmergency) {
@@ -168,12 +285,47 @@ public class ModeAccessParser implements TagParser {
         }
 
         /**
-         * @param impliedFerryAccess true if a ferry without access tags is accessible (unless foot or bicycle is
-         *                           tagged) and, unless hgv is a restriction key, if motorcar or else hgv is yes,
-         *                           default: true if motorcar is a restriction key
+         * @param impliedFerryAccess true if a ferry without access tags is accessible (unless only a smaller mode,
+         *                           i.e. foot or bicycle, is tagged) and, unless hgv is a restriction key, if motorcar
+         *                           or else hgv is yes, default: true if motorcar is a restriction key
          */
         public Options impliedFerryAccess(boolean impliedFerryAccess) {
             this.impliedFerryAccess = impliedFerryAccess;
+            return this;
+        }
+
+        /**
+         * @param otherWays the accepted ways without highway tag, ferries are always accepted
+         */
+        public Options otherWays(Predicate<ReaderWay> otherWays) {
+            this.otherWays = otherWays;
+            return this;
+        }
+
+        /**
+         * @param oneway the ways where oneway=yes, the implied oneway of a motorway and the roundabout apply to this
+         *               mode, default: all
+         */
+        public Options oneway(Predicate<ReaderWay> oneway) {
+            this.oneway = oneway;
+            return this;
+        }
+
+        /**
+         * @param contraflow the ways that are open in both directions regardless of a oneway
+         */
+        public Options contraflow(Predicate<ReaderWay> contraflow) {
+            this.contraflow = contraflow;
+            return this;
+        }
+
+        /**
+         * @param dismount the mode (foot) used after getting off: a direction that is restricted for this mode but
+         *                 open for the dismount mode gets the value DISMOUNT, except for ferries, barriers, the blocking
+         *                 rules and against a roundabout. Private and co. stay restricted like for this mode.
+         */
+        public Options dismount(Options dismount) {
+            this.dismount = dismount;
             return this;
         }
 
@@ -192,14 +344,16 @@ public class ModeAccessParser implements TagParser {
     private final List<String> vehicleForward;
     private final List<String> vehicleBackward;
     private final List<String> onewayModeKeys;
-    private final BooleanEncodedValue accessEnc;
+    private final List<String> smallerModeKeys;
+    private final EnumEncodedValue<VehicleAccess> accessEnc;
     private final BooleanEncodedValue roundaboutEnc;
     private final AccessResolver resolver;
     private final List<Predicate<ReaderWay>> blockingRules;
     private final boolean largerVehicleFerryAccess;
     private final Options options;
+    private final ModeAccessParser dismount;
 
-    public ModeAccessParser(BooleanEncodedValue accessEnc, BooleanEncodedValue roundaboutEnc, Options options) {
+    public ModeAccessParser(EnumEncodedValue<VehicleAccess> accessEnc, BooleanEncodedValue roundaboutEnc, Options options) {
         this.accessEnc = accessEnc;
         this.roundaboutEnc = roundaboutEnc;
         this.options = options;
@@ -207,18 +361,32 @@ public class ModeAccessParser implements TagParser {
                 options.impliedDefaults, options.barrierDefaults, options.conditions);
         blockingRules = options.blockingRules();
         largerVehicleFerryAccess = options.impliedFerryAccess && !options.restrictionKeys.contains("hgv");
-        vehicleForward = options.restrictionKeys.stream().map(r -> r + ":forward").toList();
-        vehicleBackward = options.restrictionKeys.stream().map(r -> r + ":backward").toList();
+        vehicleForward = options.restrictionKeys.stream().limit(options.directionKeys).map(r -> r + ":forward").toList();
+        vehicleBackward = options.restrictionKeys.stream().limit(options.directionKeys).map(r -> r + ":backward").toList();
         onewayModeKeys = options.restrictionKeys.stream().map(r -> "oneway:" + r).toList();
+        smallerModeKeys = options.restrictionKeys.contains("foot") ? List.of()
+                : options.restrictionKeys.contains("bicycle") ? List.of("foot") : List.of("foot", "bicycle");
+        if (options.dismount == null) {
+            dismount = null;
+        } else {
+            // private and co. are not opened by getting off
+            Set<String> restrict = new HashSet<>(PURPOSE);
+            restrict.retainAll(options.restricted);
+            Options dismountOptions = options.dismount.allow(Set.of(), restrict);
+            Set<String> allow = new HashSet<>(PURPOSE);
+            allow.retainAll(options.allowed);
+            allow.retainAll(dismountOptions.restricted);
+            dismount = new ModeAccessParser(null, roundaboutEnc, dismountOptions.allow(allow, Set.of()));
+        }
     }
 
-    public ModeAccessParser(List<String> restrictionKeys, BooleanEncodedValue accessEnc,
+    public ModeAccessParser(List<String> restrictionKeys, EnumEncodedValue<VehicleAccess> accessEnc,
                             boolean skipEmergency, BooleanEncodedValue roundaboutEnc,
                             Set<String> allow, Set<String> restrict) {
         this(accessEnc, roundaboutEnc, new Options(restrictionKeys).skipEmergency(skipEmergency).allow(allow, restrict));
     }
 
-    public ModeAccessParser(List<String> restrictionKeys, BooleanEncodedValue accessEnc,
+    public ModeAccessParser(List<String> restrictionKeys, EnumEncodedValue<VehicleAccess> accessEnc,
                             boolean skipEmergency, BooleanEncodedValue roundaboutEnc) {
         this(restrictionKeys, accessEnc, skipEmergency, roundaboutEnc, Set.of(), Set.of());
     }
@@ -228,11 +396,25 @@ public class ModeAccessParser implements TagParser {
      * moved with allow and restrict.
      */
     public static ModeAccessParser createCar(EncodedValueLookup lookup, PMap properties) {
+        return create(lookup, "car", Options.motorVehicle(OSMRoadAccessParser.toOSMRestrictions(TransportationMode.CAR)), properties);
+    }
+
+    public static ModeAccessParser createFoot(EncodedValueLookup lookup, PMap properties) {
+        return create(lookup, "foot", Options.foot(), properties);
+    }
+
+    /**
+     * @param name bike, racingbike or mtb. The mtb is lifted over a kissing gate, stile or turnstile.
+     */
+    public static ModeAccessParser createBike(EncodedValueLookup lookup, String name, PMap properties) {
+        return create(lookup, name, Options.bike("mtb".equals(name) ? Set.of("kissing_gate", "stile", "turnstile") : Set.of()), properties);
+    }
+
+    private static ModeAccessParser create(EncodedValueLookup lookup, String name, Options options, PMap properties) {
         Set<String> allow = new HashSet<>(PMap.toSet(properties.getString("allow", "")));
         if (!properties.getBool("block_private", true)) allow.addAll(List.of("private", "permit", "service"));
-        Options options = Options.motorVehicle(OSMRoadAccessParser.toOSMRestrictions(TransportationMode.CAR)).
-                allow(allow, PMap.toSet(properties.getString("restrict", "")));
-        return new ModeAccessParser(lookup.getBooleanEncodedValue(VehicleAccess.key("car")),
+        options.allow(allow, PMap.toSet(properties.getString("restrict", "")));
+        return new ModeAccessParser(lookup.getEnumEncodedValue(VehicleAccess.key(name), VehicleAccess.class),
                 lookup.getBooleanEncodedValue(Roundabout.KEY), options);
     }
 
@@ -240,7 +422,7 @@ public class ModeAccessParser implements TagParser {
         return resolver.getRestrictionKeys();
     }
 
-    public BooleanEncodedValue getAccessEnc() {
+    public EnumEncodedValue<VehicleAccess> getAccessEnc() {
         return accessEnc;
     }
 
@@ -251,41 +433,93 @@ public class ModeAccessParser implements TagParser {
 
     @Override
     public void handleWayTags(int edgeId, EdgeIntAccess edgeIntAccess, ReaderWay way, IntsRef relationFlags) {
-        // don't want platforms and other random stuff here for now
-        if (!way.hasTag("highway") && !FerrySpeedCalculator.isFerry(way))
+        if (isBlocked(way)) {
+            // e.g. a lift gate with vehicle=forestry: the bike is pushed like the pedestrian walks
+            if (dismount != null && !isWayBlocked(way) && resolver.isLegalBarrier(getBarrierTags(way))
+                    && !dismount.isBlocked(way) && dismount.getValue(way) != VehicleAccess.NO) {
+                if (dismount.isForwardAccessible(way)) accessEnc.setEnum(false, edgeId, edgeIntAccess, VehicleAccess.DISMOUNT);
+                if (dismount.isBackwardAccessible(way, false)) accessEnc.setEnum(true, edgeId, edgeIntAccess, VehicleAccess.DISMOUNT);
+            }
             return;
+        }
+
+        boolean isRoundabout = roundaboutEnc.getBool(false, edgeId, edgeIntAccess);
+        VehicleAccess value = getValue(way);
+        VehicleAccess forward = value != VehicleAccess.NO && isForwardAccessible(way) ? getDirectionValue(way, vehicleForward, value) : VehicleAccess.NO;
+        VehicleAccess backward = value != VehicleAccess.NO && isBackwardAccessible(way, isRoundabout) ? getDirectionValue(way, vehicleBackward, value) : VehicleAccess.NO;
+        if (dismount != null && (forward == VehicleAccess.NO || backward == VehicleAccess.NO) && !isRoundabout
+                && !FerrySpeedCalculator.isFerry(way) && !dismount.isBlocked(way) && dismount.getValue(way) != VehicleAccess.NO) {
+            if (forward == VehicleAccess.NO && dismount.isForwardAccessible(way)) forward = VehicleAccess.DISMOUNT;
+            if (backward == VehicleAccess.NO && dismount.isBackwardAccessible(way, false)) backward = VehicleAccess.DISMOUNT;
+        }
+        if (forward != VehicleAccess.NO) accessEnc.setEnum(false, edgeId, edgeIntAccess, forward);
+        if (backward != VehicleAccess.NO) accessEnc.setEnum(true, edgeId, edgeIntAccess, backward);
+    }
+
+    /**
+     * @return true if the way is closed regardless of its access value: no way of this mode, a blocking rule or a
+     * barrier node
+     */
+    private boolean isBlocked(ReaderWay way) {
+        if (isWayBlocked(way)) return true;
+        Map<String, Object> nodeTags = getBarrierTags(way);
+        return nodeTags != null && resolver.isBarrier(nodeTags, resolver.findBarrierValue(nodeTags));
+    }
+
+    private boolean isWayBlocked(ReaderWay way) {
+        // don't want platforms and other random stuff here for now
+        if (!way.hasTag("highway") && !FerrySpeedCalculator.isFerry(way) && !options.otherWays.test(way))
+            return true;
         for (Predicate<ReaderWay> rule : blockingRules)
             if (rule.test(way))
-                return;
+                return true;
+        return false;
+    }
 
+    private static Map<String, Object> getBarrierTags(ReaderWay way) {
+        if (!way.hasTag("gh:barrier_edge") || !way.hasTag("node_tags")) return null;
+        List<Map<String, Object>> nodeTags = way.getTag("node_tags", null);
+        return nodeTags.get(0);
+    }
+
+    /**
+     * @return the deciding access value of a way that is not blocked, NO if it is restricted
+     */
+    private VehicleAccess getValue(ReaderWay way) {
         AccessResolver.Result result = resolver.findDecidingValue(way);
-        if (resolver.isRestricted(way, result))
-            return;
-
-        if (way.hasTag("gh:barrier_edge") && way.hasTag("node_tags")) {
-            List<Map<String, Object>> nodeTags = way.getTag("node_tags", null);
-            if (resolver.isBarrier(nodeTags.get(0)))
-                return;
+        // use_sidepath does not open a way that is closed otherwise like a construction site, except a cycleway
+        if ("use_sidepath".equals(result.value()) && !way.hasTag("highway", "cycleway")) {
+            AccessResolver.Result other = resolver.findDecidingValue(way, result.keyIndex() + 1);
+            if (resolver.isRestricted(other.value())) result = other;
+        }
+        String value = result.value();
+        boolean lifted = false;
+        if (resolver.isRestricted(value)) {
+            value = resolver.getLiftingValue(way, result);
+            if (value == null) return VehicleAccess.NO;
+            lifted = true;
         }
 
         if (FerrySpeedCalculator.isFerry(way)) {
-            if (resolver.isAllowed(result.value())
+            if (!lifted && resolver.isAllowed(value)
                     // a restricted value here was lifted by a temporal conditional and counts like no value,
-                    // implied default is allowed only if foot and bicycle is not specified:
-                    || options.impliedFerryAccess && (result.value().isEmpty() || resolver.isRestricted(result.value())) && !way.hasTag("foot") && !way.hasTag("bicycle")
+                    // implied default is allowed only if no smaller mode like foot or bicycle is specified:
+                    || options.impliedFerryAccess && (value.isEmpty() || lifted) && smallerModeKeys.stream().noneMatch(way::hasTag)
                     // if cars or hgv are allowed then smaller vehicles are allowed too even if not specified
                     || largerVehicleFerryAccess && "yes".equals(way.getFirstValue(LARGER_VEHICLES))) {
                 // ferry is allowed via explicit tag
             } else {
-                return;
+                return VehicleAccess.NO;
             }
         }
 
-        boolean isRoundabout = roundaboutEnc.getBool(false, edgeId, edgeIntAccess);
-        if (isForwardAccessible(way))
-            accessEnc.setBool(false, edgeId, edgeIntAccess, true);
-        if (isBackwardAccessible(way, isRoundabout))
-            accessEnc.setBool(true, edgeId, edgeIntAccess, true);
+        // the edge of a barrier like a private gate gets the value of the node
+        Map<String, Object> nodeTags = getBarrierTags(way);
+        if (nodeTags != null) {
+            String nodeValue = resolver.findBarrierValue(nodeTags);
+            if (!nodeValue.isEmpty() && !INTENDED.contains(nodeValue)) value = nodeValue;
+        }
+        return options.storeAsYes.contains(value) ? VehicleAccess.YES : VehicleAccess.find(value);
     }
 
     /**
@@ -299,19 +533,23 @@ public class ModeAccessParser implements TagParser {
      * a generic one.
      */
     private boolean isForwardAccessible(ReaderWay way) {
+        if (options.contraflow.test(way)) return true;
         String modeOneway = way.getFirstValue(onewayModeKeys);
         // 1. explicit per-mode oneway override: oneway:<mode>=yes/-1/no
         if ("no".equals(modeOneway)) return true;
         if (ONEWAYS_FW.contains(modeOneway)) return true;
         if ("-1".equals(modeOneway)) return false;
+        for (String key : options.backwardLaneKeys)
+            if (way.hasTag(key + ":forward", INTENDED)) return true;
         // 2. mode-specific directional prohibition: <mode>:forward=no
         if (isDirectionRestricted(way, vehicleForward)) return false;
         // 3. generic oneway tag (forward direction is only closed by oneway=-1;
         //    motorway/roundabout imply forward-oneway, which leaves forward open)
-        return !way.hasTag("oneway", "-1");
+        return !way.hasTag("oneway", "-1") || !options.oneway.test(way);
     }
 
     private boolean isBackwardAccessible(ReaderWay way, boolean isRoundabout) {
+        if (options.contraflow.test(way)) return true;
         String modeOneway = way.getFirstValue(onewayModeKeys);
         // 1. explicit per-mode oneway override
         if ("no".equals(modeOneway)) return true;
@@ -320,6 +558,7 @@ public class ModeAccessParser implements TagParser {
         if (hasBackwardLane(way)) return true;
         // 2. mode-specific directional prohibition: <mode>:backward=no
         if (isDirectionRestricted(way, vehicleBackward)) return false;
+        if (!options.oneway.test(way)) return true;
         // 3. generic oneway tag, then implied oneway from highway type / roundabout.
         //    oneway=no explicitly relaxes the motorway/roundabout implication.
         if (way.hasTag("oneway", ONEWAYS_FW)) return false;
@@ -342,10 +581,24 @@ public class ModeAccessParser implements TagParser {
         return false;
     }
 
+    /**
+     * @return the value of the deciding directional tag like vehicle:backward=destination, otherwise the given value
+     * of the way. The key order is the one of isDirectionRestricted.
+     */
+    private VehicleAccess getDirectionValue(ReaderWay way, List<String> directionKeys, VehicleAccess wayValue) {
+        for (int i = 0; i < directionKeys.size(); i++) {
+            String value = way.getTag(directionKeys.get(i));
+            if (value != null)
+                return resolver.isAllowed(value) && !INTENDED.contains(value) ? VehicleAccess.find(value) : wayValue;
+            if (resolver.isRecognized(way.getTag(options.restrictionKeys.get(i)))) return wayValue;
+        }
+        return wayValue;
+    }
+
     private boolean hasBackwardLane(ReaderWay way) {
         for (String key : options.backwardLaneKeys) {
             // lanes:psv:backward is the number of lanes, psv:lanes:backward has a value per lane
-            if (way.hasTag("oneway:" + key, "no") || way.hasTag(key, "opposite_lane") || way.hasTag(key + ":backward", "yes")
+            if (way.hasTag("oneway:" + key, "no") || way.hasTag(key, "opposite_lane") || way.hasTag(key + ":backward", INTENDED)
                     || way.hasTag("lanes:" + key + ":backward") && !way.hasTag("lanes:" + key + ":backward", "0")
                     || way.hasTag(key + ":lanes:backward"))
                 return true;

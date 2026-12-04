@@ -1,5 +1,6 @@
 package com.graphhopper.routing.util.parsers;
 
+import com.graphhopper.routing.ev.VehicleAccess;
 import com.graphhopper.reader.ReaderWay;
 import com.graphhopper.routing.ev.ArrayEdgeIntAccess;
 import com.graphhopper.routing.ev.EdgeIntAccess;
@@ -144,7 +145,7 @@ class TruckModeAccessParserTest {
         EdgeIntAccess access = new ArrayEdgeIntAccess(1);
         em.getBooleanEncodedValue(Roundabout.KEY).setBool(false, 0, access, true);
         carParser.handleWayTags(0, access, way, null);
-        return (carParser.getAccessEnc().getBool(false, 0, access) ? "F" : "-") + (carParser.getAccessEnc().getBool(true, 0, access) ? "B" : "-");
+        return ((carParser.getAccessEnc().getEnum(false, 0, access) != VehicleAccess.NO) ? "F" : "-") + ((carParser.getAccessEnc().getEnum(true, 0, access) != VehicleAccess.NO) ? "B" : "-");
     }
 
     @Test

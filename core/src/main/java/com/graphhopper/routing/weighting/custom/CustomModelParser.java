@@ -278,7 +278,9 @@ public class CustomModelParser {
             return sc.getClassLoader().loadClass("com.graphhopper.routing.weighting.custom.JaninoCustomWeightingHelperSubclass" + counter);
         } catch (Exception ex) {
             String errString = "Cannot compile expression";
-            throw new IllegalArgumentException(errString + ": " + ex.getMessage(), ex);
+            String hint = String.valueOf(ex.getMessage()).contains("Not a boolean expression")
+                    ? ". Note that an access like car_access is no longer a boolean, use e.g. car_access == NO instead of !car_access" : "";
+            throw new IllegalArgumentException(errString + ": " + ex.getMessage() + hint, ex);
         }
     }
 

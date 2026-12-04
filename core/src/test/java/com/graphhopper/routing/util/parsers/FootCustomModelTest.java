@@ -23,10 +23,10 @@ public class FootCustomModelTest {
                 add(VehicleAccess.create("foot")).
                 add(VehicleSpeed.create("foot", 4, 1, false)).
                 add(VehiclePriority.create("foot", 4, PriorityCode.getFactor(1), false)).
-                add(FootRoadAccess.create()).add(Sidewalk.create()).add(HikeRating.create()).add(MtbRating.create()).
+                add(Roundabout.create()).add(Sidewalk.create()).add(HikeRating.create()).add(MtbRating.create()).
                 add(RoadEnvironment.create()).add(FerrySpeed.create()).build();
         OSMParsers parsers = new OSMParsers().
-                addWayTagParser(new FootAccessParser(em, new PMap())).
+                addWayTagParser(ModeAccessParser.createFoot(em, new PMap())).
                 addWayTagParser(new FootPriorityParser(em)).
                 addWayTagParser(new OSMSidewalkParser(em.getEnumEncodedValue(Sidewalk.KEY, Sidewalk.class)));
         CustomWeighting.Config p = CustomModelParser.createWeightingConfig(GHUtility.loadCustomModelFromJar("foot.json"), em);

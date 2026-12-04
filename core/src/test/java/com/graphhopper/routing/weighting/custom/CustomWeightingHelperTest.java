@@ -117,7 +117,7 @@ class CustomWeightingHelperTest {
 
     @Test
     public void testCalcTurnWeight() {
-        BooleanEncodedValue accessEnc = VehicleAccess.create("car");
+        BooleanEncodedValue accessEnc = new SimpleBooleanEncodedValue("car_access", true);
         DecimalEncodedValue avgSpeedEnc = VehicleSpeed.create("car", 5, 5, true);
         DecimalEncodedValue orientEnc = Orientation.create();
         EncodingManager em = new EncodingManager.Builder().add(accessEnc).add(avgSpeedEnc).

@@ -55,7 +55,7 @@ public class PathTest {
             add(MaxSpeed.create()).build();
 
     private final DecimalEncodedValue mixedCarSpeedEnc = new DecimalEncodedValueImpl("mixed_car_speed", 5, 5, true);
-    private final BooleanEncodedValue mixedCarAccessEnc = VehicleAccess.create("car");
+    private final EnumEncodedValue<VehicleAccess> mixedCarAccessEnc = VehicleAccess.create("car");
     private final DecimalEncodedValue mixedFootSpeedEnc = new DecimalEncodedValueImpl("mixed_foot_speed", 4, 1, true);
     private final EncodingManager mixedEncodingManager = EncodingManager.start().
             add(mixedCarAccessEnc).
@@ -724,11 +724,11 @@ public class PathTest {
         graph.edge(4, 7).set(carAvSpeedEnc, 60, 60).setDistance(5).setKeyValues(Map.of(STREET_NAME, new KValue("MainStreet 4 7")));
         graph.edge(5, 8).set(carAvSpeedEnc, 60, 60).setDistance(5).setKeyValues(Map.of(STREET_NAME, new KValue("5-8")));
         graph.edge(3, 6).set(carAvSpeedEnc, 60, 60).setDistance(5).setKeyValues(Map.of(STREET_NAME, new KValue("3-6")));
-        BooleanEncodedValue carAccessEncTmp = carManager.getBooleanEncodedValue(VehicleAccess.key("car"));
+        EnumEncodedValue<VehicleAccess> carAccessEncTmp = carManager.getEnumEncodedValue(VehicleAccess.key("car"), VehicleAccess.class);
         AllEdgesIterator iter = graph.getAllEdges();
         while (iter.next()) {
-            if (iter.get(carAvSpeedEnc) > 0) iter.set(carAccessEncTmp, true);
-            if (iter.getReverse(carAvSpeedEnc) > 0) iter.setReverse(carAccessEncTmp, true);
+            if (iter.get(carAvSpeedEnc) > 0) iter.set(carAccessEncTmp, VehicleAccess.YES);
+            if (iter.getReverse(carAvSpeedEnc) > 0) iter.setReverse(carAccessEncTmp, VehicleAccess.YES);
         }
 
         Weighting weighting = new SpeedWeighting(carAvSpeedEnc);
@@ -751,7 +751,7 @@ public class PathTest {
     public void testRoundaboutExitUnnamedRoadUsesDestination() {
         final BaseGraph graph = new BaseGraph.Builder(carManager).create();
         final NodeAccess na = graph.getNodeAccess();
-        BooleanEncodedValue carAccessEnc = carManager.getBooleanEncodedValue(VehicleAccess.key("car"));
+        EnumEncodedValue<VehicleAccess> carAccessEnc = carManager.getEnumEncodedValue(VehicleAccess.key("car"), VehicleAccess.class);
         BooleanEncodedValue rdEnc = carManager.getBooleanEncodedValue(Roundabout.KEY);
 
         //  1 --- 2 (roundabout) --- 3 (unnamed, has destination)
@@ -764,25 +764,25 @@ public class PathTest {
         na.setNode(5, 52.5145, 13.351);
 
         // approach road
-        graph.edge(1, 2).set(carAvSpeedEnc, 60, 60).set(carAccessEnc, true, true).setDistance(5)
+        graph.edge(1, 2).set(carAvSpeedEnc, 60, 60).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.YES).setDistance(5)
                 .setKeyValues(Map.of(STREET_NAME, new KValue("Bonner Weg")));
 
         // roundabout edges (named "Magic Circle")
-        EdgeIteratorState rb1 = graph.edge(3, 2).set(carAvSpeedEnc, 60, 0).set(carAccessEnc, true, false).setDistance(5)
+        EdgeIteratorState rb1 = graph.edge(3, 2).set(carAvSpeedEnc, 60, 0).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.NO).setDistance(5)
                 .setKeyValues(Map.of(STREET_NAME, new KValue("Magic Circle")));
         rb1.set(rdEnc, true);
-        EdgeIteratorState rb2 = graph.edge(4, 3).set(carAvSpeedEnc, 60, 0).set(carAccessEnc, true, false).setDistance(5)
+        EdgeIteratorState rb2 = graph.edge(4, 3).set(carAvSpeedEnc, 60, 0).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.NO).setDistance(5)
                 .setKeyValues(Map.of(STREET_NAME, new KValue("Magic Circle")));
         rb2.set(rdEnc, true);
-        EdgeIteratorState rb3 = graph.edge(5, 4).set(carAvSpeedEnc, 60, 0).set(carAccessEnc, true, false).setDistance(5)
+        EdgeIteratorState rb3 = graph.edge(5, 4).set(carAvSpeedEnc, 60, 0).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.NO).setDistance(5)
                 .setKeyValues(Map.of(STREET_NAME, new KValue("Magic Circle")));
         rb3.set(rdEnc, true);
-        EdgeIteratorState rb4 = graph.edge(2, 5).set(carAvSpeedEnc, 60, 0).set(carAccessEnc, true, false).setDistance(5)
+        EdgeIteratorState rb4 = graph.edge(2, 5).set(carAvSpeedEnc, 60, 0).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.NO).setDistance(5)
                 .setKeyValues(Map.of(STREET_NAME, new KValue("Magic Circle")));
         rb4.set(rdEnc, true);
 
         // exit road: unnamed, with destination tag (tests #3215 + #3213)
-        graph.edge(4, 6).set(carAvSpeedEnc, 60, 60).set(carAccessEnc, true, true).setDistance(5)
+        graph.edge(4, 6).set(carAvSpeedEnc, 60, 60).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.YES).setDistance(5)
                 .setKeyValues(Map.of(STREET_DESTINATION, new KValue("Euskirchen, BN-Hardtberg")));
         na.setNode(6, 52.514, 13.352);
 
@@ -805,7 +805,7 @@ public class PathTest {
     public void testRoundaboutExitNameEqualsRefUsesDestination() {
         final BaseGraph graph = new BaseGraph.Builder(carManager).create();
         final NodeAccess na = graph.getNodeAccess();
-        BooleanEncodedValue carAccessEnc = carManager.getBooleanEncodedValue(VehicleAccess.key("car"));
+        EnumEncodedValue<VehicleAccess> carAccessEnc = carManager.getEnumEncodedValue(VehicleAccess.key("car"), VehicleAccess.class);
         BooleanEncodedValue rdEnc = carManager.getBooleanEncodedValue(Roundabout.KEY);
 
         na.setNode(1, 52.514, 13.348);
@@ -815,20 +815,20 @@ public class PathTest {
         na.setNode(5, 52.5145, 13.351);
         na.setNode(6, 52.514, 13.352);
 
-        graph.edge(1, 2).set(carAvSpeedEnc, 60, 60).set(carAccessEnc, true, true).setDistance(5)
+        graph.edge(1, 2).set(carAvSpeedEnc, 60, 60).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.YES).setDistance(5)
                 .setKeyValues(Map.of(STREET_NAME, new KValue("Bonner Weg")));
 
-        EdgeIteratorState rb1 = graph.edge(3, 2).set(carAvSpeedEnc, 60, 0).set(carAccessEnc, true, false).setDistance(5);
+        EdgeIteratorState rb1 = graph.edge(3, 2).set(carAvSpeedEnc, 60, 0).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.NO).setDistance(5);
         rb1.set(rdEnc, true);
-        EdgeIteratorState rb2 = graph.edge(4, 3).set(carAvSpeedEnc, 60, 0).set(carAccessEnc, true, false).setDistance(5);
+        EdgeIteratorState rb2 = graph.edge(4, 3).set(carAvSpeedEnc, 60, 0).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.NO).setDistance(5);
         rb2.set(rdEnc, true);
-        EdgeIteratorState rb3 = graph.edge(5, 4).set(carAvSpeedEnc, 60, 0).set(carAccessEnc, true, false).setDistance(5);
+        EdgeIteratorState rb3 = graph.edge(5, 4).set(carAvSpeedEnc, 60, 0).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.NO).setDistance(5);
         rb3.set(rdEnc, true);
-        EdgeIteratorState rb4 = graph.edge(2, 5).set(carAvSpeedEnc, 60, 0).set(carAccessEnc, true, false).setDistance(5);
+        EdgeIteratorState rb4 = graph.edge(2, 5).set(carAvSpeedEnc, 60, 0).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.NO).setDistance(5);
         rb4.set(rdEnc, true);
 
         // exit road: name == ref ("L 113"), with destination
-        graph.edge(4, 6).set(carAvSpeedEnc, 60, 60).set(carAccessEnc, true, true).setDistance(5)
+        graph.edge(4, 6).set(carAvSpeedEnc, 60, 60).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.YES).setDistance(5)
                 .setKeyValues(Map.of(
                         STREET_NAME, new KValue("L 113"),
                         STREET_REF, new KValue("L 113"),
@@ -893,11 +893,11 @@ public class PathTest {
     @Test
     public void testCalcInstructionsTurnIfOnlyAlternativeIsCarOnly() {
         DecimalEncodedValue speedEnc = new DecimalEncodedValueImpl("speed", 5, 5, true);
-        BooleanEncodedValue bikeAccessEnc = VehicleAccess.create("bike");
+        EnumEncodedValue<VehicleAccess> bikeAccessEnc = VehicleAccess.create("bike");
         EncodingManager em = EncodingManager.start().add(speedEnc).add(bikeAccessEnc).add(VehicleAccess.create("car")).
                 add(Roundabout.create()).add(RoadClass.create()).add(RoadEnvironment.create()).
                 add(RoadClassLink.create()).add(MaxSpeed.create()).build();
-        BooleanEncodedValue carAccessEnc = em.getBooleanEncodedValue(VehicleAccess.key("car"));
+        EnumEncodedValue<VehicleAccess> carAccessEnc = em.getEnumEncodedValue(VehicleAccess.key("car"), VehicleAccess.class);
         final BaseGraph graph = new BaseGraph.Builder(em).create();
         final NodeAccess na = graph.getNodeAccess();
 
@@ -909,10 +909,10 @@ public class PathTest {
         na.setNode(3, 52.514, 13.350);
         na.setNode(4, 52.513, 13.349);
 
-        graph.edge(1, 2).set(speedEnc, 20, 20).set(bikeAccessEnc, true, true).setDistance(70).setKeyValues(Map.of(STREET_NAME, new KValue("Main")));
+        graph.edge(1, 2).set(speedEnc, 20, 20).set(bikeAccessEnc, VehicleAccess.YES, VehicleAccess.YES).setDistance(70).setKeyValues(Map.of(STREET_NAME, new KValue("Main")));
         // the continuation of Main is for cars only
-        EdgeIteratorState carOnlyEdge = graph.edge(2, 3).set(speedEnc, 60, 60).set(carAccessEnc, true, true).setDistance(70).setKeyValues(Map.of(STREET_NAME, new KValue("Main")));
-        graph.edge(2, 4).set(speedEnc, 20, 20).set(bikeAccessEnc, true, true).setDistance(110).setKeyValues(Map.of(STREET_NAME, new KValue("Side")));
+        EdgeIteratorState carOnlyEdge = graph.edge(2, 3).set(speedEnc, 60, 60).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.YES).setDistance(70).setKeyValues(Map.of(STREET_NAME, new KValue("Main")));
+        graph.edge(2, 4).set(speedEnc, 20, 20).set(bikeAccessEnc, VehicleAccess.YES, VehicleAccess.YES).setDistance(110).setKeyValues(Map.of(STREET_NAME, new KValue("Side")));
 
         Weighting bikeWeighting = new SpeedWeighting(speedEnc) {
             @Override
@@ -943,10 +943,10 @@ public class PathTest {
         na.setNode(3, 52.514, 13.350);
         na.setNode(4, 52.513, 13.349);
 
-        BooleanEncodedValue carAccessEnc = carManager.getBooleanEncodedValue(VehicleAccess.key("car"));
-        graph.edge(1, 2).set(carAvSpeedEnc, 60, 60).set(carAccessEnc, true, true).setDistance(70).setKeyValues(Map.of(STREET_NAME, new KValue("Main")));
-        EdgeIteratorState blockedEdge = graph.edge(2, 3).set(carAvSpeedEnc, 60, 60).set(carAccessEnc, true, true).setDistance(70).setKeyValues(Map.of(STREET_NAME, new KValue("Main")));
-        graph.edge(2, 4).set(carAvSpeedEnc, 60, 60).set(carAccessEnc, true, true).setDistance(110).setKeyValues(Map.of(STREET_NAME, new KValue("Side")));
+        EnumEncodedValue<VehicleAccess> carAccessEnc = carManager.getEnumEncodedValue(VehicleAccess.key("car"), VehicleAccess.class);
+        graph.edge(1, 2).set(carAvSpeedEnc, 60, 60).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.YES).setDistance(70).setKeyValues(Map.of(STREET_NAME, new KValue("Main")));
+        EdgeIteratorState blockedEdge = graph.edge(2, 3).set(carAvSpeedEnc, 60, 60).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.YES).setDistance(70).setKeyValues(Map.of(STREET_NAME, new KValue("Main")));
+        graph.edge(2, 4).set(carAvSpeedEnc, 60, 60).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.YES).setDistance(110).setKeyValues(Map.of(STREET_NAME, new KValue("Side")));
 
         // simulates a query-time custom model blocking the continuation of Main
         Weighting blockedWeighting = new SpeedWeighting(carAvSpeedEnc) {
@@ -1399,8 +1399,8 @@ public class PathTest {
 
     @Test
     public void testFootAndCar_issue3081() {
-        BooleanEncodedValue carAccessEnc = VehicleAccess.create("car");
-        BooleanEncodedValue footAccessEnc = VehicleAccess.create("foot");
+        EnumEncodedValue<VehicleAccess> carAccessEnc = VehicleAccess.create("car");
+        EnumEncodedValue<VehicleAccess> footAccessEnc = VehicleAccess.create("foot");
         BooleanEncodedValue rdEnc = Roundabout.create();
         EncodingManager manager = EncodingManager.start().
                 add(carAccessEnc).
@@ -1435,19 +1435,19 @@ public class PathTest {
         na.setNode(9, 52.503536, 13.411099);
         na.setNode(10, 52.503515, 13.411178);
 
-        g.edge(0, 2).setDistance(5).set(carAccessEnc, true, true).set(footAccessEnc, true, true).setKeyValues(Map.of(STREET_NAME, new KValue("Nordwest")));
+        g.edge(0, 2).setDistance(5).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.YES).set(footAccessEnc, VehicleAccess.YES, VehicleAccess.YES).setKeyValues(Map.of(STREET_NAME, new KValue("Nordwest")));
         // edge 1-2 does not exist in real world, but we need it to test a few other situations
-        g.edge(1, 2).setDistance(5).set(carAccessEnc, false, false).set(footAccessEnc, true, true).setKeyValues(Map.of(STREET_NAME, new KValue("Nordwest, foot-only")));
-        g.edge(4, 3).setDistance(5).set(carAccessEnc, true, false).set(footAccessEnc, true, true).setKeyValues(Map.of(STREET_NAME, new KValue("Nordeast in")));
-        g.edge(5, 6).setDistance(5).set(carAccessEnc, true, false).set(footAccessEnc, true, true).setKeyValues(Map.of(STREET_NAME, new KValue("Nordeast out")));
-        g.edge(10, 9).setDistance(5).set(carAccessEnc, true, false).set(footAccessEnc, true, true).setKeyValues(Map.of(STREET_NAME, new KValue("Southeast in")));
-        g.edge(7, 8).setDistance(5).set(carAccessEnc, true, true).set(footAccessEnc, true, true).setKeyValues(Map.of(STREET_NAME, new KValue("Southwest")));
+        g.edge(1, 2).setDistance(5).set(carAccessEnc, VehicleAccess.NO, VehicleAccess.NO).set(footAccessEnc, VehicleAccess.YES, VehicleAccess.YES).setKeyValues(Map.of(STREET_NAME, new KValue("Nordwest, foot-only")));
+        g.edge(4, 3).setDistance(5).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.NO).set(footAccessEnc, VehicleAccess.YES, VehicleAccess.YES).setKeyValues(Map.of(STREET_NAME, new KValue("Nordeast in")));
+        g.edge(5, 6).setDistance(5).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.NO).set(footAccessEnc, VehicleAccess.YES, VehicleAccess.YES).setKeyValues(Map.of(STREET_NAME, new KValue("Nordeast out")));
+        g.edge(10, 9).setDistance(5).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.NO).set(footAccessEnc, VehicleAccess.YES, VehicleAccess.YES).setKeyValues(Map.of(STREET_NAME, new KValue("Southeast in")));
+        g.edge(7, 8).setDistance(5).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.YES).set(footAccessEnc, VehicleAccess.YES, VehicleAccess.YES).setKeyValues(Map.of(STREET_NAME, new KValue("Southwest")));
 
-        g.edge(3, 2).setDistance(5).set(carAccessEnc, true, false).set(footAccessEnc, true, false).set(rdEnc, true).setKeyValues(Map.of(STREET_NAME, new KValue("roundabout")));
-        g.edge(5, 3).setDistance(5).set(carAccessEnc, true, false).set(footAccessEnc, true, false).set(rdEnc, true).setKeyValues(Map.of(STREET_NAME, new KValue("roundabout")));
-        g.edge(9, 5).setDistance(5).set(carAccessEnc, true, false).set(footAccessEnc, true, false).set(rdEnc, true).setKeyValues(Map.of(STREET_NAME, new KValue("roundabout")));
-        g.edge(8, 9).setDistance(5).set(carAccessEnc, true, false).set(footAccessEnc, true, false).set(rdEnc, true).setKeyValues(Map.of(STREET_NAME, new KValue("roundabout")));
-        g.edge(2, 8).setDistance(5).set(carAccessEnc, true, false).set(footAccessEnc, true, false).set(rdEnc, true).setKeyValues(Map.of(STREET_NAME, new KValue("roundabout")));
+        g.edge(3, 2).setDistance(5).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.NO).set(footAccessEnc, VehicleAccess.YES, VehicleAccess.NO).set(rdEnc, true).setKeyValues(Map.of(STREET_NAME, new KValue("roundabout")));
+        g.edge(5, 3).setDistance(5).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.NO).set(footAccessEnc, VehicleAccess.YES, VehicleAccess.NO).set(rdEnc, true).setKeyValues(Map.of(STREET_NAME, new KValue("roundabout")));
+        g.edge(9, 5).setDistance(5).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.NO).set(footAccessEnc, VehicleAccess.YES, VehicleAccess.NO).set(rdEnc, true).setKeyValues(Map.of(STREET_NAME, new KValue("roundabout")));
+        g.edge(8, 9).setDistance(5).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.NO).set(footAccessEnc, VehicleAccess.YES, VehicleAccess.NO).set(rdEnc, true).setKeyValues(Map.of(STREET_NAME, new KValue("roundabout")));
+        g.edge(2, 8).setDistance(5).set(carAccessEnc, VehicleAccess.YES, VehicleAccess.NO).set(footAccessEnc, VehicleAccess.YES, VehicleAccess.NO).set(rdEnc, true).setKeyValues(Map.of(STREET_NAME, new KValue("roundabout")));
 
         Weighting weighting = new AccessWeighting(footAccessEnc);
         Path p = new Dijkstra(g, weighting, TraversalMode.NODE_BASED).calcPath(7, 10);
@@ -1476,7 +1476,7 @@ public class PathTest {
 
         // a foot-only exit (no car access at all) is counted for foot, but not for car
         na.setNode(11, 52.50395, 13.41075);
-        g.edge(3, 11).setDistance(5).set(carAccessEnc, false, false).set(footAccessEnc, true, true).setKeyValues(Map.of(STREET_NAME, new KValue("North, foot-only")));
+        g.edge(3, 11).setDistance(5).set(carAccessEnc, VehicleAccess.NO, VehicleAccess.NO).set(footAccessEnc, VehicleAccess.YES, VehicleAccess.YES).setKeyValues(Map.of(STREET_NAME, new KValue("North, foot-only")));
         p = new Dijkstra(g, weighting, TraversalMode.NODE_BASED).calcPath(10, 0);
         assertEquals("[10, 9, 5, 3, 2, 0]", p.calcNodes().toString());
         wayList = InstructionsFromEdges.calcInstructions(p, g, weighting, manager, tr);
@@ -1490,9 +1490,9 @@ public class PathTest {
     }
 
     static class AccessWeighting implements Weighting {
-        private final BooleanEncodedValue accessEnc;
+        private final EnumEncodedValue<VehicleAccess> accessEnc;
 
-        public AccessWeighting(BooleanEncodedValue accessEnc) {
+        public AccessWeighting(EnumEncodedValue<VehicleAccess> accessEnc) {
             this.accessEnc = accessEnc;
         }
 
@@ -1503,12 +1503,12 @@ public class PathTest {
 
         @Override
         public double calcEdgeWeight(EdgeIteratorState edgeState, boolean reverse) {
-            return (reverse && edgeState.getReverse(accessEnc) || edgeState.get(accessEnc)) ? 1 : Double.POSITIVE_INFINITY;
+            return (reverse && edgeState.getReverse(accessEnc) != VehicleAccess.NO || edgeState.get(accessEnc) != VehicleAccess.NO) ? 1 : Double.POSITIVE_INFINITY;
         }
 
         @Override
         public long calcEdgeMillis(EdgeIteratorState edgeState, boolean reverse) {
-            return (reverse && edgeState.getReverse(accessEnc) || edgeState.get(accessEnc)) ? 1000 : 0;
+            return (reverse && edgeState.getReverse(accessEnc) != VehicleAccess.NO || edgeState.get(accessEnc) != VehicleAccess.NO) ? 1000 : 0;
         }
 
         @Override
@@ -1634,12 +1634,12 @@ public class PathTest {
             bothDir.add(g.edge(17, 19).setDistance(5));
 
             for (EdgeIteratorState edge : bothDir) {
-                edge.set(mixedCarAccessEnc, true, true);
+                edge.set(mixedCarAccessEnc, VehicleAccess.YES, VehicleAccess.YES);
                 edge.set(mixedCarSpeedEnc, 70, 70);
                 edge.set(mixedFootSpeedEnc, 7, 7);
             }
             for (EdgeIteratorState edge : oneDir) {
-                edge.set(mixedCarAccessEnc, true);
+                edge.set(mixedCarAccessEnc, VehicleAccess.YES);
                 edge.set(mixedCarSpeedEnc, 70, 0);
                 edge.set(mixedFootSpeedEnc, 7, 0);
             }
@@ -1652,20 +1652,20 @@ public class PathTest {
             for (EdgeIteratorState edge : roundaboutEdges) {
                 edge.set(mixedCarSpeedEnc, clockwise ? 70 : 0, clockwise ? 0 : 70);
                 edge.set(mixedFootSpeedEnc, clockwise ? 7 : 0, clockwise ? 0 : 7);
-                edge.set(mixedCarAccessEnc, clockwise, !clockwise);
+                edge.set(mixedCarAccessEnc, clockwise ? VehicleAccess.YES : VehicleAccess.NO, clockwise ? VehicleAccess.NO : VehicleAccess.YES);
                 edge.set(mixedRoundabout, true);
             }
             this.clockwise = clockwise;
         }
 
         public void inverse3to9() {
-            edge3to9.set(mixedCarAccessEnc, !edge3to9.get(mixedCarAccessEnc), false);
+            edge3to9.set(mixedCarAccessEnc, edge3to9.get(mixedCarAccessEnc) == VehicleAccess.NO ? VehicleAccess.YES : VehicleAccess.NO, VehicleAccess.NO);
             edge3to9.set(mixedCarSpeedEnc, edge3to9.get(mixedCarSpeedEnc) > 0 ? 0 : 70, 0);
             edge3to9.set(mixedFootSpeedEnc, edge3to9.get(mixedFootSpeedEnc) > 0 ? 0 : 7, 0);
         }
 
         public void inverse3to6() {
-            edge3to6.set(mixedCarAccessEnc, !edge3to6.get(mixedCarAccessEnc), true);
+            edge3to6.set(mixedCarAccessEnc, edge3to6.get(mixedCarAccessEnc) == VehicleAccess.NO ? VehicleAccess.YES : VehicleAccess.NO, VehicleAccess.YES);
             edge3to6.set(mixedCarSpeedEnc, edge3to6.get(mixedCarSpeedEnc) > 0 ? 0 : 70, 70);
             edge3to6.set(mixedFootSpeedEnc, edge3to6.get(mixedFootSpeedEnc) > 0 ? 0 : 7, 7);
         }

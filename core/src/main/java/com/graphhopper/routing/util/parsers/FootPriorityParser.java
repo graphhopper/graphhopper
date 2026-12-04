@@ -9,7 +9,7 @@ import com.graphhopper.storage.IntsRef;
 import java.util.*;
 
 import static com.graphhopper.routing.util.PriorityCode.*;
-import static com.graphhopper.routing.util.parsers.AbstractAccessParser.INTENDED;
+import static com.graphhopper.routing.util.parsers.AccessResolver.INTENDED;
 
 public class FootPriorityParser implements TagParser {
     final Set<String> safeHighwayTags = new HashSet<>();

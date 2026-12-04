@@ -3,22 +3,22 @@ package com.graphhopper.routing.util.parsers;
 import com.graphhopper.reader.ReaderWay;
 import com.graphhopper.routing.ev.*;
 import com.graphhopper.routing.util.EncodingManager;
-import com.graphhopper.routing.util.TransportationMode;
+import com.graphhopper.util.PMap;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FootModeAccessParserTest {
 
-    private final EncodingManager em = new EncodingManager.Builder().add(Roundabout.create()).add(new SimpleBooleanEncodedValue("foot_access", true)).build();
-    private final ModeAccessParser parser = new ModeAccessParser(OSMRoadAccessParser.toOSMRestrictions(TransportationMode.FOOT),
-            em.getBooleanEncodedValue("foot_access"), false,
-            em.getBooleanEncodedValue(Roundabout.KEY));
-    private final BooleanEncodedValue footAccessEnc = em.getBooleanEncodedValue("foot_access");
+    private final EncodingManager em = new EncodingManager.Builder().add(Roundabout.create()).add(VehicleAccess.create("foot")).build();
+    private final ModeAccessParser parser = ModeAccessParser.createFoot(em, new PMap());
+    private final EnumEncodedValue<VehicleAccess> footAccessEnc = em.getEnumEncodedValue("foot_access", VehicleAccess.class);
 
     @Test
     void testFootwayAndPath() {
@@ -29,7 +29,7 @@ class FootModeAccessParserTest {
             ReaderWay way = new ReaderWay(1);
             way.setTag("highway", hw);
             parser.handleWayTags(edgeId, access, way, null);
-            assertTrue(footAccessEnc.getBool(false, edgeId, access), "foot should be allowed on " + hw);
+            assertNotEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access), "foot should be allowed on " + hw);
         }
     }
 
@@ -41,13 +41,13 @@ class FootModeAccessParserTest {
         ReaderWay way = new ReaderWay(1);
         way.setTag("highway", "steps");
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(footAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access));
 
         // explicit foot=no overrides the implied foot=designated
         access = new ArrayEdgeIntAccess(1);
         way.setTag("foot", "no");
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(footAccessEnc.getBool(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
@@ -58,7 +58,7 @@ class FootModeAccessParserTest {
         ReaderWay way = new ReaderWay(1);
         way.setTag("highway", "busway");
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(footAccessEnc.getBool(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
@@ -69,13 +69,13 @@ class FootModeAccessParserTest {
         ReaderWay way = new ReaderWay(1);
         way.setTag("highway", "cycleway");
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(footAccessEnc.getBool(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access));
 
         // explicit foot=yes overrides
         access = new ArrayEdgeIntAccess(1);
         way.setTag("foot", "yes");
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(footAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
@@ -86,7 +86,7 @@ class FootModeAccessParserTest {
         way.setTag("highway", "residential");
         way.setTag("foot", "no");
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(footAccessEnc.getBool(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
@@ -99,7 +99,7 @@ class FootModeAccessParserTest {
         way.setTag("gh:barrier_edge", true);
         way.setTag("node_tags", List.of(Map.of("barrier", "bollard"), Map.of()));
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(footAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
@@ -112,7 +112,7 @@ class FootModeAccessParserTest {
         way.setTag("gh:barrier_edge", true);
         way.setTag("node_tags", List.of(Map.of("barrier", "kissing_gate"), Map.of()));
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(footAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
@@ -125,13 +125,13 @@ class FootModeAccessParserTest {
         way.setTag("gh:barrier_edge", true);
         way.setTag("node_tags", List.of(Map.of("barrier", "fence"), Map.of()));
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(footAccessEnc.getBool(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access));
 
         // explicit foot=yes on the node overrides the implied access=no
         access = new ArrayEdgeIntAccess(1);
         way.setTag("node_tags", List.of(Map.of("barrier", "fence", "foot", "yes"), Map.of()));
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(footAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
@@ -144,7 +144,7 @@ class FootModeAccessParserTest {
         way.setTag("gh:barrier_edge", true);
         way.setTag("node_tags", List.of(Map.of("barrier", "bus_trap"), Map.of()));
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(footAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
@@ -157,20 +157,19 @@ class FootModeAccessParserTest {
         way.setTag("gh:barrier_edge", true);
         way.setTag("node_tags", List.of(Map.of("barrier", "gate"), Map.of()));
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(footAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
     void testLockedGateWithAllowedPrivate() {
-        ModeAccessParser allowPrivateParser = new ModeAccessParser(OSMRoadAccessParser.toOSMRestrictions(TransportationMode.FOOT),
-                footAccessEnc, false, em.getBooleanEncodedValue(Roundabout.KEY), Set.of("private"), Set.of());
+        ModeAccessParser allowPrivateParser = ModeAccessParser.createFoot(em, new PMap("block_private=false"));
         ArrayEdgeIntAccess access = new ArrayEdgeIntAccess(1);
         ReaderWay way = new ReaderWay(1);
         way.setTag("highway", "footway");
         way.setTag("gh:barrier_edge", true);
         way.setTag("node_tags", List.of(Map.of("barrier", "gate", "access", "private", "locked", "yes"), Map.of()));
         allowPrivateParser.handleWayTags(0, access, way, null);
-        assertFalse(footAccessEnc.getBool(false, 0, access));
+        assertEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, 0, access));
     }
 
     @Test
@@ -180,8 +179,8 @@ class FootModeAccessParserTest {
         ReaderWay way = new ReaderWay(1);
         way.setTag("highway", "motorway");
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(footAccessEnc.getBool(false, edgeId, access));
-        assertFalse(footAccessEnc.getBool(true, edgeId, access));
+        assertEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, footAccessEnc.getEnum(true, edgeId, access));
     }
 
     @Test
@@ -193,13 +192,13 @@ class FootModeAccessParserTest {
         way.setTag("highway", "trunk");
         way.setTag("motorroad", "yes");
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(footAccessEnc.getBool(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access));
 
         // explicit foot=yes overrides motorroad
         access = new ArrayEdgeIntAccess(1);
         way.setTag("foot", "yes");
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(footAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
@@ -209,7 +208,7 @@ class FootModeAccessParserTest {
         ReaderWay way = new ReaderWay(1);
         way.setTag("highway", "construction");
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(footAccessEnc.getBool(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access));
     }
 
 }

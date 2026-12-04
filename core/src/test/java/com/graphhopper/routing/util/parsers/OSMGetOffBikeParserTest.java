@@ -12,12 +12,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class OSMGetOffBikeParserTest {
     private final BooleanEncodedValue offBikeEnc = GetOffBike.create();
-    private final BikeAccessParser accessParser;
+    private final ModeAccessParser accessParser;
     private final OSMGetOffBikeParser getOffParser;
 
     public OSMGetOffBikeParserTest() {
         EncodingManager em = new EncodingManager.Builder().add(offBikeEnc).add(VehicleAccess.create("bike")).add(Roundabout.create()).build();
-        accessParser = new BikeAccessParser(em, new PMap());
+        accessParser = ModeAccessParser.createBike(em, "bike", new PMap());
         getOffParser = new OSMGetOffBikeParser(offBikeEnc, accessParser.getAccessEnc());
     }
 

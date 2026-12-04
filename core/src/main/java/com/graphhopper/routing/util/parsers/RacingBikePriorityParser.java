@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.TreeMap;
 
 import static com.graphhopper.routing.util.PriorityCode.*;
-import static com.graphhopper.routing.util.parsers.AbstractAccessParser.INTENDED;
+import static com.graphhopper.routing.util.parsers.AccessResolver.INTENDED;
 
 public class RacingBikePriorityParser extends BikeCommonPriorityParser {
 

@@ -27,6 +27,7 @@ import com.graphhopper.util.PMap;
 import org.junit.jupiter.api.Test;
 
 import static com.graphhopper.routing.util.PriorityCode.*;
+import static com.graphhopper.routing.util.parsers.ModeAccessTestUtil.*;
 import static com.graphhopper.routing.util.parsers.BikeCommonAverageSpeedParser.MIN_SPEED;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -46,8 +47,8 @@ public class MountainBikeTagParserTest extends AbstractBikeTagParserTester {
     }
 
     @Override
-    protected BikeCommonAccessParser createAccessParser(EncodedValueLookup lookup, PMap pMap) {
-        return new BikeAccessParser(lookup, pMap);
+    protected ModeAccessParser createAccessParser(EncodedValueLookup lookup, PMap pMap) {
+        return ModeAccessParser.createBike(lookup, "mtb", pMap);
     }
 
     @Override
@@ -128,6 +129,30 @@ public class MountainBikeTagParserTest extends AbstractBikeTagParserTester {
         // ignored smoothness if surface is set
         way.setTag("smoothness", "impassable");
         assertEquals(MIN_SPEED, getSpeedFromFlags(way), 0.01);
+    }
+
+    // Issue 407 : Always block kissing_gate except for mountainbikes
+    @Test
+    @Override
+    public void testBarrierAccess() {
+        // kissing_gate without bicycle tag
+        ReaderNode node = new ReaderNode(1, -1, -1);
+        node.setTag("barrier", "kissing_gate");
+        // No barrier!
+        assertFalse(isBarrier(accessParser, node));
+
+        // kissing_gate with bicycle tag = no
+        node = new ReaderNode(1, -1, -1);
+        node.setTag("barrier", "kissing_gate");
+        node.setTag("bicycle", "no");
+        assertEquals(VehicleAccess.DISMOUNT, getBarrierAccess(accessParser, node));
+
+        // kissing_gate with bicycle tag
+        node = new ReaderNode(1, -1, -1);
+        node.setTag("barrier", "kissing_gate");
+        node.setTag("bicycle", "yes");
+        // No barrier!
+        assertFalse(isBarrier(accessParser, node));
     }
 
     @Test

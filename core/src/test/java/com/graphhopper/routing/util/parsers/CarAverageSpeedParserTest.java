@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class CarAverageSpeedParserTest {
     private final EncodingManager em = createEncodingManager("car");
     final CarAverageSpeedParser speedParser = new CarAverageSpeedParser(em);
-    private final BooleanEncodedValue accessEnc = em.getBooleanEncodedValue(VehicleAccess.key("car"));
+    private final EnumEncodedValue<VehicleAccess> accessEnc = em.getEnumEncodedValue(VehicleAccess.key("car"), VehicleAccess.class);
     private final DecimalEncodedValue avSpeedEnc = speedParser.getAverageSpeedEnc();
 
     private EncodingManager createEncodingManager(String carName) {
@@ -174,8 +174,8 @@ public class CarAverageSpeedParserTest {
     public void testSetSpeed0_issue367_issue1234() {
         EdgeIntAccess edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
         int edgeId = 0;
-        accessEnc.setBool(false, edgeId, edgeIntAccess, true);
-        accessEnc.setBool(true, edgeId, edgeIntAccess, true);
+        accessEnc.setEnum(false, edgeId, edgeIntAccess, VehicleAccess.YES);
+        accessEnc.setEnum(true, edgeId, edgeIntAccess, VehicleAccess.YES);
         speedParser.setSpeed(false, edgeId, edgeIntAccess, 30);
         speedParser.setSpeed(true, edgeId, edgeIntAccess, 40);
 
@@ -183,17 +183,17 @@ public class CarAverageSpeedParserTest {
         assertThrows(IllegalArgumentException.class, () -> speedParser.setSpeed(false, edgeId, edgeIntAccess, 0.09));
 
         // this is independent from the speed
-        assertTrue(accessEnc.getBool(false, edgeId, edgeIntAccess));
+        assertNotEquals(VehicleAccess.NO, accessEnc.getEnum(false, edgeId, edgeIntAccess));
 
         // and does not affect the reverse direction:
         assertEquals(40, avSpeedEnc.getDecimal(true, edgeId, edgeIntAccess), .1);
-        assertTrue(accessEnc.getBool(true, edgeId, edgeIntAccess));
+        assertNotEquals(VehicleAccess.NO, accessEnc.getEnum(true, edgeId, edgeIntAccess));
 
         // for low speed values (and low precision of the EncodedValue) it can happen that the speed is increased:
         speedParser.setSpeed(false, edgeId, edgeIntAccess, 1);
         assertEquals(avSpeedEnc.getSmallestNonZeroValue(), avSpeedEnc.getDecimal(false, edgeId, edgeIntAccess), .1);
 
-        assertTrue(accessEnc.getBool(true, edgeId, edgeIntAccess));
+        assertNotEquals(VehicleAccess.NO, accessEnc.getEnum(true, edgeId, edgeIntAccess));
     }
 
     @Test

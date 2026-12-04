@@ -58,7 +58,7 @@ class CustomModelParserTest {
 
     @BeforeEach
     void setup() {
-        accessEnc = VehicleAccess.create("car");
+        accessEnc = new SimpleBooleanEncodedValue("car_access", true);
         avgSpeedEnc = VehicleSpeed.create("car", 5, 5, false);
         countryEnc = Country.create();
         stateEnc = State.create();
