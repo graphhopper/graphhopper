@@ -38,7 +38,7 @@ public class VehicleConditions {
     private final List<String> liftKeys;
     private final Set<String> allowed;
     private double weight = 2.5, height = 2, width = 1.9, mirrorWidth = 0, length = 4.5;
-    private boolean hgv;
+    private final boolean hgv;
 
     /**
      * @param allowed the access values that lift a limit, e.g. maxweight:conditional=none @ delivery applies only
@@ -47,6 +47,7 @@ public class VehicleConditions {
     public VehicleConditions(List<String> restrictionKeys, Set<String> allowed) {
         this.allowed = allowed;
         this.restrictionKeys = restrictionKeys;
+        hgv = restrictionKeys.contains("hgv");
         liftKeys = new ArrayList<>(restrictionKeys);
         liftKeys.addAll(LIMIT_KEYS);
     }
@@ -72,11 +73,6 @@ public class VehicleConditions {
 
     public VehicleConditions length(double length) {
         this.length = length;
-        return this;
-    }
-
-    public VehicleConditions hgv(boolean hgv) {
-        this.hgv = hgv;
         return this;
     }
 

@@ -10,7 +10,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class VehicleConditionsTest {
     private final VehicleConditions truck = new VehicleConditions(List.of("hgv", "motor_vehicle", "vehicle", "access"),
-            Set.of("yes", "destination")).weight(26).height(3.7).width(2.55, 0.45).length(12).hgv(true);
+            Set.of("yes", "destination")).weight(26).height(3.7).width(2.55, 0.45).length(12);
+    // the hgv specific limits apply only with the hgv key
+    private final VehicleConditions noHgv = new VehicleConditions(List.of("motor_vehicle", "vehicle", "access"),
+            Set.of("yes", "destination")).weight(26).height(3.7).width(2.55, 0.45).length(12);
 
     @Test
     public void conditional() {
@@ -74,8 +77,7 @@ class VehicleConditionsTest {
         // GB 7.5 t zones
         way.setTag("maxweightrating:hgv", "7.5");
         assertTrue(truck.exceedsLimits(way));
-        assertFalse(truck.hgv(false).exceedsLimits(way));
-        truck.hgv(true);
+        assertFalse(noHgv.exceedsLimits(way));
         way.setTag("maxweightrating:hgv:conditional", "none @ delivery");
         assertTrue(truck.exceedsLimits(way));
         way.setTag("maxweightrating:hgv:conditional", "none @ destination");
@@ -132,7 +134,7 @@ class VehicleConditionsTest {
 
         way.setTag("maxlength:hgv", "11");
         assertTrue(truck.exceedsLimits(way));
-        assertFalse(truck.hgv(false).exceedsLimits(way));
+        assertFalse(noHgv.exceedsLimits(way));
         way.setTag("maxlength", "11");
         assertTrue(truck.exceedsLimits(way));
     }
