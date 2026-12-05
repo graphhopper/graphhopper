@@ -131,9 +131,10 @@ public class FootTagParserTest {
         assertFalse(isAccessible(accessParser, way));
         way.setTag("highway", "trunk");
         way.setTag("motorroad", "yes");
-        assertTrue(isAccessible(accessParser, way));
+        // like before a motorroad is closed even with a sidewalk
+        assertFalse(isAccessible(accessParser, way));
         way.setTag("sidewalk", "left");
-        assertTrue(isAccessible(accessParser, way));
+        assertFalse(isAccessible(accessParser, way));
 
         way.setTag("sidewalk", "none");
         assertFalse(isAccessible(accessParser, way));
@@ -367,6 +368,7 @@ public class FootTagParserTest {
         assertEquals(VehicleAccess.NO, footAccessEnc.getEnum(true, edgeId, edgeIntAccess));
         assertEquals(0, footAvgSpeedEnc.getDecimal(false, edgeId, edgeIntAccess));
 
+        way.removeTag("motorroad");
         way.setTag("sidewalk", "yes");
         edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(encodingManager.getBytesForFlags());
         accessParser.handleWayTags(edgeId, edgeIntAccess, way, null);

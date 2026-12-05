@@ -93,7 +93,7 @@ public class ModeAccessParser implements TagParser {
             Options options = new Options(OSMRoadAccessParser.toOSMRestrictions(TransportationMode.FOOT)).
                     allow(Set.of("delivery", "agricultural", "forestry"), Set.of()).
                     storeAsYes(Set.of("delivery", "agricultural", "forestry")).
-                    blocked(way -> way.hasTag("highway", "via_ferrata")).
+                    blocked(way -> way.hasTag("highway", "via_ferrata") || way.hasTag("motorroad", "yes")).
                     otherWays(way -> way.hasTag("railway", "platform") || way.hasTag("man_made", "pier")).
                     oneway(way -> way.hasTag("highway", "steps") || FerrySpeedCalculator.isFerry(way)).
                     skipEmergency(false).
@@ -113,7 +113,7 @@ public class ModeAccessParser implements TagParser {
                             : "cycleway".equals(highway) ? Map.of() : AccessResolver.HIGHWAY_TYPE_DEFAULTS.getOrDefault(highway, Map.of());
                     if (!defaults.containsKey("foot") && !defaults.containsKey("access") && !way.hasTag("sidewalk", SIDEWALKS))
                         // an unknown highway like elevator or rest_area is opened by access=yes too
-                        defaults = way.hasTag("motorroad", "yes") ? Map.of("foot", "no") : FOOT_HIGHWAYS.contains(highway) ? Map.of() : Map.of("access", "no");
+                        defaults = FOOT_HIGHWAYS.contains(highway) ? Map.of() : Map.of("access", "no");
                 }
                 if (!"no".equals(defaults.get("foot")) && (!defaults.containsKey("access") || "cycleway".equals(highway))
                         && (way.hasTag("sidewalk", "separate") || way.hasTag("sidewalk:both", "separate")
