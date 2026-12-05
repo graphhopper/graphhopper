@@ -433,27 +433,49 @@ public class ModeAccessParser implements TagParser {
 
     @Override
     public void handleWayTags(int edgeId, EdgeIntAccess edgeIntAccess, ReaderWay way, IntsRef relationFlags) {
-        if (isBlocked(way)) {
-            // e.g. a lift gate with vehicle=forestry: the bike is pushed like the pedestrian walks
-            if (dismount != null && !isWayBlocked(way) && resolver.isLegalBarrier(getBarrierTags(way))
-                    && !dismount.isBlocked(way) && dismount.getValue(way) != VehicleAccess.NO) {
-                if (dismount.isForwardAccessible(way)) accessEnc.setEnum(false, edgeId, edgeIntAccess, VehicleAccess.DISMOUNT);
-                if (dismount.isBackwardAccessible(way, false)) accessEnc.setEnum(true, edgeId, edgeIntAccess, VehicleAccess.DISMOUNT);
-            }
-            return;
-        }
-
+        boolean blocked = isBlocked(way);
         boolean isRoundabout = roundaboutEnc.getBool(false, edgeId, edgeIntAccess);
-        VehicleAccess value = getValue(way);
+        VehicleAccess value = blocked ? VehicleAccess.NO : getValue(way);
         VehicleAccess forward = value != VehicleAccess.NO && isForwardAccessible(way) ? getDirectionValue(way, vehicleForward, value) : VehicleAccess.NO;
         VehicleAccess backward = value != VehicleAccess.NO && isBackwardAccessible(way, isRoundabout) ? getDirectionValue(way, vehicleBackward, value) : VehicleAccess.NO;
-        if (dismount != null && (forward == VehicleAccess.NO || backward == VehicleAccess.NO) && !isRoundabout
-                && !FerrySpeedCalculator.isFerry(way) && !dismount.isBlocked(way) && dismount.getValue(way) != VehicleAccess.NO) {
+        // only a bike has a dismount mode: it is pushed where riding is closed but walking is open
+        if (dismount != null && (forward == VehicleAccess.NO || backward == VehicleAccess.NO) && isPushable(way, blocked, value, isRoundabout)) {
             if (forward == VehicleAccess.NO && dismount.isForwardAccessible(way)) forward = VehicleAccess.DISMOUNT;
             if (backward == VehicleAccess.NO && dismount.isBackwardAccessible(way, false)) backward = VehicleAccess.DISMOUNT;
         }
         if (forward != VehicleAccess.NO) accessEnc.setEnum(false, edgeId, edgeIntAccess, forward);
         if (backward != VehicleAccess.NO) accessEnc.setEnum(true, edgeId, edgeIntAccess, backward);
+    }
+
+    /**
+     * @return true if the closed direction of the way can be used with the dismount mode, see Options.dismount
+     */
+    private boolean isPushable(ReaderWay way, boolean blocked, VehicleAccess value, boolean isRoundabout) {
+        if (blocked) {
+            // e.g. a lift gate with vehicle=forestry: the bike is pushed like the pedestrian walks
+            Map<String, Object> nodeTags = getBarrierTags(way);
+            if (isWayBlocked(way) || !resolver.isLegalBarrier(nodeTags)
+                    || isClosedByTag(nodeTags::get, false))
+                return false;
+        } else if (isRoundabout || FerrySpeedCalculator.isFerry(way)
+                || value == VehicleAccess.NO && isClosedByTag(way::getTag, true)) {
+            return false;
+        }
+        return !dismount.isBlocked(way) && dismount.getValue(way) != VehicleAccess.NO;
+    }
+
+    /**
+     * @return true if an explicit bicycle or access tag closes the way or barrier: no pushing there like before.
+     * For now also for vehicle=no of a way, which was closed via bike_road_access.
+     */
+    private boolean isClosedByTag(Function<String, Object> tags, boolean vehicleNo) {
+        for (String key : resolver.getRestrictionKeys()) {
+            if (!(tags.apply(key) instanceof String value)) continue;
+            if ("vehicle".equals(key)) return vehicleNo && "no".equals(value);
+            if (resolver.isRestricted(value)) return true;
+            if (resolver.isAllowed(value)) return false;
+        }
+        return false;
     }
 
     /**

@@ -118,11 +118,15 @@ class VehicleAccessValueTest {
         assertEquals(DESTINATION, getAccess(bike, way("highway", "residential", "vehicle", "destination"), false));
         assertEquals(USE_SIDEPATH, getAccess(bike, way("highway", "secondary", "bicycle", "use_sidepath"), false));
 
-        // pushing: explicit, where riding is closed but walking is not and against a oneway
+        // pushing: explicit, where riding is closed by default but walking is not and against a oneway
         assertEquals(DISMOUNT, getAccess(bike, way("highway", "residential", "bicycle", "dismount"), false));
         assertEquals(DISMOUNT, getAccess(bike, way("highway", "footway"), false));
-        assertEquals(DISMOUNT, getAccess(bike, way("highway", "residential", "bicycle", "no"), false));
-        assertEquals(NO, getAccess(bike, way("highway", "residential", "bicycle", "no", "foot", "no"), false));
+        assertEquals(DISMOUNT, getAccess(bike, way("highway", "track", "vehicle", "forestry"), false));
+        // no pushing where an explicit bicycle or access tag closes the way, for now also for vehicle=no
+        assertEquals(NO, getAccess(bike, way("highway", "residential", "bicycle", "no"), false));
+        assertEquals(NO, getAccess(bike, way("highway", "steps", "bicycle", "no", "foot", "yes"), false));
+        assertEquals(NO, getAccess(bike, way("highway", "path", "access", "no", "foot", "yes"), false));
+        assertEquals(NO, getAccess(bike, way("highway", "residential", "vehicle", "no"), false));
         assertEquals(NO, getAccess(bike, way("highway", "residential", "access", "private"), false));
         ReaderWay way = way("highway", "residential", "oneway", "yes");
         assertEquals(YES, getAccess(bike, way, false));
@@ -142,7 +146,6 @@ class VehicleAccessValueTest {
         assertEquals(DISMOUNT, getAccess(bike, way, true));
         // agricultural vehicles are allowed in addition on a cycleway but a path is closed for riding
         assertEquals(DESIGNATED, getAccess(bike, way("highway", "cycleway", "vehicle", "agricultural"), false));
-        assertEquals(DISMOUNT, getAccess(bike, way("highway", "path", "access", "agricultural", "foot", "yes"), false));
 
         // a barrier that is closed via its access tags is passed like a pedestrian but not a physical one
         way = way("highway", "track");
@@ -150,6 +153,8 @@ class VehicleAccessValueTest {
         way.setTag("node_tags", List.of(Map.of("barrier", "lift_gate", "vehicle", "forestry"), Map.of()));
         assertEquals(DISMOUNT, getAccess(bike, way, false));
         way.setTag("node_tags", List.of(Map.of("barrier", "lift_gate", "access", "private"), Map.of()));
+        assertEquals(NO, getAccess(bike, way, false));
+        way.setTag("node_tags", List.of(Map.of("barrier", "gate", "bicycle", "no"), Map.of()));
         assertEquals(NO, getAccess(bike, way, false));
         way.setTag("node_tags", List.of(Map.of("barrier", "lift_gate", "vehicle", "forestry", "locked", "yes"), Map.of()));
         assertEquals(NO, getAccess(bike, way, false));

@@ -145,7 +145,7 @@ public class MountainBikeTagParserTest extends AbstractBikeTagParserTester {
         node = new ReaderNode(1, -1, -1);
         node.setTag("barrier", "kissing_gate");
         node.setTag("bicycle", "no");
-        assertEquals(VehicleAccess.DISMOUNT, getBarrierAccess(accessParser, node));
+        assertEquals(VehicleAccess.NO, getBarrierAccess(accessParser, node));
 
         // kissing_gate with bicycle tag
         node = new ReaderNode(1, -1, -1);

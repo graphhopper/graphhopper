@@ -673,7 +673,7 @@ public class BikeTagParserTest extends AbstractBikeTagParserTester {
         way.setTag("bicycle", "no");
         way.setTag("access:conditional", "yes @ (May - June)");
         accessParser.handleWayTags(edgeId, access, way, null);
-        assertEquals(VehicleAccess.DISMOUNT, accessEnc.getEnum(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, accessEnc.getEnum(false, edgeId, access));
 
         access = new ArrayEdgeIntAccess(1);
         way = new ReaderWay(1);
@@ -700,7 +700,7 @@ public class BikeTagParserTest extends AbstractBikeTagParserTester {
 
         access = new ArrayEdgeIntAccess(1);
         accessParser.handleWayTags(edgeId, access, way, null);
-        assertEquals(VehicleAccess.DISMOUNT, accessEnc.getEnum(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, accessEnc.getEnum(false, edgeId, access));
     }
 
     @Test

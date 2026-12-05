@@ -117,9 +117,9 @@ public abstract class AbstractBikeTagParserTester {
         way.setTag("highway", "footway");
         assertEquals(VehicleAccess.YES, getAccess(accessParser, way, false));
 
-        // riding is forbidden but not walking
+        // riding is forbidden, pushing is not assumed for an explicit tag
         way.setTag("bicycle", "no");
-        assertEquals(VehicleAccess.DISMOUNT, getAccess(accessParser, way, false));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
         way.setTag("foot", "no");
         assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
         way.removeTag("foot");
@@ -144,7 +144,7 @@ public abstract class AbstractBikeTagParserTester {
         way.setTag("highway", "path");
         assertTrue(canRide(way));
         way.setTag("vehicle", "no");
-        assertEquals(VehicleAccess.DISMOUNT, getAccess(accessParser, way, false));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
         way.setTag("bicycle", "no");
         assertFalse(canRide(way));
 
@@ -202,7 +202,7 @@ public abstract class AbstractBikeTagParserTester {
         way.clearTags();
         way.setTag("highway", "secondary");
         way.setTag("vehicle", "no");
-        assertEquals(VehicleAccess.DISMOUNT, getAccess(accessParser, way, false));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
         way.setTag("bicycle", "dismount");
         assertEquals(VehicleAccess.DISMOUNT, getAccess(accessParser, way, false));
         way.setTag("bicycle", "no");
@@ -286,7 +286,7 @@ public abstract class AbstractBikeTagParserTester {
         assertTrue(canRide(way));
 
         way.setTag("bicycle", "no");
-        assertEquals(VehicleAccess.DISMOUNT, getAccess(accessParser, way, false));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
 
         way = new ReaderWay(1);
         way.setTag("railway", "platform");
@@ -311,7 +311,7 @@ public abstract class AbstractBikeTagParserTester {
         intAccess = ArrayEdgeIntAccess.createFromBytes(encodingManager.getBytesForFlags());
         accessParser.handleWayTags(edgeId, intAccess, way, null);
         assertEquals(0.0, avgSpeedEnc.getDecimal(false, edgeId, intAccess));
-        assertEquals(VehicleAccess.DISMOUNT, accessEnc.getEnum(false, edgeId, intAccess));
+        assertEquals(VehicleAccess.NO, accessEnc.getEnum(false, edgeId, intAccess));
     }
 
     @Test
@@ -398,8 +398,7 @@ public abstract class AbstractBikeTagParserTester {
     public void testNoBike() {
         ReaderNode node = new ReaderNode(1, -1, -1);
         node.setTag("bicycle", "no");
-        // the bike is pushed like where riding is forbidden on a way
-        assertEquals(VehicleAccess.DISMOUNT, getBarrierAccess(accessParser, node));
+        assertEquals(VehicleAccess.NO, getBarrierAccess(accessParser, node));
         node.setTag("foot", "no");
         assertTrue(isBarrier(accessParser, node));
     }
@@ -426,13 +425,13 @@ public abstract class AbstractBikeTagParserTester {
         node.setTag("barrier", "gate");
         node.setTag("access", "yes");
         node.setTag("bicycle", "no");
-        assertEquals(VehicleAccess.DISMOUNT, getBarrierAccess(accessParser, node));
+        assertEquals(VehicleAccess.NO, getBarrierAccess(accessParser, node));
 
         node = new ReaderNode(1, -1, -1);
         node.setTag("barrier", "gate");
         node.setTag("access", "no");
         node.setTag("foot", "yes");
-        assertEquals(VehicleAccess.DISMOUNT, getBarrierAccess(accessParser, node));
+        assertEquals(VehicleAccess.NO, getBarrierAccess(accessParser, node));
 
         node = new ReaderNode(1, -1, -1);
         node.setTag("barrier", "gate");
