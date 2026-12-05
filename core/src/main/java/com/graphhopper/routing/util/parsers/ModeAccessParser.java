@@ -461,7 +461,7 @@ public class ModeAccessParser implements TagParser {
             // e.g. a lift gate with vehicle=forestry: the bike is pushed like the pedestrian walks
             Map<String, Object> nodeTags = getBarrierTags(way);
             if (isWayBlocked(way) || !resolver.isLegalBarrier(nodeTags)
-                    || isClosedByTag(nodeTags::get, false))
+                    || isClosedByTag(nodeTags::get, false) || isClosedByTag(way::getTag, true))
                 return false;
         } else if (isRoundabout || FerrySpeedCalculator.isFerry(way)
                 || value == VehicleAccess.NO && isClosedByTag(way::getTag, true)) {
@@ -476,8 +476,14 @@ public class ModeAccessParser implements TagParser {
      */
     private boolean isClosedByTag(Function<String, Object> tags, boolean vehicleNo) {
         for (String key : resolver.getRestrictionKeys()) {
-            if (!(tags.apply(key) instanceof String value)) continue;
-            if ("vehicle".equals(key)) return vehicleNo && "no".equals(value);
+            if (!(tags.apply(key) instanceof String tag)) continue;
+            String value = resolver.recognized(tag);
+            if (value == null) continue;
+            // like before only bicycle and access decide, vehicle=forestry & co. defer to access
+            if ("vehicle".equals(key)) {
+                if (vehicleNo && "no".equals(value)) return true;
+                continue;
+            }
             if (resolver.isRestricted(value)) return true;
             if (resolver.isAllowed(value)) return false;
         }

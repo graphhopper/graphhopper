@@ -244,7 +244,7 @@ class AccessResolver {
     /**
      * @return the allowed or restricted value of a tag like "yes;forestry" (allowed wins), null if unknown
      */
-    private String recognized(String value) {
+    String recognized(String value) {
         if (value == null) return null;
         value = value.trim();
         if (allowed.contains(value)) return value;

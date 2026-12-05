@@ -130,6 +130,10 @@ class VehicleAccessValueTest {
         assertEquals(NO, getAccess(bike, way("highway", "path", "access", "no", "foot", "yes"), false));
         assertEquals(NO, getAccess(bike, way("highway", "residential", "vehicle", "no"), false));
         assertEquals(NO, getAccess(bike, way("highway", "residential", "access", "private"), false));
+        // also for a value list and if vehicle is tagged with another value than no
+        assertEquals(NO, getAccess(bike, way("highway", "track", "access", "agricultural;forestry"), false));
+        assertEquals(NO, getAccess(bike, way("highway", "track", "access", "forestry", "vehicle", "forestry"), false));
+        assertEquals(NO, getAccess(bike, way("highway", "service", "access", "private", "vehicle", "private", "foot", "yes"), false));
         ReaderWay way = way("highway", "residential", "oneway", "yes");
         assertEquals(YES, getAccess(bike, way, false));
         assertEquals(DISMOUNT, getAccess(bike, way, true));
@@ -169,6 +173,11 @@ class VehicleAccessValueTest {
         way.setTag("node_tags", List.of(Map.of("barrier", "lift_gate", "vehicle", "forestry", "locked", "yes"), Map.of()));
         assertEquals(NO, getAccess(bike, way, false));
         way.setTag("node_tags", List.of(Map.of("barrier", "stile"), Map.of()));
+        assertEquals(NO, getAccess(bike, way, false));
+        // the barrier is on a way that is closed via its tags
+        way = way("highway", "footway", "bicycle", "no");
+        way.setTag("gh:barrier_edge", true);
+        way.setTag("node_tags", List.of(Map.of("barrier", "lift_gate", "vehicle", "forestry"), Map.of()));
         assertEquals(NO, getAccess(bike, way, false));
 
         // country-specific default
