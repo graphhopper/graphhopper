@@ -461,13 +461,23 @@ public class ModeAccessParser implements TagParser {
             // e.g. a lift gate with vehicle=forestry: the bike is pushed like the pedestrian walks
             Map<String, Object> nodeTags = getBarrierTags(way);
             if (isWayBlocked(way) || !resolver.isLegalBarrier(nodeTags)
-                    || isClosedByTag(nodeTags::get, false) || isClosedByTag(way::getTag, true))
+                    || isClosedByTag(nodeTags::get, false) || isWayClosed(way))
                 return false;
         } else if (isRoundabout || FerrySpeedCalculator.isFerry(way)
-                || value == VehicleAccess.NO && isClosedByTag(way::getTag, true)) {
+                || value == VehicleAccess.NO && isWayClosed(way)) {
             return false;
         }
         return !dismount.isBlocked(way) && dismount.getValue(way) != VehicleAccess.NO;
+    }
+
+    /**
+     * @return true if a tag or, without access tags, the country default like bicycle=no for a bridleway in Germany
+     * closes the way: no pushing there like before
+     */
+    private boolean isWayClosed(ReaderWay way) {
+        if (isClosedByTag(way::getTag, true)) return true;
+        return resolver.getRestrictionKeys().stream().noneMatch(key -> resolver.isRecognized(way.getTag(key)))
+                && OSMRoadAccessParser.BIKE_HANDLER.getAccess(way, way.getTag("country", Country.MISSING)) == VehicleAccess.NO;
     }
 
     /**

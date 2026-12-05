@@ -185,5 +185,11 @@ class VehicleAccessValueTest {
         assertEquals(YES, getAccess(bike, way, false));
         way.setTag("country", Country.AUT);
         assertEquals(NO, getAccess(bike, way, false));
+        // not pushed although walking is allowed
+        way = way("highway", "bridleway", "foot", "yes");
+        way.setTag("country", Country.DEU);
+        assertEquals(NO, getAccess(bike, way, false));
+        way.setTag("bicycle", "yes");
+        assertEquals(YES, getAccess(bike, way, false));
     }
 }
