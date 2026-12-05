@@ -121,7 +121,7 @@ public class BikeCustomModelTest {
         way.setTag("vehicle", "private");
         edge = createEdge(way);
         assertEquals(1, p.getEdgeToPriorityMapping().get(edge, false), 0.01);
-        assertEquals(6, p.getEdgeToSpeedMapping().get(edge, false), 0.01);
+        assertEquals(4, p.getEdgeToSpeedMapping().get(edge, false), 0.01);
     }
 
     @Test

@@ -23,6 +23,6 @@
     { "if": "road_environment == FERRY", "limit_to": "ferry_speed" },
     { "else": "", "limit_to": "mtb_average_speed" },
     { "if": "mtb_rating > 3",  "limit_to": "4" },
-    { "if": "mtb_access == DISMOUNT", "limit_to": "6" }
+    { "if": "mtb_access == DISMOUNT && backward_mtb_access != DISMOUNT", "limit_to": "6" }
   ]
 }

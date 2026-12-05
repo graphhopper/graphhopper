@@ -4,9 +4,12 @@ import com.graphhopper.reader.ReaderWay;
 import com.graphhopper.routing.ev.*;
 import com.graphhopper.routing.util.FerrySpeedCalculator;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
+import static com.graphhopper.routing.util.parsers.AccessResolver.INTENDED;
 
 public abstract class BikeCommonAverageSpeedParser extends AbstractAverageSpeedParser implements TagParser {
 
@@ -17,6 +20,7 @@ public abstract class BikeCommonAverageSpeedParser extends AbstractAverageSpeedP
     private final Map<Smoothness, Double> smoothnessFactor = new HashMap<>();
     private final Map<String, Integer> highwaySpeeds = new HashMap<>();
     private final EnumEncodedValue<Smoothness> smoothnessEnc;
+    private final Set<String> restrictedValues = Set.of("no", "agricultural", "forestry", "restricted", "military", "emergency", "private", "permit");
     private final EnumEncodedValue<RouteNetwork> bikeRouteEnc;
 
     protected BikeCommonAverageSpeedParser(DecimalEncodedValue speedEnc,
@@ -130,6 +134,7 @@ public abstract class BikeCommonAverageSpeedParser extends AbstractAverageSpeedP
         double speed = highwaySpeeds.getOrDefault(highwayValue, PUSHING_SECTION_SPEED);
         String surfaceValue = way.getTag("surface");
         String trackTypeValue = way.getTag("tracktype");
+        boolean pushingRestriction = Arrays.stream(way.getTag("vehicle", "").split(";")).anyMatch(restrictedValues::contains);
         Integer surfaceSpeed = surfaceSpeeds.get(surfaceValue);
         Integer trackTypeSpeed = trackTypeSpeeds.get(trackTypeValue);
         if (trackTypeSpeed != null)
@@ -137,7 +142,10 @@ public abstract class BikeCommonAverageSpeedParser extends AbstractAverageSpeedP
         boolean bikeDesignated = RouteNetwork.MISSING != bikeRouteEnc.getEnum(false, edgeId, edgeIntAccess)
                 || BikeCommonPriorityParser.isBikeDesignated(way);
 
-        if (way.hasTag("surface") && surfaceSpeed == null) {
+        if (way.hasTag("surface") && surfaceSpeed == null
+                || way.hasTag("bicycle", "dismount")
+                || way.hasTag("railway", "platform")
+                || pushingRestriction && !way.hasTag("bicycle", INTENDED)) {
             speed = PUSHING_SECTION_SPEED;
 
         } else {

@@ -21,6 +21,6 @@
   "speed": [
     { "if": "road_environment == FERRY", "limit_to": "ferry_speed" },
     { "else": "", "limit_to": "racingbike_average_speed" },
-    { "if": "racingbike_access == DISMOUNT", "limit_to": "5" }
+    { "if": "racingbike_access == DISMOUNT && backward_racingbike_access != DISMOUNT", "limit_to": "5" }
   ]
 }
