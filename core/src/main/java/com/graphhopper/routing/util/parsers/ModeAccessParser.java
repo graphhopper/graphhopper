@@ -443,6 +443,12 @@ public class ModeAccessParser implements TagParser {
             if (forward == VehicleAccess.NO && dismount.isForwardAccessible(way)) forward = VehicleAccess.DISMOUNT;
             if (backward == VehicleAccess.NO && dismount.isBackwardAccessible(way, false)) backward = VehicleAccess.DISMOUNT;
         }
+        // like before: pushed against a oneway even if foot is not allowed, except in a roundabout or on a ferry
+        if (dismount != null && !isRoundabout && !FerrySpeedCalculator.isFerry(way)
+                && (forward == VehicleAccess.NO) != (backward == VehicleAccess.NO)) {
+            if (forward == VehicleAccess.NO) forward = VehicleAccess.DISMOUNT;
+            else backward = VehicleAccess.DISMOUNT;
+        }
         if (forward != VehicleAccess.NO) accessEnc.setEnum(false, edgeId, edgeIntAccess, forward);
         if (backward != VehicleAccess.NO) accessEnc.setEnum(true, edgeId, edgeIntAccess, backward);
     }

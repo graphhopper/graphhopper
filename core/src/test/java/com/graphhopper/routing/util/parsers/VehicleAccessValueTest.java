@@ -1,7 +1,9 @@
 package com.graphhopper.routing.util.parsers;
 
 import com.graphhopper.reader.ReaderWay;
+import com.graphhopper.routing.ev.ArrayEdgeIntAccess;
 import com.graphhopper.routing.ev.Country;
+import com.graphhopper.routing.ev.EdgeIntAccess;
 import com.graphhopper.routing.ev.Roundabout;
 import com.graphhopper.routing.ev.VehicleAccess;
 import com.graphhopper.routing.util.EncodingManager;
@@ -144,6 +146,14 @@ class VehicleAccessValueTest {
         way = way("highway", "cycleway", "oneway", "yes");
         assertEquals(DESIGNATED, getAccess(bike, way, false));
         assertEquals(DISMOUNT, getAccess(bike, way, true));
+        // like before even if foot=no, but not in a roundabout
+        way = way("highway", "primary", "oneway", "yes", "foot", "no");
+        assertEquals(YES, getAccess(bike, way, false));
+        assertEquals(DISMOUNT, getAccess(bike, way, true));
+        EdgeIntAccess edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(64);
+        em.getBooleanEncodedValue(Roundabout.KEY).setBool(false, 0, edgeIntAccess, true);
+        bike.handleWayTags(0, edgeIntAccess, way, null);
+        assertEquals(NO, bike.getAccessEnc().getEnum(true, 0, edgeIntAccess));
         // agricultural vehicles are allowed in addition on a cycleway but a path is closed for riding
         assertEquals(DESIGNATED, getAccess(bike, way("highway", "cycleway", "vehicle", "agricultural"), false));
 
