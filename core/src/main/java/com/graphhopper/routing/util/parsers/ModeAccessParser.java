@@ -549,6 +549,9 @@ public class ModeAccessParser implements TagParser {
         boolean lifted = false;
         if (resolver.isRestricted(value)) {
             value = resolver.getLiftingValue(way, result);
+            // for now a private cycleway stays rideable for bikes (as in 11.x, avoided via bike_avoid_private)
+            if (value == null && dismount != null && "private".equals(result.value()) && way.hasTag("highway", "cycleway"))
+                value = "private";
             if (value == null) return VehicleAccess.NO;
             lifted = true;
         }

@@ -143,6 +143,11 @@ class VehicleAccessValueTest {
         assertEquals(NO, getAccess(bike, way("highway", "service", "access", "private", "vehicle", "destination"), false));
         assertEquals(NO, getAccess(bike, way("highway", "track", "access", "private", "vehicle", "yes"), false));
         assertEquals(DESTINATION, getAccess(bike, way("highway", "service", "access", "private", "bicycle", "destination"), false));
+        // a private cycleway stays rideable, access=no closes it
+        assertEquals(PRIVATE, getAccess(bike, way("highway", "cycleway", "access", "private"), false));
+        assertEquals(PRIVATE, getAccess(bike, way("highway", "cycleway", "bicycle", "private"), false));
+        assertEquals(NO, getAccess(bike, way("highway", "cycleway", "access", "no"), false));
+        assertEquals(DISMOUNT, getAccess(bike, way("highway", "cycleway", "oneway", "yes", "access", "private"), true));
         ReaderWay way = way("highway", "residential", "oneway", "yes");
         assertEquals(YES, getAccess(bike, way, false));
         assertEquals(DISMOUNT, getAccess(bike, way, true));
