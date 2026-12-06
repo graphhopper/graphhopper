@@ -68,12 +68,18 @@ public class ModeAccessParser implements TagParser {
         int directionKeys = Integer.MAX_VALUE;
 
         /**
-         * A motor vehicle like the car, see createCar: highway allowlist, pedestrian only if explicitly allowed.
+         * A motor vehicle like the car, see createCar: highway allowlist, pedestrian only if explicitly allowed. The
+         * country defaults with destination apply like an implied motor_vehicle=destination if no restriction key is
+         * tagged, e.g. a living street in Austria. For now not the other country defaults like forestry for a track in
+         * Austria (as in 11.x).
          */
         public static Options motorVehicle(List<String> restrictionKeys) {
             return new Options(restrictionKeys).
                     highways(CAR_HIGHWAYS).
-                    impliedDefaults(way -> way.hasTag("highway", "pedestrian") ? Map.of("access", "no") : Map.of()).
+                    impliedDefaults(way -> way.hasTag("highway", "pedestrian") ? Map.of("access", "no")
+                            : restrictionKeys.stream().noneMatch(way::hasTag)
+                            && OSMRoadAccessParser.CAR_HANDLER.getAccess(way, way.getTag("country", Country.MISSING)) == RoadAccess.DESTINATION
+                            ? Map.of("motor_vehicle", "destination") : Map.of()).
                     barrierDefaults(barriers(CAR_BARRIERS)).
                     impliedFerryAccess(true);
         }

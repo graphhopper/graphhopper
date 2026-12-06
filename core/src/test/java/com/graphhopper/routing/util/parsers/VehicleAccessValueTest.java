@@ -78,6 +78,19 @@ class VehicleAccessValueTest {
         assertEquals(YES, getAccess(allowPrivate, way, false));
         way.setTag("node_tags", List.of(Map.of("barrier", "gate"), Map.of()));
         assertEquals(PRIVATE, getAccess(allowPrivate, way, false));
+
+        // country default destination, not forestry
+        way = way("highway", "living_street");
+        assertEquals(YES, getAccess(car, way, false));
+        way.setTag("country", Country.AUT);
+        assertEquals(DESTINATION, getAccess(car, way, false));
+        way.setTag("access", "yes");
+        assertEquals(YES, getAccess(car, way, false));
+        way = way("highway", "track");
+        way.setTag("country", Country.DEU);
+        assertEquals(DESTINATION, getAccess(car, way, false));
+        way.setTag("country", Country.AUT);
+        assertEquals(YES, getAccess(car, way, false));
     }
 
     @Test
