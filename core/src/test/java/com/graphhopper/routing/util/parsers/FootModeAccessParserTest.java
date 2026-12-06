@@ -194,11 +194,13 @@ class FootModeAccessParserTest {
         parser.handleWayTags(edgeId, access, way, null);
         assertEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access));
 
-        // like before also with an explicit foot=yes or use_sidepath
+        // explicit foot=yes overrides motorroad
         access = new ArrayEdgeIntAccess(1);
         way.setTag("foot", "yes");
         parser.handleWayTags(edgeId, access, way, null);
-        assertEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, access));
+
+        // but foot=use_sidepath does not open it
         access = new ArrayEdgeIntAccess(1);
         way.setTag("foot", "use_sidepath");
         parser.handleWayTags(edgeId, access, way, null);

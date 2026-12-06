@@ -119,6 +119,8 @@ class VehicleAccessValueTest {
         assertEquals(DESIGNATED, getAccess(bike, way("highway", "cycleway"), false));
         assertEquals(DESTINATION, getAccess(bike, way("highway", "residential", "vehicle", "destination"), false));
         assertEquals(USE_SIDEPATH, getAccess(bike, way("highway", "secondary", "bicycle", "use_sidepath"), false));
+        assertEquals(NO, getAccess(bike, way("highway", "motorway_link", "bicycle", "use_sidepath"), false));
+        assertEquals(NO, getAccess(bike, way("highway", "primary", "motorroad", "yes", "bicycle", "use_sidepath"), false));
 
         // pushing: explicit, where riding is closed by default but walking is not and against a oneway
         assertEquals(DISMOUNT, getAccess(bike, way("highway", "residential", "bicycle", "dismount"), false));
@@ -150,7 +152,7 @@ class VehicleAccessValueTest {
         way = way("highway", "cycleway", "oneway", "yes");
         assertEquals(DESIGNATED, getAccess(bike, way, false));
         assertEquals(DISMOUNT, getAccess(bike, way, true));
-        // like before even if foot=no, but not in a roundabout
+        // for now also if foot=no (as in 11.x), but not in a roundabout
         way = way("highway", "primary", "oneway", "yes", "foot", "no");
         assertEquals(YES, getAccess(bike, way, false));
         assertEquals(DISMOUNT, getAccess(bike, way, true));

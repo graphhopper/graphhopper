@@ -93,7 +93,7 @@ public class ModeAccessParser implements TagParser {
             Options options = new Options(OSMRoadAccessParser.toOSMRestrictions(TransportationMode.FOOT)).
                     allow(Set.of("delivery", "agricultural", "forestry"), Set.of()).
                     storeAsYes(Set.of("delivery", "agricultural", "forestry")).
-                    blocked(way -> way.hasTag("highway", "via_ferrata") || way.hasTag("motorroad", "yes")).
+                    blocked(way -> way.hasTag("highway", "via_ferrata")).
                     otherWays(way -> way.hasTag("railway", "platform") || way.hasTag("man_made", "pier")).
                     oneway(way -> way.hasTag("highway", "steps") || FerrySpeedCalculator.isFerry(way)).
                     skipEmergency(false).
@@ -113,7 +113,7 @@ public class ModeAccessParser implements TagParser {
                             : "cycleway".equals(highway) ? Map.of() : AccessResolver.HIGHWAY_TYPE_DEFAULTS.getOrDefault(highway, Map.of());
                     if (!defaults.containsKey("foot") && !defaults.containsKey("access") && !way.hasTag("sidewalk", SIDEWALKS))
                         // an unknown highway like elevator or rest_area is opened by access=yes too
-                        defaults = FOOT_HIGHWAYS.contains(highway) ? Map.of() : Map.of("access", "no");
+                        defaults = way.hasTag("motorroad", "yes") ? Map.of("foot", "no") : FOOT_HIGHWAYS.contains(highway) ? Map.of() : Map.of("access", "no");
                 }
                 if (!"no".equals(defaults.get("foot")) && (!defaults.containsKey("access") || "cycleway".equals(highway))
                         && (way.hasTag("sidewalk", "separate") || way.hasTag("sidewalk:both", "separate")
@@ -443,7 +443,7 @@ public class ModeAccessParser implements TagParser {
             if (forward == VehicleAccess.NO && dismount.isForwardAccessible(way)) forward = VehicleAccess.DISMOUNT;
             if (backward == VehicleAccess.NO && dismount.isBackwardAccessible(way, false)) backward = VehicleAccess.DISMOUNT;
         }
-        // like before: pushed against a oneway even if foot is not allowed, except in a roundabout or on a ferry
+        // for now pushed against a oneway even if foot is not allowed (as in 11.x), except in a roundabout or on a ferry
         if (dismount != null && !isRoundabout && !FerrySpeedCalculator.isFerry(way)
                 && (forward == VehicleAccess.NO) != (backward == VehicleAccess.NO)) {
             if (forward == VehicleAccess.NO) forward = VehicleAccess.DISMOUNT;
@@ -472,7 +472,7 @@ public class ModeAccessParser implements TagParser {
 
     /**
      * @return true if a tag or, without access tags, the country default like bicycle=no for a bridleway in Germany
-     * closes the way: no pushing there like before
+     * closes the way: for now no pushing there (as in 11.x)
      */
     private boolean isWayClosed(ReaderWay way) {
         if (isClosedByTag(way::getTag, true)) return true;
@@ -481,7 +481,7 @@ public class ModeAccessParser implements TagParser {
     }
 
     /**
-     * @return true if an explicit bicycle or access tag closes the way or barrier: no pushing there like before.
+     * @return true if an explicit bicycle or access tag closes the way or barrier: for now no pushing there (as in 11.x).
      * For now also for vehicle=no of a way, which was closed via bike_road_access.
      */
     private boolean isClosedByTag(Function<String, Object> tags, boolean vehicleNo) {
@@ -489,7 +489,7 @@ public class ModeAccessParser implements TagParser {
             if (!(tags.apply(key) instanceof String tag)) continue;
             String value = resolver.recognized(tag);
             if (value == null) continue;
-            // like before only bicycle and access decide, vehicle=forestry & co. defer to access
+            // only bicycle and access decide (as in 11.x), vehicle=forestry & co. defer to access
             if ("vehicle".equals(key)) {
                 if (vehicleNo && "no".equals(value)) return true;
                 continue;
@@ -531,8 +531,9 @@ public class ModeAccessParser implements TagParser {
      */
     private VehicleAccess getValue(ReaderWay way) {
         AccessResolver.Result result = resolver.findDecidingValue(way);
-        // use_sidepath does not open a way that is closed otherwise like a construction site, except a cycleway
+        // use_sidepath does not open a way that is closed otherwise like a construction site or a motorroad, except a cycleway
         if ("use_sidepath".equals(result.value()) && !way.hasTag("highway", "cycleway")) {
+            if (way.hasTag("motorroad", "yes") || way.hasTag("highway", "motorway", "motorway_link")) return VehicleAccess.NO;
             AccessResolver.Result other = resolver.findDecidingValue(way, result.keyIndex() + 1);
             if (resolver.isRestricted(other.value())) result = other;
         }
