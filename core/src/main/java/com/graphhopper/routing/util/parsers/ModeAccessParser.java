@@ -58,6 +58,7 @@ public class ModeAccessParser implements TagParser {
         Map<String, Map<String, String>> barrierDefaults = AccessResolver.BARRIER_TYPE_DEFAULTS;
         List<String> backwardLaneKeys = List.of();
         boolean impliedFerryAccess;
+        boolean separateSidewalk;
         VehicleConditions conditions;
         Predicate<ReaderWay> otherWays = way -> false;
         Predicate<ReaderWay> oneway = way -> true;
@@ -100,6 +101,7 @@ public class ModeAccessParser implements TagParser {
                     // access:backward=no is about vehicles e.g. in a oneway with a bus contraflow
                     directionKeys(1).
                     impliedFerryAccess(true);
+            options.separateSidewalk = true;
             return options.addAllowed("use_sidepath").impliedDefaults(way -> {
                 String highway = way.getTag("highway");
                 if (highway == null) return Map.of();
@@ -116,9 +118,7 @@ public class ModeAccessParser implements TagParser {
                         defaults = way.hasTag("motorroad", "yes") ? Map.of("foot", "no") : FOOT_HIGHWAYS.contains(highway) ? Map.of() : Map.of("access", "no");
                 }
                 if (!"no".equals(defaults.get("foot")) && (!defaults.containsKey("access") || "cycleway".equals(highway))
-                        && (way.hasTag("sidewalk", "separate") || way.hasTag("sidewalk:both", "separate")
-                        || way.hasTag("sidewalk:left", "separate") && way.hasTag("sidewalk:right", NO_SIDEWALKS)
-                        || way.hasTag("sidewalk:right", "separate") && way.hasTag("sidewalk:left", NO_SIDEWALKS)))
+                        && hasSeparateSidewalk(way))
                     return Map.of("foot", "use_sidepath");
                 return defaults;
             });
@@ -449,6 +449,11 @@ public class ModeAccessParser implements TagParser {
             if (forward == VehicleAccess.NO) forward = VehicleAccess.DISMOUNT;
             else backward = VehicleAccess.DISMOUNT;
         }
+        // a separate sidewalk makes every open value USE_SIDEPATH, also foot=yes or private (as in 11.x)
+        if (options.separateSidewalk && hasSeparateSidewalk(way)) {
+            if (forward != VehicleAccess.NO) forward = VehicleAccess.USE_SIDEPATH;
+            if (backward != VehicleAccess.NO) backward = VehicleAccess.USE_SIDEPATH;
+        }
         if (forward != VehicleAccess.NO) accessEnc.setEnum(false, edgeId, edgeIntAccess, forward);
         if (backward != VehicleAccess.NO) accessEnc.setEnum(true, edgeId, edgeIntAccess, backward);
     }
@@ -468,6 +473,12 @@ public class ModeAccessParser implements TagParser {
             return false;
         }
         return !dismount.isBlocked(way) && dismount.getValue(way) != VehicleAccess.NO;
+    }
+
+    private static boolean hasSeparateSidewalk(ReaderWay way) {
+        return way.hasTag("sidewalk", "separate") || way.hasTag("sidewalk:both", "separate")
+                || way.hasTag("sidewalk:left", "separate") && way.hasTag("sidewalk:right", NO_SIDEWALKS)
+                || way.hasTag("sidewalk:right", "separate") && way.hasTag("sidewalk:left", NO_SIDEWALKS);
     }
 
     /**

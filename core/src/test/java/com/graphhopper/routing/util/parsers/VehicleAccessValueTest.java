@@ -80,6 +80,9 @@ class VehicleAccessValueTest {
         assertEquals(DESIGNATED, getAccess(foot, way("highway", "path", "foot", "official"), false));
         assertEquals(USE_SIDEPATH, getAccess(foot, way("highway", "secondary", "foot", "use_sidepath"), false));
         assertEquals(USE_SIDEPATH, getAccess(foot, way("highway", "secondary", "sidewalk", "separate"), false));
+        // a separate sidewalk wins over an explicit foot tag that allows
+        assertEquals(USE_SIDEPATH, getAccess(foot, way("highway", "residential", "foot", "yes", "sidewalk:left", "separate", "sidewalk:right", "no"), false));
+        assertEquals(USE_SIDEPATH, getAccess(foot, way("highway", "path", "foot", "designated", "sidewalk", "separate"), false));
         assertEquals(DESTINATION, getAccess(foot, way("highway", "service", "access", "destination"), false));
         assertEquals(NO, getAccess(foot, way("highway", "service", "access", "private"), false));
         assertEquals(PRIVATE, getAccess(ModeAccessParser.createFoot(em, new PMap("block_private=false")),
