@@ -121,6 +121,9 @@ class VehicleAccessValueTest {
         assertEquals(USE_SIDEPATH, getAccess(bike, way("highway", "secondary", "bicycle", "use_sidepath"), false));
         assertEquals(NO, getAccess(bike, way("highway", "motorway_link", "bicycle", "use_sidepath"), false));
         assertEquals(NO, getAccess(bike, way("highway", "primary", "motorroad", "yes", "bicycle", "use_sidepath"), false));
+        // not pushed on a motorroad or motorway although walking is allowed via sidewalk or foot=yes
+        assertEquals(NO, getAccess(bike, way("highway", "trunk", "motorroad", "yes", "sidewalk", "right"), false));
+        assertEquals(NO, getAccess(bike, way("highway", "motorway_link", "foot", "yes"), false));
 
         // pushing: explicit, where riding is closed by default but walking is not and against a oneway
         assertEquals(DISMOUNT, getAccess(bike, way("highway", "residential", "bicycle", "dismount"), false));

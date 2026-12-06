@@ -471,11 +471,12 @@ public class ModeAccessParser implements TagParser {
     }
 
     /**
-     * @return true if a tag or, without access tags, the country default like bicycle=no for a bridleway in Germany
-     * closes the way: for now no pushing there (as in 11.x)
+     * @return true if a tag, a motorway or motorroad or, without access tags, the country default like bicycle=no for a
+     * bridleway in Germany closes the way: for now no pushing there (as in 11.x)
      */
     private boolean isWayClosed(ReaderWay way) {
         if (isClosedByTag(way::getTag, true)) return true;
+        if (way.hasTag("motorroad", "yes") || way.hasTag("highway", "motorway", "motorway_link")) return true;
         return resolver.getRestrictionKeys().stream().noneMatch(key -> resolver.isRecognized(way.getTag(key)))
                 && OSMRoadAccessParser.BIKE_HANDLER.getAccess(way, way.getTag("country", Country.MISSING)) == VehicleAccess.NO;
     }
