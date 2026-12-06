@@ -184,6 +184,8 @@ class VehicleAccessValueTest {
         assertEquals(NO, getAccess(bike, way, false));
         way.setTag("node_tags", List.of(Map.of("barrier", "gate", "bicycle", "no"), Map.of()));
         assertEquals(NO, getAccess(bike, way, false));
+        way.setTag("node_tags", List.of(Map.of("barrier", "gate", "access", "yes", "vehicle", "no"), Map.of()));
+        assertEquals(NO, getAccess(bike, way, false));
         way.setTag("node_tags", List.of(Map.of("barrier", "lift_gate", "vehicle", "forestry", "locked", "yes"), Map.of()));
         assertEquals(NO, getAccess(bike, way, false));
         way.setTag("node_tags", List.of(Map.of("barrier", "stile"), Map.of()));
