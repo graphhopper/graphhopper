@@ -538,6 +538,13 @@ public class ModeAccessParser implements TagParser {
             AccessResolver.Result other = resolver.findDecidingValue(way, result.keyIndex() + 1);
             if (resolver.isRestricted(other.value())) result = other;
         }
+        // for now an allowed vehicle value does not open a bike way that access closes, e.g. access=private and
+        // vehicle=destination (as in 11.x, where bike access only used bicycle and access)
+        List<String> keys = resolver.getRestrictionKeys();
+        if (dismount != null && result.keyIndex() >= 0 && "vehicle".equals(keys.get(result.keyIndex())) && resolver.isAllowed(result.value())) {
+            String access = resolver.recognized(way.getTag("access"));
+            if (access != null && resolver.isRestricted(access)) result = new AccessResolver.Result(access, keys.indexOf("access"));
+        }
         String value = result.value();
         boolean lifted = false;
         if (resolver.isRestricted(value)) {
