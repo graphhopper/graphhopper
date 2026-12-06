@@ -580,11 +580,14 @@ public class ModeAccessParser implements TagParser {
             }
         }
 
-        // the edge of a barrier like a private gate gets the value of the node
+        // the edge of a barrier like a private gate gets the value of the node. For now also an explicit yes & co., e.g.
+        // access=yes of a gate in a private way (as in 11.x)
         Map<String, Object> nodeTags = getBarrierTags(way);
         if (nodeTags != null) {
             String nodeValue = resolver.findBarrierValue(nodeTags);
-            if (!nodeValue.isEmpty() && !INTENDED.contains(nodeValue)) value = nodeValue;
+            if (!nodeValue.isEmpty() && (!INTENDED.contains(nodeValue)
+                    || resolver.getRestrictionKeys().stream().anyMatch(key -> nodeTags.get(key) instanceof String tag && resolver.recognized(tag) != null)))
+                value = nodeValue;
         }
         return options.storeAsYes.contains(value) ? VehicleAccess.YES : VehicleAccess.find(value);
     }

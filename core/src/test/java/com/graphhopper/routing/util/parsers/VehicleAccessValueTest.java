@@ -71,6 +71,13 @@ class VehicleAccessValueTest {
         assertEquals(PRIVATE, getAccess(allowPrivate, way, false));
         way.setTag("node_tags", List.of(Map.of("barrier", "gate", "motor_vehicle", "destination"), Map.of()));
         assertEquals(DESTINATION, getAccess(car, way, false));
+        // an explicit yes of the node wins in a private way, an implied one not
+        way = way("highway", "service", "access", "private");
+        way.setTag("gh:barrier_edge", true);
+        way.setTag("node_tags", List.of(Map.of("barrier", "gate", "access", "yes"), Map.of()));
+        assertEquals(YES, getAccess(allowPrivate, way, false));
+        way.setTag("node_tags", List.of(Map.of("barrier", "gate"), Map.of()));
+        assertEquals(PRIVATE, getAccess(allowPrivate, way, false));
     }
 
     @Test
