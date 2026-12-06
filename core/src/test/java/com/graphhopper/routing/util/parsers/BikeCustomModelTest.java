@@ -122,6 +122,15 @@ public class BikeCustomModelTest {
         edge = createEdge(way);
         assertEquals(1, p.getEdgeToPriorityMapping().get(edge, false), 0.01);
         assertEquals(4, p.getEdgeToSpeedMapping().get(edge, false), 0.01);
+
+        // pushed against a oneway with customers: avoided in both directions
+        way.clearTags();
+        way.setTag("highway", "residential");
+        way.setTag("access", "customers");
+        way.setTag("oneway", "yes");
+        edge = createEdge(way);
+        assertEquals(0.11, p.getEdgeToPriorityMapping().get(edge, false), 0.001);
+        assertEquals(0.055, p.getEdgeToPriorityMapping().get(edge, true), 0.001);
     }
 
     @Test
