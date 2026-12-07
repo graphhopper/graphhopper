@@ -91,6 +91,15 @@ encoded values are the following (some of their possible values are given in bra
 - track_type: (MISSING, GRADE1, GRADE2, ..., GRADE5)
 - urban_density: (RURAL, RESIDENTIAL, CITY)
 - max_weight_except: (NONE, DELIVERY, DESTINATION, FORESTRY)
+- barrier: (MISSING, GATE, LIFT_GATE, KERB, BOLLARD, STILE, FENCE, TOLL_BOOTH), similar OSM values are grouped by
+  their default access: GATE includes swing_gate, entrance and unknown values like barrier=yes, LIFT_GATE is separate
+  as it is often open or opened on demand, KERB includes cattle_grid and step, BOLLARD includes block, cycle_barrier and
+  chain (motor vehicles blocked), STILE includes kissing_gate and turnstile (vehicles blocked), FENCE includes wall and
+  hedge (all blocked). It is the barrier type only, access tags of the node like bicycle=yes are handled by the
+  `_access` encoded values.
+  It is set only on the zero-length edge of a barrier node, so a speed or priority below 1 has no effect. Block it
+  in `priority` with `{ "if": "barrier == STILE", "multiply_by": "0" }` or, with turn_costs enabled, add a fixed
+  cost in `turn_penalty` with `{ "if": "barrier == STILE", "add": "60" }`.
 
 
 To learn about all available encoded values you can query the `/info` endpoint

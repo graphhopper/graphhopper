@@ -217,6 +217,10 @@ public class DefaultImportRegistry implements ImportRegistry {
                     (lookup, props) -> new StateParser(
                             lookup.getEnumEncodedValue(State.KEY, State.class))
             );
+        else if (Barrier.KEY.equals(name))
+            return ImportUnit.create(name, props -> Barrier.create(),
+                    (lookup, props) -> new OSMBarrierParser(lookup.getEnumEncodedValue(Barrier.KEY, Barrier.class))
+            );
         else if (Crossing.KEY.equals(name))
             return ImportUnit.create(name, props -> Crossing.create(),
                     (lookup, props) -> new OSMCrossingParser(
