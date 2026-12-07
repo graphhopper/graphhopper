@@ -2,8 +2,9 @@
   // Note, 'turn_penalty' requires enabled turn_costs in profile and due to the use of road_access
   // it is suitable for motor vehicles only.
   "turn_penalty": [
+    // charged once when entering the restricted area, not again when the value changes inside it
     {
-      "if": "prev_road_access != road_access && (road_access == DESTINATION || road_access == PRIVATE || road_access == DELIVERY || road_access == CUSTOMERS || road_access == MILITARY)",
+      "if": "(prev_road_access == YES || prev_road_access == DESIGNATED || prev_road_access == DISCOURAGED) && (road_access == DESTINATION || road_access == DELIVERY || road_access == CUSTOMERS || road_access == PRIVATE || road_access == MILITARY || road_access == AGRICULTURAL || road_access == FORESTRY)",
       "add": "2000"
     }
   ]
