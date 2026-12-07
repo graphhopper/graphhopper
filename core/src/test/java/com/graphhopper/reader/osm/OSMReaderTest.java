@@ -395,6 +395,7 @@ public class OSMReaderTest {
                 importOrLoad();
 
         Graph graph = hopper.getBaseGraph();
+        EnumEncodedValue<Barrier> barrierEnc = hopper.getEncodingManager().getEnumEncodedValue(Barrier.KEY, Barrier.class);
         // there are seven ways, but there should also be six barrier edges
         // we first split the loop way into two parts, and then we split the barrier node => 3 edges total
         assertEquals(7 + 6, graph.getEdges());
@@ -403,8 +404,10 @@ public class OSMReaderTest {
         while (iter.next()) {
             // there are 'loop' edges, but only between different nodes
             assertNotEquals(iter.getBaseNode(), iter.getAdjNode());
-            if (graph.getNodeAccess().getLat(iter.getBaseNode()) == graph.getNodeAccess().getLat(iter.getAdjNode()))
+            boolean loop = graph.getNodeAccess().getLat(iter.getBaseNode()) == graph.getNodeAccess().getLat(iter.getAdjNode());
+            if (loop)
                 loops++;
+            assertEquals(loop ? Barrier.BOLLARD : Barrier.MISSING, iter.get(barrierEnc));
         }
         assertEquals(5, loops);
     }
@@ -1083,7 +1086,7 @@ public class OSMReaderTest {
             setGraphHopperLocation(dir);
             setEncodedValuesString("max_width,max_height,max_weight,road_environment," +
                     "foot_access, foot_priority, foot_average_speed, " +
-                    "car_access, car_average_speed, bike_access, bike_priority, bike_average_speed, ferry_speed");
+                    "car_access, car_average_speed, bike_access, bike_priority, bike_average_speed, ferry_speed, barrier");
             setProfiles(createProfiles());
             getReaderConfig().setPreferredLanguage(prefLang);
         }
