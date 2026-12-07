@@ -123,6 +123,12 @@ public class OSMGetOffBikeParserTest {
         assertTrue(isGetOffBike(way));
         way.setTag("vehicle", "forestry;agricultural");
         assertTrue(isGetOffBike(way));
+
+        // for now no get off bike where the bike is pushed in both directions (as in 11.x)
+        way = new ReaderWay(1);
+        way.setTag("highway", "service");
+        way.setTag("vehicle", "delivery");
+        assertFalse(isGetOffBike(way));
     }
 
     @Test

@@ -197,6 +197,14 @@ class VehicleAccessValueTest {
         assertEquals(NO, bike.getAccessEnc().getEnum(true, 0, edgeIntAccess));
         // agricultural vehicles are allowed in addition on a cycleway but a path is closed for riding
         assertEquals(DESIGNATED, getAccess(bike, way("highway", "cycleway", "vehicle", "agricultural"), false));
+        // an implied dismount or no applies only if no restriction key is tagged (as in 11.x)
+        assertEquals(DISMOUNT, getAccess(bike, way("highway", "footway"), false));
+        assertEquals(YES, getAccess(bike, way("highway", "footway", "access", "permissive"), false));
+        way = way("highway", "bridleway", "foot", "yes");
+        way.setTag("country", Country.DEU);
+        assertEquals(NO, getAccess(bike, way, false));
+        way.setTag("access", "yes");
+        assertEquals(YES, getAccess(bike, way, false));
 
         // a barrier that is closed via its access tags is passed like a pedestrian but not a physical one
         way = way("highway", "track");

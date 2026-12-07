@@ -46,10 +46,12 @@ public class OSMGetOffBikeParser implements TagParser {
             getOffBikeEnc.setBool(false, edgeId, edgeIntAccess, true);
             getOffBikeEnc.setBool(true, edgeId, edgeIntAccess, true);
         }
-        // get off bike e.g. for reverse oneways
-        if (bikeAccessEnc.getEnum(false, edgeId, edgeIntAccess) == VehicleAccess.DISMOUNT)
-            getOffBikeEnc.setBool(false, edgeId, edgeIntAccess, true);
-        if (bikeAccessEnc.getEnum(true, edgeId, edgeIntAccess) == VehicleAccess.DISMOUNT)
-            getOffBikeEnc.setBool(true, edgeId, edgeIntAccess, true);
+        // get off bike for reverse oneways, for now not where both directions are DISMOUNT (as in 11.x)
+        boolean fwd = bikeAccessEnc.getEnum(false, edgeId, edgeIntAccess) == VehicleAccess.DISMOUNT;
+        boolean bwd = bikeAccessEnc.getEnum(true, edgeId, edgeIntAccess) == VehicleAccess.DISMOUNT;
+        if (fwd != bwd) {
+            if (fwd) getOffBikeEnc.setBool(false, edgeId, edgeIntAccess, true);
+            if (bwd) getOffBikeEnc.setBool(true, edgeId, edgeIntAccess, true);
+        }
     }
 }

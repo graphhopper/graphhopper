@@ -153,14 +153,26 @@ public class ModeAccessParser implements TagParser {
                     impliedFerryAccess(true).
                     dismount(foot(true));
             return options.impliedDefaults(way -> {
-                if (way.hasTag("railway", "platform")) return Map.of("bicycle", "dismount");
-                Map<String, String> defaults = AccessResolver.osmDefaults(way);
-                VehicleAccess country = OSMRoadAccessParser.BIKE_HANDLER.getAccess(way, way.getTag("country", Country.MISSING));
-                if (country == null) return defaults;
+                Map<String, String> defaults = bikeDefaults(way);
+                // for now an implied no or dismount applies only if no restriction key is tagged, e.g. access=permissive
+                // opens a footway and access=yes a bridleway in Germany (as in 11.x)
+                if (!"no".equals(defaults.get("bicycle")) && !"dismount".equals(defaults.get("bicycle"))
+                        || options.restrictionKeys.stream().noneMatch(way::hasTag))
+                    return defaults;
                 defaults = new HashMap<>(defaults);
-                defaults.put("bicycle", country.toString());
+                defaults.remove("bicycle");
                 return defaults;
             });
+        }
+
+        private static Map<String, String> bikeDefaults(ReaderWay way) {
+            if (way.hasTag("railway", "platform")) return Map.of("bicycle", "dismount");
+            Map<String, String> defaults = AccessResolver.osmDefaults(way);
+            VehicleAccess country = OSMRoadAccessParser.BIKE_HANDLER.getAccess(way, way.getTag("country", Country.MISSING));
+            if (country == null) return defaults;
+            defaults = new HashMap<>(defaults);
+            defaults.put("bicycle", country.toString());
+            return defaults;
         }
 
         /**
