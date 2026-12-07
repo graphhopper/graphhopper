@@ -576,29 +576,6 @@ public class BikeTagParserTest extends AbstractBikeTagParserTester {
         assertPriorityAndSpeed(SLIGHT_PREFER, 16, way);
     }
 
-    // Issue 407 : Always block kissing_gate except for mountainbikes
-    @Test
-    @Override
-    public void testBarrierAccess() {
-        // kissing_gate without bicycle tag
-        ReaderNode node = new ReaderNode(1, -1, -1);
-        node.setTag("barrier", "kissing_gate");
-        // barrier!
-        assertTrue(accessParser.isBarrier(node));
-
-        // kissing_gate with bicycle tag
-        node = new ReaderNode(1, -1, -1);
-        node.setTag("barrier", "kissing_gate");
-        node.setTag("bicycle", "yes");
-        // no barrier!
-        assertFalse(accessParser.isBarrier(node));
-
-        // Test if cattle_grid is non blocking
-        node = new ReaderNode(1, -1, -1);
-        node.setTag("barrier", "cattle_grid");
-        assertFalse(accessParser.isBarrier(node));
-    }
-
     @Test
     public void testClassBicycle() {
         ReaderWay way = new ReaderWay(1);

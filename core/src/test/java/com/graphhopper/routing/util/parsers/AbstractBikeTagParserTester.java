@@ -29,6 +29,8 @@ import com.graphhopper.util.PMap;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static com.graphhopper.routing.util.PriorityCode.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -434,6 +436,19 @@ public abstract class AbstractBikeTagParserTester {
         node.setTag("access", "no");
         node.setTag("bicycle", "yes");
         // no barrier!
+        assertFalse(accessParser.isBarrier(node));
+
+        // the bike can be pushed or carried through walking barriers
+        for (String barrier : List.of("kissing_gate", "stile", "turnstile")) {
+            node = new ReaderNode(1, -1, -1);
+            node.setTag("barrier", barrier);
+            assertFalse(accessParser.isBarrier(node), barrier);
+            node.setTag("bicycle", "no");
+            assertTrue(accessParser.isBarrier(node), barrier);
+        }
+
+        node = new ReaderNode(1, -1, -1);
+        node.setTag("barrier", "cattle_grid");
         assertFalse(accessParser.isBarrier(node));
     }
 

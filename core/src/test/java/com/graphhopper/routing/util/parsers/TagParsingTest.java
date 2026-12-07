@@ -41,13 +41,11 @@ class TagParsingTest {
         BooleanEncodedValue carAccessEnc = VehicleAccess.create("car");
         BooleanEncodedValue footAccessEnc = VehicleAccess.create("foot");
         BooleanEncodedValue bikeAccessEnc = VehicleAccess.create("bike");
-        BooleanEncodedValue mtbAccessEnc = VehicleAccess.create("mtb");
-        List<BooleanEncodedValue> accessEncs = Arrays.asList(carAccessEnc, footAccessEnc, bikeAccessEnc, mtbAccessEnc);
+        List<BooleanEncodedValue> accessEncs = Arrays.asList(carAccessEnc, footAccessEnc, bikeAccessEnc);
         EncodingManager manager = EncodingManager.start()
                 .add(carAccessEnc).add(VehicleSpeed.create("car", 5, 5, true))
                 .add(footAccessEnc).add(VehicleSpeed.create("foot", 4, 1, true)).add(VehiclePriority.create("foot", 4, PriorityCode.getFactor(1), false))
                 .add(bikeAccessEnc).add(VehicleSpeed.create("bike", 4, 2, false)).add(VehiclePriority.create("bike", 4, PriorityCode.getFactor(1), false))
-                .add(mtbAccessEnc).add(VehicleSpeed.create("mtb", 4, 2, false)).add(VehiclePriority.create("mtb", 4, PriorityCode.getFactor(1), false))
                 .add(RouteNetwork.create(FootNetwork.KEY))
                 .add(RouteNetwork.create(BikeNetwork.KEY))
                 .add(Roundabout.create())
@@ -59,8 +57,7 @@ class TagParsingTest {
                 new OSMRoundaboutParser(roundaboutEnc),
                 ModeAccessParser.createCar(manager, new PMap()),
                 new FootAccessParser(manager, new PMap()),
-                new BikeAccessParser(manager, new PMap()),
-                new MountainBikeAccessParser(manager, new PMap())
+                new BikeAccessParser(manager, new PMap())
         );
 
         final ArrayEdgeIntAccess intAccess = ArrayEdgeIntAccess.createFromBytes(manager.getBytesForFlags());

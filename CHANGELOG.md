@@ -1,5 +1,6 @@
 ### 12.0 [not yet released]
 
+- breaking: mtb_access and racingbike_access were removed, use bike_access, see config-migration-11-12.md. barrier=kissing_gate, stile and turnstile no longer block bike_access, bike.json and racingbike.json block them via barrier == STILE instead (add barrier to graph.encoded_values)
 - new encoded value barrier for the barrier node of a barrier edge, e.g. to block stiles in a custom model, see custom-models.md
 - car, bus, hgv, hov access: access values of barrier nodes are handled like way values (an unknown value defers to the next key, lists like agricultural;forestry are split); bus, hgv and hov no longer imply oneway=yes for motorway_link
 - car, bus, hgv, hov access: a more specific key overrules the direction of a less specific one, e.g. psv=yes or bus=yes overrules vehicle:forward=no, see the OSM wiki about the evaluation of conflicting restrictions
