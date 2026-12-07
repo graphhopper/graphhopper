@@ -7,12 +7,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The barrier node of a barrier edge, MISSING for all other edges. Similar barrier values are grouped by their
- * default access, e.g. BOLLARD blocks motor vehicles only, STILE all vehicles and FENCE everything. Unknown values
- * like barrier=yes are GATE, the most frequent barrier.
+ * The barrier node of a barrier edge, MISSING for all other edges. Sorted from open to closed, similar barrier values
+ * are grouped by their default access, e.g. BOLLARD blocks motor vehicles only, STILE all vehicles and FENCE
+ * everything. Unknown values like barrier=yes are GATE, the most frequent barrier.
  */
 public enum Barrier {
-    MISSING, GATE, LIFT_GATE, KERB, BOLLARD, STILE, FENCE, TOLL_BOOTH;
+    MISSING, KERB, TOLL_BOOTH, LIFT_GATE, GATE, BOLLARD, STILE, FENCE;
 
     public static final String KEY = "barrier";
     private static final Map<String, Barrier> VALUES = new HashMap<>();
