@@ -1,8 +1,13 @@
 {
   // Note, 'turn_penalty' requires enabled turn_costs in profile
+  "priority": [
+    // hgv-only restrictions are often through-traffic bans: cost per km, so short local use stays possible
+    { "if": "hgv_road_access == DESTINATION || hgv_road_access == DELIVERY || hgv_road_access == CUSTOMERS || hgv_road_access == PRIVATE || hgv_road_access == MILITARY", "multiply_by": "0.4" }
+  ],
   "turn_penalty": [
+    // car rule, charged once when entering the restricted area
     {
-      "if": "prev_hgv_road_access != hgv_road_access && (hgv_road_access == DESTINATION || hgv_road_access == PRIVATE || hgv_road_access == DELIVERY || hgv_road_access == CUSTOMERS || hgv_road_access == MILITARY)",
+      "if": "(prev_road_access == YES || prev_road_access == DESIGNATED || prev_road_access == DISCOURAGED) && (road_access == DESTINATION || road_access == DELIVERY || road_access == CUSTOMERS || road_access == PRIVATE || road_access == MILITARY || road_access == AGRICULTURAL || road_access == FORESTRY)",
       "add": "2000"
     }
   ]

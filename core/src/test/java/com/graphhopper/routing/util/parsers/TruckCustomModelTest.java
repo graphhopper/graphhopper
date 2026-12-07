@@ -30,12 +30,13 @@ public class TruckCustomModelTest {
     public void setup() {
         BooleanEncodedValue hgvAccess = VehicleAccess.create("hgv");
         EnumEncodedValue<RoadAccess> hgvRoadAccess = HgvRoadAccess.create();
+        EnumEncodedValue<RoadAccess> roadAccess = RoadAccess.create();
         DecimalEncodedValue maxHeight = MaxHeight.create();
         DecimalEncodedValue maxWidth = MaxWidth.create();
         DecimalEncodedValue maxWeight = MaxWeight.create();
         EnumEncodedValue<MaxWeightExcept> maxWeightExcept = MaxWeightExcept.create();
         em = new EncodingManager.Builder().
-                add(hgvAccess).add(hgvRoadAccess).
+                add(hgvAccess).add(hgvRoadAccess).add(roadAccess).
                 add(VehicleSpeed.create("car", 5, 5, false)).
                 add(RoadEnvironment.create()).add(RoadClass.create()).
                 add(Roundabout.create()).add(FerrySpeed.create()).
@@ -49,6 +50,7 @@ public class TruckCustomModelTest {
                 addWayTagParser(new OSMMaxWeightParser(maxWeight)).
                 addWayTagParser(new MaxWeightExceptParser(maxWeightExcept)).
                 addWayTagParser(OSMRoadAccessParser.forHgv(hgvRoadAccess)).
+                addWayTagParser(OSMRoadAccessParser.forCar(roadAccess)).
                 addWayTagParser(new ModeAccessParser(OSMRoadAccessParser.toOSMRestrictions(TransportationMode.HGV),
                         hgvAccess, true, em.getBooleanEncodedValue(Roundabout.KEY),
                         Set.of("delivery", "private"), Set.of()));
@@ -101,22 +103,23 @@ public class TruckCustomModelTest {
 
     @Test
     public void testDestinationAndPrivate() {
-        // deliveries to private premises must remain possible, see the allow=private option. Restricted areas are
-        // not made unattractive per edge but only when entering them, see hgv_avoid_private_etc.json
-        assertEquals(1, priority(createWay("residential", "hgv", "destination")), 0.01);
-        assertEquals(1, priority(createWay("residential", "access", "private")), 0.01);
+        // hgv-only restrictions are often through-traffic bans: penalized per km, see hgv_avoid_private_etc.json
+        assertEquals(0.4, priority(createWay("residential", "hgv", "destination")), 0.01);
+        assertEquals(0.4, priority(createWay("primary", "hgv", "delivery")), 0.01);
+        assertEquals(1, priority(createWay("residential", "hgv", "designated")), 0.01);
 
         ReaderWay open = createWay("residential");
-        assertEquals(2000, turnPenalty(open, createWay("residential", "hgv", "destination")), 0.01);
-        assertEquals(2000, turnPenalty(open, createWay("residential", "hgv", "delivery")), 0.01);
+        assertEquals(0, turnPenalty(open, createWay("residential", "hgv", "destination")), 0.01);
+        // areas restricted for all motor vehicles are penalized only when entering them
         assertEquals(2000, turnPenalty(open, createWay("residential", "access", "private")), 0.01);
-        // hgv=yes overrules the more generic access=private
-        assertEquals(0, turnPenalty(open, createWay("residential", "access", "private", "hgv", "yes")), 0.01);
-        // a lorry route is not restricted
-        assertEquals(0, turnPenalty(open, createWay("residential", "hgv", "designated")), 0.01);
-        // driving inside the area or leaving it is free
-        ReaderWay destination = createWay("residential", "hgv", "destination");
-        assertEquals(0, turnPenalty(destination, createWay("residential", "hgv", "destination")), 0.01);
+        assertEquals(2000, turnPenalty(open, createWay("residential", "motor_vehicle", "destination")), 0.01);
+        assertEquals(2000, turnPenalty(open, createWay("residential", "motor_vehicle", "agricultural;destination")), 0.01);
+        // the entry penalty uses road_access of cars only, so hgv=yes does not lift it
+        assertEquals(1, priority(createWay("residential", "access", "private", "hgv", "yes")), 0.01);
+        assertEquals(2000, turnPenalty(open, createWay("residential", "access", "private", "hgv", "yes")), 0.01);
+        // driving inside the area, also when the restriction changes, or leaving it is free
+        ReaderWay destination = createWay("residential", "access", "destination");
+        assertEquals(0, turnPenalty(destination, createWay("residential", "access", "private")), 0.01);
         assertEquals(0, turnPenalty(destination, open), 0.01);
     }
 
