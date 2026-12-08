@@ -1,0 +1,26 @@
+# Server used for the A1 "current behaviour" screenshot (Berlin, car only, no elevation).
+# Run from the repository root:
+#   java -Xmx3g -jar graphhopper-web.jar server docs/impact-analysis/23005010/tools/server-config.yml
+# The first start imports berlin-latest.osm.pbf into ./graph-cache/impact-analysis-berlin
+# (ignored by git; kept apart from the older graph in ./graph-cache).
+graphhopper:
+  datareader.file: berlin-latest.osm.pbf
+  graph.location: graph-cache/impact-analysis-berlin
+  graph.elevation.provider: noop
+  profiles:
+   - name: car
+     custom_model_files: [car.json]
+  profiles_ch: []
+  profiles_lm: []
+  import.osm.ignored_highways: footway,cycleway,path,pedestrian,steps
+  graph.encoded_values: car_access, car_average_speed, road_class, road_environment, max_speed, track_type, ferry_speed
+
+server:
+  application_connectors:
+  - type: http
+    port: 8999
+    bind_host: localhost
+  admin_connectors:
+  - type: http
+    port: 8998
+    bind_host: localhost
