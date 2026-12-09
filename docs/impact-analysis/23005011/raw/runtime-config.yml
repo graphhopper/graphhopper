@@ -1,0 +1,30 @@
+﻿graphhopper:
+  datareader.file: "C:/Users/ASUS/graphhopper-sme-project/core/files/andorra.osm.pbf"
+  graph.location: "C:/Users/ASUS/Downloads/GraphHopper-Evidence-23005011/runtime/graph-cache"
+  graph.elevation.provider: noop
+  prepare.min_network_size: 200
+  import.osm.ignored_highways: ''
+  graph.encoded_values: car_access, car_average_speed, country, road_class, roundabout, max_speed, road_environment, foot_access, foot_average_speed, foot_priority, foot_road_access, sidewalk, hike_rating, mtb_rating, ferry_speed
+  profiles:
+    - name: car
+      custom_model_files: [car.json]
+    - name: foot
+      custom_model_files: [foot.json]
+  profiles_ch: []
+  profiles_lm: []
+server:
+  application_connectors:
+    - type: http
+      port: 18989
+      bind_host: 127.0.0.1
+  admin_connectors:
+    - type: http
+      port: 18990
+      bind_host: 127.0.0.1
+  request_log:
+    appenders: []
+logging:
+  level: INFO
+  appenders:
+    - type: console
+
