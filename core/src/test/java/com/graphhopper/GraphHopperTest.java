@@ -2483,6 +2483,17 @@ public class GraphHopperTest {
     }
 
     @Test
+    public void testDeprecatedRoadAccessAliasInConfig() {
+        // order does not matter, the options of the real name win
+        assertEquals("{bike_access={block_private=false}}", GraphHopper.parseEncodedValueString("bike_road_access, bike_access|block_private=false").toString());
+        assertEquals("{bike_access={block_private=false}}", GraphHopper.parseEncodedValueString("bike_access|block_private=false, bike_road_access").toString());
+        assertEquals("{foot_access={}}", GraphHopper.parseEncodedValueString("foot_road_access").toString());
+        assertThrows(IllegalArgumentException.class, () -> GraphHopper.parseEncodedValueString("hgv_road_access|allow=delivery"));
+        assertThrows(IllegalArgumentException.class, () -> GraphHopper.parseEncodedValueString("bike_road_access, bike_road_access"));
+        assertThrows(IllegalArgumentException.class, () -> GraphHopper.parseEncodedValueString("bike_access, bike_access"));
+    }
+
+    @Test
     public void testDeprecatedRoadAccessAlias() {
         // bike_road_access is now part of bike_access but still works in the config, custom models and path details
         GraphHopper hopper = new GraphHopper().

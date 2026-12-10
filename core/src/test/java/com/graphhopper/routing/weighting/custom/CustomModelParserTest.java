@@ -70,6 +70,22 @@ class CustomModelParserTest {
     }
 
     @Test
+    void booleanAccessHint() {
+        EncodingManager em = new EncodingManager.Builder().add(VehicleAccess.create("car")).add(VehicleAccess.create("bike"))
+                .add(VehicleAccess.create("hgv")).build();
+        for (String condition : List.of("!car_access", "car_access && true", "car_access == false"))
+            assertTrue(compileError(em, condition).contains("use e.g. car_access == NO instead of !car_access"), condition);
+        for (String condition : List.of("bike_road_access == MISSING", "hgv_road_access == OTHER"))
+            assertTrue(compileError(em, condition).contains("MISSING, OTHER and DISCOURAGED do not exist"), condition);
+        assertFalse(compileError(em, "car_access == Yes").contains("Note that"));
+    }
+
+    private static String compileError(EncodingManager em, String condition) {
+        CustomModel model = new CustomModel().addToPriority(If(condition, MULTIPLY, "0.5")).addToSpeed(If("true", LIMIT, "50"));
+        return assertThrows(IllegalArgumentException.class, () -> CustomModelParser.createWeightingConfig(model, em)).getMessage();
+    }
+
+    @Test
     void setPriorityForRoadClass() {
         CustomModel customModel = new CustomModel();
         customModel.addToPriority(If("road_class == PRIMARY", MULTIPLY, "0.5"));

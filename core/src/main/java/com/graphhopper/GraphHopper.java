@@ -683,15 +683,22 @@ public class GraphHopper {
 
     public static Map<String, PMap> parseEncodedValueString(String encodedValuesStr) {
         Map<String, PMap> encodedValuesWithProps = new LinkedHashMap<>();
+        Set<String> names = new HashSet<>();
         Arrays.stream(encodedValuesStr.split(","))
                 .filter(evStr -> !evStr.isBlank())
                 .forEach(evStr -> {
-                    String key = evStr.trim().split("\\|")[0];
-                    // a deprecated name like bike_road_access is part of another encoded value
-                    if (!key.equals(EncodingManager.resolveAlias(key)))
-                        encodedValuesWithProps.putIfAbsent(EncodingManager.resolveAlias(key), new PMap());
-                    else if (encodedValuesWithProps.put(key, new PMap(evStr)) != null)
-                        throw new IllegalArgumentException("duplicate encoded value in config graph.encoded_values: " + key);
+                    String name = evStr.trim().split("\\|")[0];
+                    if (!names.add(name))
+                        throw new IllegalArgumentException("duplicate encoded value in config graph.encoded_values: " + name);
+                    // a deprecated name like bike_road_access is part of another encoded value, listed or not
+                    String key = EncodingManager.resolveAlias(name);
+                    if (key.equals(name)) {
+                        encodedValuesWithProps.put(key, new PMap(evStr));
+                    } else {
+                        if (evStr.contains("|"))
+                            throw new IllegalArgumentException(name + " is deprecated and has no options, use " + key + "|... in graph.encoded_values");
+                        encodedValuesWithProps.putIfAbsent(key, new PMap());
+                    }
                 });
         return encodedValuesWithProps;
     }
