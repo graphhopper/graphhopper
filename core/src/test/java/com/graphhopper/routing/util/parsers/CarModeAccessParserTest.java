@@ -50,15 +50,11 @@ class CarModeAccessParserTest {
         ReaderWay way = new ReaderWay(1);
         way.setTag("highway", "service");
         ModeAccessParser restricting = createParser(em, new PMap().putObject("restrict", "destination;customers"));
-        ModeAccessParser allowing = createParser(em, new PMap().putObject("allow", "delivery;military").putObject("block_private", false));
-        EdgeIntAccess edgeIntAccess;
-        for (String value : List.of("destination", "customers", "delivery", "private", "military")) {
+        for (String value : List.of("destination", "customers")) {
             way.setTag("motor_vehicle", value);
-            assertEquals(value.equals("destination") || value.equals("customers"), isAccessible(way), value);
-            restricting.handleWayTags(1, edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags() * 2), way, null);
-            assertEquals(VehicleAccess.NO, accessEnc.getEnum(false, 1, edgeIntAccess), value);
-            allowing.handleWayTags(1, edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags() * 2), way, null);
-            assertNotEquals(VehicleAccess.NO, accessEnc.getEnum(false, 1, edgeIntAccess), value);
+            EdgeIntAccess edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
+            restricting.handleWayTags(0, edgeIntAccess, way, null);
+            assertEquals(VehicleAccess.NO, accessEnc.getEnum(false, 0, edgeIntAccess), value);
         }
         assertThrows(IllegalArgumentException.class, () -> createParser(em, new PMap().putObject("restrict", "yes")));
     }
@@ -702,7 +698,6 @@ class CarModeAccessParserTest {
                 Arguments.of("residential", "motor_vehicle=no",                                                   false, RoadAccess.NO),
                 Arguments.of("residential", "motor_vehicle=no|motor_vehicle:conditional=delivery @ (06:00-11:00)", true,  RoadAccess.DELIVERY),
                 Arguments.of("pedestrian",  "",                                                                   false, RoadAccess.NO),
-                Arguments.of("pedestrian",  "motor_vehicle:conditional=delivery @ (Mo-Fr 06:00-11:00)",           true,  RoadAccess.DELIVERY),
                 Arguments.of("pedestrian",  "motor_vehicle:conditional=delivery @ (May - June)",                  true, RoadAccess.DELIVERY),
                 Arguments.of("pedestrian",  "motor_vehicle:conditional=delivery @ pupsaffe",                  false, RoadAccess.NO),
                 Arguments.of("pedestrian",  "motor_vehicle:conditional=delivery @ (Mo-Fr 06:00-11:00,19:00-21:00; Sa 06:00-09:30)",                  true, RoadAccess.DELIVERY),

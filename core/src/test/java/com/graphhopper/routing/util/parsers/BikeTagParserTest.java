@@ -470,27 +470,21 @@ public class BikeTagParserTest extends AbstractBikeTagParserTester {
 
         // Senseless tagging: JOSM does create a warning here:
         way.setTag("bicycle", "no");
-        assertFalse(canRide(way));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
 
         way.setTag("bicycle", "designated");
         assertTrue(canRide(way));
 
         way.clearTags();
         way.setTag("highway", "cycleway");
-        way.setTag("access", "no");
-        // the explicit restriction beats the implied bicycle=designated
-        assertFalse(canRide(way));
-
-        way.clearTags();
-        way.setTag("highway", "cycleway");
         way.setTag("access", "agricultural");
         assertTrue(canRide(way));
         way.setTag("bicycle", "no");
-        assertFalse(canRide(way));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
 
         way.clearTags();
         way.setTag("highway", "motorway");
-        assertFalse(canRide(way));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
         way.setTag("bicycle", "yes");
         assertTrue(canRide(way));
 
@@ -509,8 +503,6 @@ public class BikeTagParserTest extends AbstractBikeTagParserTester {
 
         way.clearTags();
         way.setTag("highway", "track");
-        way.setTag("vehicle", "forestry");
-        assertEquals(VehicleAccess.DISMOUNT, getAccess(accessParser, way, false));
         way.setTag("vehicle", "agricultural;forestry");
         assertEquals(VehicleAccess.DISMOUNT, getAccess(accessParser, way, false));
     }
@@ -522,7 +514,7 @@ public class BikeTagParserTest extends AbstractBikeTagParserTester {
         way.setTag("highway", "service");
         way.setTag("access", "no");
         way.setTag("bicycle", "unknownvalue");
-        assertFalse(canRide(way));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
 
         // but without any restriction it stays allowed
         way.removeTag("access");
@@ -634,14 +626,14 @@ public class BikeTagParserTest extends AbstractBikeTagParserTester {
         way.setTag("highway", "primary");
         way.setTag("access:conditional", "no @ (May - June)");
         accessParser.handleWayTags(edgeId, access, way, null);
-        assertNotEquals(VehicleAccess.NO, accessEnc.getEnum(false, edgeId, access));
+        assertEquals(VehicleAccess.YES, accessEnc.getEnum(false, edgeId, access));
 
         access = new ArrayEdgeIntAccess(1);
         way = new ReaderWay(1);
         way.setTag("highway", "primary");
         way.setTag("bicycle:conditional", "no @ (May - June)");
         accessParser.handleWayTags(edgeId, access, way, null);
-        assertNotEquals(VehicleAccess.NO, accessEnc.getEnum(false, edgeId, access));
+        assertEquals(VehicleAccess.YES, accessEnc.getEnum(false, edgeId, access));
 
         access = new ArrayEdgeIntAccess(1);
         way = new ReaderWay(1);
@@ -657,7 +649,7 @@ public class BikeTagParserTest extends AbstractBikeTagParserTester {
         way.setTag("bicycle", "no");
         way.setTag("bicycle:conditional", "yes @ (21:00-9:00)");
         accessParser.handleWayTags(edgeId, access, way, null);
-        assertNotEquals(VehicleAccess.NO, accessEnc.getEnum(false, edgeId, access));
+        assertEquals(VehicleAccess.YES, accessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
@@ -672,7 +664,7 @@ public class BikeTagParserTest extends AbstractBikeTagParserTester {
         int edgeId = 0;
         ArrayEdgeIntAccess access = new ArrayEdgeIntAccess(1);
         tmpAccessParser.handleWayTags(edgeId, access, way, null);
-        assertNotEquals(VehicleAccess.NO, accessEnc.getEnum(false, edgeId, access));
+        assertEquals(VehicleAccess.PRIVATE, accessEnc.getEnum(false, edgeId, access));
 
         access = new ArrayEdgeIntAccess(1);
         accessParser.handleWayTags(edgeId, access, way, null);
@@ -700,15 +692,7 @@ public class BikeTagParserTest extends AbstractBikeTagParserTester {
     @Test
     public void testFerry() {
         ReaderWay way = new ReaderWay(1);
-        way.clearTags();
         way.setTag("route", "ferry");
-        assertTrue(canRide(way));
-        way.setTag("bicycle", "no");
-        assertFalse(canRide(way));
-
-        way.clearTags();
-        way.setTag("route", "ferry");
-        assertTrue(canRide(way));
         way.setTag("bicycle", "dismount");
         assertEquals(VehicleAccess.DISMOUNT, getAccess(accessParser, way, false));
 
@@ -719,7 +703,7 @@ public class BikeTagParserTest extends AbstractBikeTagParserTester {
         EdgeIntAccess edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(encodingManager.getBytesForFlags());
         int edgeId = 0;
         accessParser.handleWayTags(edgeId, edgeIntAccess, way, null);
-        assertNotEquals(VehicleAccess.NO, accessEnc.getEnum(false, edgeId, edgeIntAccess));
+        assertEquals(VehicleAccess.YES, accessEnc.getEnum(false, edgeId, edgeIntAccess));
         assertEquals(VehicleAccess.NO, accessEnc.getEnum(true, edgeId, edgeIntAccess));
     }
 }

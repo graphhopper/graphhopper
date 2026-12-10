@@ -125,16 +125,16 @@ class OSMTemporalAccessParserTest {
         way.setTag("highway", "primary");
         way.setTag("access", "no");
         way.setTag("vehicle:conditional", "yes @ (May - June)");
-        assertNotNull(OSMTemporalAccessParser.getPermissiveTemporalValue(way, 1, restrictionKeys, Set.of("yes")));
+        assertEquals("yes", OSMTemporalAccessParser.getPermissiveTemporalValue(way, 1, restrictionKeys, Set.of("yes")));
 
         way = new ReaderWay(0L);
         way.setTag("highway", "primary");
         way.setTag("vehicle", "no");
         way.setTag("access:conditional", "yes @ (May - June)");
-        assertNotNull(OSMTemporalAccessParser.getPermissiveTemporalValue(way, 1, restrictionKeys, Set.of("yes")));
+        assertEquals("yes", OSMTemporalAccessParser.getPermissiveTemporalValue(way, 1, restrictionKeys, Set.of("yes")));
         way.setTag("access:conditional", "private @ (May - June)");
         assertNull(OSMTemporalAccessParser.getPermissiveTemporalValue(way, 1, restrictionKeys, Set.of("yes")));
-        assertNotNull(OSMTemporalAccessParser.getPermissiveTemporalValue(way, 1, restrictionKeys, Set.of("yes", "private")));
+        assertEquals("private", OSMTemporalAccessParser.getPermissiveTemporalValue(way, 1, restrictionKeys, Set.of("yes", "private")));
 
         way = new ReaderWay(0L);
         way.setTag("highway", "primary");

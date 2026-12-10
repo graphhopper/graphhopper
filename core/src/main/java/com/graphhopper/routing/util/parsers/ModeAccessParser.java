@@ -571,6 +571,12 @@ public class ModeAccessParser implements TagParser {
             String access = resolver.recognized(way.getTag("access"));
             if (access != null && resolver.isRestricted(access)) result = new AccessResolver.Result(access, keys.indexOf("access"));
         }
+        // for now a temporal conditional like bicycle:conditional=yes @ (Mo-Fr 06:00-11:00) lifts an implied dismount,
+        // destination & co. not (as in 11.x)
+        if (dismount != null && "dismount".equals(result.value()) && result.keyIndex() >= 0 && !way.hasTag(keys.get(result.keyIndex()))) {
+            String lifting = resolver.getLiftingValue(way, result);
+            if (lifting != null && INTENDED.contains(lifting)) result = new AccessResolver.Result(lifting, result.keyIndex());
+        }
         String value = result.value();
         boolean lifted = false;
         if (resolver.isRestricted(value)) {

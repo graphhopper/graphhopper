@@ -71,6 +71,10 @@ class VehicleAccessValueTest {
         assertEquals(PRIVATE, getAccess(allowPrivate, way, false));
         way.setTag("node_tags", List.of(Map.of("barrier", "gate", "motor_vehicle", "destination"), Map.of()));
         assertEquals(DESTINATION, getAccess(car, way, false));
+        // a value list of the node
+        way.setTag("node_tags", List.of(Map.of("barrier", "gate", "access", "agricultural;forestry"), Map.of()));
+        assertEquals(NO, getAccess(car, way, false));
+        assertEquals(AGRICULTURAL, getAccess(ModeAccessParser.createCar(em, new PMap("allow=agricultural")), way, false));
         // an explicit yes of the node wins in a private way, an implied one not
         way = way("highway", "service", "access", "private");
         way.setTag("gh:barrier_edge", true);
@@ -103,10 +107,15 @@ class VehicleAccessValueTest {
         // a separate sidewalk wins over an explicit foot tag that allows
         assertEquals(USE_SIDEPATH, getAccess(foot, way("highway", "residential", "foot", "yes", "sidewalk:left", "separate", "sidewalk:right", "no"), false));
         assertEquals(USE_SIDEPATH, getAccess(foot, way("highway", "path", "foot", "designated", "sidewalk", "separate"), false));
+        assertEquals(USE_SIDEPATH, getAccess(foot, way("highway", "residential", "sidewalk:both", "separate"), false));
+        assertEquals(USE_SIDEPATH, getAccess(foot, way("highway", "residential", "sidewalk:right", "separate", "sidewalk:left", "none"), false));
+        assertEquals(YES, getAccess(foot, way("highway", "residential", "sidewalk:left", "separate"), false));
         assertEquals(DESTINATION, getAccess(foot, way("highway", "service", "access", "destination"), false));
         assertEquals(NO, getAccess(foot, way("highway", "service", "access", "private"), false));
-        assertEquals(PRIVATE, getAccess(ModeAccessParser.createFoot(em, new PMap("block_private=false")),
-                way("highway", "service", "access", "private"), false));
+        ModeAccessParser allowPrivate = ModeAccessParser.createFoot(em, new PMap("block_private=false"));
+        assertEquals(PRIVATE, getAccess(allowPrivate, way("highway", "service", "access", "private"), false));
+        // for now a separate sidewalk wins over private too
+        assertEquals(USE_SIDEPATH, getAccess(allowPrivate, way("highway", "residential", "access", "private", "sidewalk", "separate"), false));
 
         // use_sidepath or a separate sidewalk do not open a closed way
         assertEquals(NO, getAccess(foot, way("highway", "construction", "foot", "use_sidepath"), false));
@@ -117,12 +126,29 @@ class VehicleAccessValueTest {
         assertEquals(USE_SIDEPATH, getAccess(foot, way("highway", "cycleway", "foot", "use_sidepath"), false));
         assertEquals(USE_SIDEPATH, getAccess(foot, way("highway", "cycleway", "sidewalk", "separate"), false));
         assertEquals(YES, getAccess(foot, way("highway", "corridor", "foot", "yes"), false));
+        assertEquals(NO, getAccess(foot, way("highway", "via_ferrata"), false));
+        assertEquals(NO, getAccess(foot, way("highway", "residential", "impassable", "yes"), false));
+        // an emergency access is closed for cars only
+        assertEquals(YES, getAccess(foot, way("highway", "service", "service", "emergency_access"), false));
+        assertEquals(YES, getAccess(bike, way("highway", "service", "service", "emergency_access"), false));
 
         // values of vehicles do not restrict and say nothing about walking
-        assertEquals(YES, getAccess(foot, way("highway", "track", "access", "agricultural"), false));
+        for (String value : List.of("agricultural", "delivery", "forestry"))
+            assertEquals(YES, getAccess(foot, way("highway", "track", "access", value), false), value);
+
+        // oneway only for steps or with oneway:foot, the value per direction
+        ReaderWay way = way("highway", "residential", "oneway", "yes");
+        assertEquals(YES, getAccess(foot, way, true));
+        way = way("highway", "steps", "oneway", "yes");
+        assertEquals(DESIGNATED, getAccess(foot, way, false));
+        assertEquals(NO, getAccess(foot, way, true));
+        assertEquals(NO, getAccess(foot, way("highway", "residential", "oneway:foot", "yes"), true));
+        way = way("highway", "residential", "foot:backward", "destination");
+        assertEquals(YES, getAccess(foot, way, false));
+        assertEquals(DESTINATION, getAccess(foot, way, true));
 
         // country-specific default
-        ReaderWay way = way("highway", "bridleway");
+        way = way("highway", "bridleway");
         assertEquals(YES, getAccess(foot, way, false));
         way.setTag("country", Country.DEU);
         assertEquals(NO, getAccess(foot, way, false));
@@ -140,8 +166,14 @@ class VehicleAccessValueTest {
     void bike() {
         assertEquals(YES, getAccess(bike, way("highway", "residential"), false));
         assertEquals(DESIGNATED, getAccess(bike, way("highway", "cycleway"), false));
+        assertEquals(DESIGNATED, getAccess(bike, way("highway", "residential", "bicycle", "designated"), false));
+        assertEquals(DESIGNATED, getAccess(bike, way("highway", "pedestrian", "bicycle", "designated"), false));
+        assertEquals(YES, getAccess(bike, way("highway", "residential", "motor_vehicle", "no"), false));
         assertEquals(DESTINATION, getAccess(bike, way("highway", "residential", "vehicle", "destination"), false));
         assertEquals(USE_SIDEPATH, getAccess(bike, way("highway", "secondary", "bicycle", "use_sidepath"), false));
+        // use_sidepath does not open what access closes, for now vehicle=private is pushed like vehicle=forestry
+        assertEquals(NO, getAccess(bike, way("highway", "secondary", "bicycle", "use_sidepath", "access", "no"), false));
+        assertEquals(DISMOUNT, getAccess(bike, way("highway", "secondary", "bicycle", "use_sidepath", "vehicle", "private"), false));
         assertEquals(NO, getAccess(bike, way("highway", "motorway_link", "bicycle", "use_sidepath"), false));
         assertEquals(NO, getAccess(bike, way("highway", "primary", "motorroad", "yes", "bicycle", "use_sidepath"), false));
         // not pushed on a motorroad or motorway although walking is allowed via sidewalk or foot=yes
@@ -152,6 +184,16 @@ class VehicleAccessValueTest {
         assertEquals(DISMOUNT, getAccess(bike, way("highway", "residential", "bicycle", "dismount"), false));
         assertEquals(DISMOUNT, getAccess(bike, way("highway", "footway"), false));
         assertEquals(DISMOUNT, getAccess(bike, way("highway", "track", "vehicle", "forestry"), false));
+        // for now a directional yes does not lift it
+        assertEquals(DISMOUNT, getAccess(bike, way("highway", "footway", "bicycle:backward", "yes"), true));
+        // a temporal conditional lifts an implied dismount or an explicit no and stores its value, destination keeps the dismount
+        assertEquals(DESIGNATED, getAccess(bike, way("highway", "pedestrian", "bicycle:conditional", "designated @ (Mo-Fr 06:00-11:00)"), false));
+        assertEquals(YES, getAccess(bike, way("highway", "pedestrian", "bicycle:conditional", "yes @ (Mo-Fr 06:00-11:00)"), false));
+        assertEquals(DISMOUNT, getAccess(bike, way("highway", "pedestrian", "bicycle:conditional", "destination @ (06:00-11:00)"), false));
+        assertEquals(DESIGNATED, getAccess(bike, way("highway", "residential", "bicycle", "no", "bicycle:conditional", "designated @ (06:00-11:00)"), false));
+        assertEquals(NO, getAccess(bike, way("highway", "residential", "bicycle", "no", "bicycle:conditional", "yes @ pupsaffe"), false));
+        // a temporal closure does not close
+        assertEquals(YES, getAccess(bike, way("highway", "residential", "bicycle:conditional", "no @ (06:00-11:00)"), false));
         // no pushing where an explicit bicycle or access tag closes the way, for now also for vehicle=no
         assertEquals(NO, getAccess(bike, way("highway", "residential", "bicycle", "no"), false));
         assertEquals(NO, getAccess(bike, way("highway", "steps", "bicycle", "no", "foot", "yes"), false));
@@ -171,14 +213,16 @@ class VehicleAccessValueTest {
         assertEquals(PRIVATE, getAccess(bike, way("highway", "cycleway", "bicycle", "private"), false));
         assertEquals(NO, getAccess(bike, way("highway", "cycleway", "access", "no"), false));
         assertEquals(DISMOUNT, getAccess(bike, way("highway", "cycleway", "oneway", "yes", "access", "private"), true));
-        ReaderWay way = way("highway", "residential", "oneway", "yes");
-        assertEquals(YES, getAccess(bike, way, false));
-        assertEquals(DISMOUNT, getAccess(bike, way, true));
-        way.setTag("oneway:bicycle", "no");
-        assertEquals(YES, getAccess(bike, way, true));
+        // private is only stored if allowed
+        assertEquals(NO, getAccess(bike, way("highway", "residential", "bicycle", "private"), false));
+        ModeAccessParser allowPrivate = ModeAccessParser.createBike(em, new PMap("block_private=false"));
+        assertEquals(PRIVATE, getAccess(allowPrivate, way("highway", "residential", "bicycle", "private"), false));
+        assertEquals(PRIVATE, getAccess(allowPrivate, way("highway", "residential", "access", "private"), false));
+        assertEquals(DESTINATION, getAccess(allowPrivate, way("highway", "residential", "access", "private", "vehicle", "destination"), false));
+        assertEquals(USE_SIDEPATH, getAccess(allowPrivate, way("highway", "secondary", "bicycle", "use_sidepath", "vehicle", "private"), false));
 
         // private is not opened by pushing, also not against the oneway
-        way = way("highway", "service", "oneway", "yes", "access", "private");
+        ReaderWay way = way("highway", "service", "oneway", "yes", "access", "private");
         assertEquals(NO, getAccess(bike, way, false));
         assertEquals(NO, getAccess(bike, way, true));
         assertEquals(NO, getAccess(bike, way("highway", "corridor"), false));
@@ -197,14 +241,28 @@ class VehicleAccessValueTest {
         assertEquals(NO, bike.getAccessEnc().getEnum(true, 0, edgeIntAccess));
         // agricultural vehicles are allowed in addition on a cycleway but a path is closed for riding
         assertEquals(DESIGNATED, getAccess(bike, way("highway", "cycleway", "vehicle", "agricultural"), false));
-        // an implied dismount or no applies only if no restriction key is tagged (as in 11.x)
-        assertEquals(DISMOUNT, getAccess(bike, way("highway", "footway"), false));
+        // an implied dismount or no applies only if no restriction key is tagged (as in 11.x), no pushing on a
+        // bridleway in Germany although walking is allowed
         assertEquals(YES, getAccess(bike, way("highway", "footway", "access", "permissive"), false));
         way = way("highway", "bridleway", "foot", "yes");
         way.setTag("country", Country.DEU);
         assertEquals(NO, getAccess(bike, way, false));
         way.setTag("access", "yes");
         assertEquals(YES, getAccess(bike, way, false));
+        way.removeTag("access");
+        way.setTag("bicycle", "yes");
+        assertEquals(YES, getAccess(bike, way, false));
+
+        // the value per direction
+        way = way("highway", "residential", "bicycle:backward", "destination");
+        assertEquals(YES, getAccess(bike, way, false));
+        assertEquals(DESTINATION, getAccess(bike, way, true));
+        assertEquals(DESTINATION, getAccess(bike, way("highway", "residential", "vehicle:forward", "destination"), false));
+
+        // a ferry: implied by a larger vehicle, lifted by a temporal conditional, private only if allowed
+        assertEquals(YES, getAccess(bike, way("route", "ferry", "motorcar", "yes"), false));
+        assertEquals(YES, getAccess(bike, way("route", "ferry", "bicycle", "no", "bicycle:conditional", "yes @ (Mo-Fr 06:00-11:00)"), false));
+        assertEquals(PRIVATE, getAccess(allowPrivate, way("route", "ferry", "access", "private"), false));
 
         // a barrier that is closed via its access tags is passed like a pedestrian but not a physical one
         way = way("highway", "track");
@@ -233,11 +291,5 @@ class VehicleAccessValueTest {
         assertEquals(YES, getAccess(bike, way, false));
         way.setTag("country", Country.AUT);
         assertEquals(NO, getAccess(bike, way, false));
-        // not pushed although walking is allowed
-        way = way("highway", "bridleway", "foot", "yes");
-        way.setTag("country", Country.DEU);
-        assertEquals(NO, getAccess(bike, way, false));
-        way.setTag("bicycle", "yes");
-        assertEquals(YES, getAccess(bike, way, false));
     }
 }

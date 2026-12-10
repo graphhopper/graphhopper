@@ -200,7 +200,7 @@ public class CarAverageSpeedParserTest {
     public void testMaxValue() {
         DecimalEncodedValueImpl smallFactorSpeedEnc = new DecimalEncodedValueImpl("car_average_speed", 10, 0.5, true);
         EncodingManager em = new EncodingManager.Builder()
-                .add(new SimpleBooleanEncodedValue("car_access", true))
+                .add(VehicleAccess.create("car"))
                 .add(smallFactorSpeedEnc)
                 .add(FerrySpeed.create())
                 .addTurnCostEncodedValue(TurnCost.create("car", 1))

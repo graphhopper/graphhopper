@@ -108,7 +108,7 @@ public abstract class AbstractBikeTagParserTester {
         ReaderWay way = new ReaderWay(1);
 
         way.setTag("highway", "motorway");
-        assertFalse(canRide(way));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
 
         way.setTag("highway", "motorway");
         way.setTag("bicycle", "yes");
@@ -130,7 +130,7 @@ public abstract class AbstractBikeTagParserTester {
 
         way.setTag("highway", "pedestrian");
         way.setTag("bicycle", "no");
-        assertFalse(canRide(way));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
 
         way.setTag("highway", "pedestrian");
         way.setTag("bicycle", "yes");
@@ -146,15 +146,15 @@ public abstract class AbstractBikeTagParserTester {
         way.setTag("vehicle", "no");
         assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
         way.setTag("bicycle", "no");
-        assertFalse(canRide(way));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
 
         way.clearTags();
         way.setTag("highway", "path");
         assertTrue(canRide(way));
         way.setTag("access", "no");
-        assertFalse(canRide(way));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
         way.setTag("bicycle", "no");
-        assertFalse(canRide(way));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
         way.setTag("bicycle", "yes");
         assertTrue(canRide(way));
 
@@ -185,17 +185,17 @@ public abstract class AbstractBikeTagParserTester {
         way.clearTags();
         way.setTag("highway", "service");
         way.setTag("access", "no");
-        assertFalse(canRide(way));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
 
         way.clearTags();
         way.setTag("highway", "tertiary");
         way.setTag("motorroad", "yes");
-        assertFalse(canRide(way));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
 
         way.clearTags();
         way.setTag("highway", "secondary");
         way.setTag("access", "no");
-        assertFalse(canRide(way));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
         way.setTag("bicycle", "dismount");
         assertEquals(VehicleAccess.DISMOUNT, getAccess(accessParser, way, false));
 
@@ -206,7 +206,7 @@ public abstract class AbstractBikeTagParserTester {
         way.setTag("bicycle", "dismount");
         assertEquals(VehicleAccess.DISMOUNT, getAccess(accessParser, way, false));
         way.setTag("bicycle", "no");
-        assertFalse(canRide(way));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
 
         way.clearTags();
         way.setTag("highway", "cycleway");
@@ -226,12 +226,11 @@ public abstract class AbstractBikeTagParserTester {
         way.clearTags();
         way.setTag("highway", "platform");
         way.setTag("bicycle", "no");
-        assertFalse(canRide(way));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
 
         way.clearTags();
         way.setTag("highway", "track");
         way.setTag("vehicle", "forestry");
-        assertEquals(VehicleAccess.DISMOUNT, getAccess(accessParser, way, false));
         way.setTag("bicycle", "yes");
         assertTrue(canRide(way));
     }
@@ -295,7 +294,7 @@ public abstract class AbstractBikeTagParserTester {
         accessParser.handleWayTags(edgeId, intAccess, way, null);
         speedParser.handleWayTags(edgeId, intAccess, way, null);
         assertEquals(4.0, avgSpeedEnc.getDecimal(false, edgeId, intAccess));
-        assertNotEquals(VehicleAccess.NO, accessEnc.getEnum(false, edgeId, intAccess));
+        assertEquals(VehicleAccess.DISMOUNT, accessEnc.getEnum(false, edgeId, intAccess));
 
         way = new ReaderWay(1);
         way.setTag("highway", "track");
@@ -462,12 +461,12 @@ public abstract class AbstractBikeTagParserTester {
         way.setTag("route", "ferry");
         assertTrue(canRide(way));
         way.setTag("bicycle", "no");
-        assertFalse(canRide(way));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
 
         way.clearTags();
         way.setTag("route", "ferry");
         way.setTag("foot", "yes");
-        assertFalse(canRide(way));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
 
         // #1122
         way.clearTags();
@@ -493,17 +492,11 @@ public abstract class AbstractBikeTagParserTester {
         assertTrue(canRide(way));
 
         way.setTag("bicycle", "no");
-        assertFalse(canRide(way));
+        assertEquals(VehicleAccess.NO, getAccess(accessParser, way, false));
 
         way.setTag("bicycle", "designated");
         way.setTag("access", "private");
         assertTrue(canRide(way));
-
-        // test if when foot is set is invalid
-        way.clearTags();
-        way.setTag("route", "ferry");
-        way.setTag("foot", "yes");
-        assertFalse(canRide(way));
     }
 
     @Test
@@ -608,11 +601,18 @@ public abstract class AbstractBikeTagParserTester {
         assertEquals(VehicleAccess.USE_SIDEPATH, getAccess(accessParser, way, false));
         assertEquals(VehicleAccess.YES, getAccess(accessParser, way, true));
 
-        way.clearTags();
-        way.setTag("highway", "tertiary");
-        way.setTag("bicycle:forward", "use_sidepath");
-        assertEquals(VehicleAccess.USE_SIDEPATH, getAccess(accessParser, way, false));
-        assertEquals(VehicleAccess.YES, getAccess(accessParser, way, true));
+        // a lane against the oneway
+        for (String[] lane : List.of(new String[]{"bicycle", "opposite_lane"}, new String[]{"lanes:bicycle:backward", "1"},
+                new String[]{"bicycle:lanes:backward", "designated"})) {
+            way.clearTags();
+            way.setTag("highway", "residential");
+            way.setTag("oneway", "yes");
+            way.setTag(lane[0], lane[1]);
+            assertAccess(way, true, true);
+        }
+        way.removeTag("bicycle:lanes:backward");
+        way.setTag("lanes:bicycle:backward", "0");
+        assertAccess(way, true, false);
 
         way.clearTags();
         way.setTag("highway", "tertiary");

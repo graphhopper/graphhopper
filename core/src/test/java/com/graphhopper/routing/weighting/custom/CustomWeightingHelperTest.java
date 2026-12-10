@@ -117,7 +117,7 @@ class CustomWeightingHelperTest {
 
     @Test
     public void testCalcTurnWeight() {
-        BooleanEncodedValue accessEnc = new SimpleBooleanEncodedValue("car_access", true);
+        EnumEncodedValue<VehicleAccess> accessEnc = VehicleAccess.create("car");
         DecimalEncodedValue avgSpeedEnc = VehicleSpeed.create("car", 5, 5, true);
         DecimalEncodedValue orientEnc = Orientation.create();
         EncodingManager em = new EncodingManager.Builder().add(accessEnc).add(avgSpeedEnc).
@@ -152,12 +152,12 @@ class CustomWeightingHelperTest {
         Weighting weighting = new DefaultWeightingFactory(graph, em).createWeighting(profile, new PMap(), false);
         OrientationCalculator calc = new OrientationCalculator(orientEnc);
         EdgeIntAccess edgeIntAccess = graph.getEdgeAccess();
-        EdgeIteratorState edge01 = handleWayTags(edgeIntAccess, calc, graph.edge(0, 1).setDistance(500).set(avgSpeedEnc, 15).set(accessEnc, true, true), List.of());
-        EdgeIteratorState edge13 = handleWayTags(edgeIntAccess, calc, graph.edge(1, 3).setDistance(500).set(avgSpeedEnc, 15).set(accessEnc, true, true), List.of());
-        EdgeIteratorState edge14 = handleWayTags(edgeIntAccess, calc, graph.edge(1, 4).setDistance(500).set(avgSpeedEnc, 15).set(accessEnc, true, true), List.of());
-        EdgeIteratorState edge26 = handleWayTags(edgeIntAccess, calc, graph.edge(2, 6).setDistance(500).set(avgSpeedEnc, 15).set(accessEnc, true, true), List.of());
-        EdgeIteratorState edge25 = handleWayTags(edgeIntAccess, calc, graph.edge(2, 5).setDistance(500).set(avgSpeedEnc, 15).set(accessEnc, true, true), List.of());
-        EdgeIteratorState edge12 = handleWayTags(edgeIntAccess, calc, graph.edge(1, 2).setDistance(500).set(avgSpeedEnc, 15).set(accessEnc, true, true), List.of());
+        EdgeIteratorState edge01 = handleWayTags(edgeIntAccess, calc, graph.edge(0, 1).setDistance(500).set(avgSpeedEnc, 15).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES), List.of());
+        EdgeIteratorState edge13 = handleWayTags(edgeIntAccess, calc, graph.edge(1, 3).setDistance(500).set(avgSpeedEnc, 15).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES), List.of());
+        EdgeIteratorState edge14 = handleWayTags(edgeIntAccess, calc, graph.edge(1, 4).setDistance(500).set(avgSpeedEnc, 15).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES), List.of());
+        EdgeIteratorState edge26 = handleWayTags(edgeIntAccess, calc, graph.edge(2, 6).setDistance(500).set(avgSpeedEnc, 15).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES), List.of());
+        EdgeIteratorState edge25 = handleWayTags(edgeIntAccess, calc, graph.edge(2, 5).setDistance(500).set(avgSpeedEnc, 15).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES), List.of());
+        EdgeIteratorState edge12 = handleWayTags(edgeIntAccess, calc, graph.edge(1, 2).setDistance(500).set(avgSpeedEnc, 15).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES), List.of());
 
         // from top to left => sharp right turn
         assertEquals(10, weighting.calcTurnWeight(edge14.getEdge(), 1, edge01.getEdge()));

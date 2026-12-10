@@ -333,9 +333,9 @@ public class LocationIndexTreeTest {
 
     @Test
     public void testSearchWithFilter_issue318() {
-        BooleanEncodedValue carAccessEnc = new SimpleBooleanEncodedValue("car_access", true);
+        BooleanEncodedValue carAccessEnc = new SimpleBooleanEncodedValue("car_open", true);
         DecimalEncodedValue carSpeedEnc = new DecimalEncodedValueImpl("car_speed", 5, 5, false);
-        BooleanEncodedValue bikeAccessEnc = new SimpleBooleanEncodedValue("bike_access", true);
+        BooleanEncodedValue bikeAccessEnc = new SimpleBooleanEncodedValue("bike_open", true);
         DecimalEncodedValue bikeSpeedEnc = new DecimalEncodedValueImpl("bike_speed", 4, 2, false);
 
         EncodingManager tmpEM = EncodingManager.start().add(carAccessEnc).add(carSpeedEnc).add(bikeAccessEnc).add(bikeSpeedEnc).build();
@@ -596,9 +596,9 @@ public class LocationIndexTreeTest {
 
     @Test
     public void testDifferentVehicles() {
-        BooleanEncodedValue carAccessEnc = new SimpleBooleanEncodedValue("car_access", true);
+        BooleanEncodedValue carAccessEnc = new SimpleBooleanEncodedValue("car_open", true);
         DecimalEncodedValue carSpeedEnc = new DecimalEncodedValueImpl("car_speed", 5, 5, false);
-        BooleanEncodedValue footAccessEnc = new SimpleBooleanEncodedValue("foot_access", true);
+        BooleanEncodedValue footAccessEnc = new SimpleBooleanEncodedValue("foot_open", true);
         DecimalEncodedValue footSpeedEnc = new DecimalEncodedValueImpl("foot_speed", 4, 1, false);
         EncodingManager em = EncodingManager.start().add(carAccessEnc).add(carSpeedEnc).add(footAccessEnc).add(footSpeedEnc).build();
         BaseGraph g = new BaseGraph.Builder(em).create();

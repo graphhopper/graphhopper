@@ -51,7 +51,7 @@ public class TruckCustomModelTest {
                 addWayTagParser(OSMRoadAccessParser.forCar(roadAccess)).
                 addWayTagParser(new ModeAccessParser(OSMRoadAccessParser.toOSMRestrictions(TransportationMode.HGV),
                         hgvAccess, true, em.getBooleanEncodedValue(Roundabout.KEY),
-                        Set.of("delivery", "private"), Set.of()));
+                        Set.of("delivery", "private", "military"), Set.of()));
 
         // merge returns a new model instead of changing the given one
         CustomModel cm = CustomModel.merge(GHUtility.loadCustomModelFromJar("truck.json"),
@@ -103,7 +103,8 @@ public class TruckCustomModelTest {
     public void testDestinationAndPrivate() {
         // hgv-only restrictions are often through-traffic bans: penalized per km, see hgv_avoid_private_etc.json
         assertEquals(0.4, priority(createWay("residential", "hgv", "destination")), 0.01);
-        assertEquals(0.4, priority(createWay("primary", "hgv", "delivery")), 0.01);
+        for (String value : List.of("delivery", "customers", "private", "military"))
+            assertEquals(0.4, priority(createWay("primary", "hgv", value)), 0.01, value);
         assertEquals(1, priority(createWay("residential", "hgv", "designated")), 0.01);
 
         ReaderWay open = createWay("residential");

@@ -133,6 +133,25 @@ public class BikeCustomModelTest {
     }
 
     @Test
+    public void testPushingAgainstOneway() {
+        ReaderWay way = new ReaderWay(0L);
+        way.setTag("highway", "residential");
+        way.setTag("oneway", "yes");
+        EdgeIteratorState edge = createEdge(way);
+        CustomWeighting.Config p = CustomModelParser.createWeightingConfig(GHUtility.loadCustomModelFromJar("bike.json"), em);
+        assertEquals(1.1, p.getEdgeToPriorityMapping().get(edge, false), 0.01);
+        assertEquals(0.55, p.getEdgeToPriorityMapping().get(edge, true), 0.01);
+        assertEquals(18, p.getEdgeToSpeedMapping().get(edge, false), 0.01);
+        assertEquals(6, p.getEdgeToSpeedMapping().get(edge, true), 0.01);
+
+        p = CustomModelParser.createWeightingConfig(GHUtility.loadCustomModelFromJar("racingbike.json"), em);
+        assertEquals(0.9, p.getEdgeToPriorityMapping().get(edge, false), 0.01);
+        assertEquals(0.45, p.getEdgeToPriorityMapping().get(edge, true), 0.01);
+        assertEquals(28, p.getEdgeToSpeedMapping().get(edge, false), 0.01);
+        assertEquals(5, p.getEdgeToSpeedMapping().get(edge, true), 0.01);
+    }
+
+    @Test
     public void testCountryAccessDefault() {
         CustomModel cm = GHUtility.loadCustomModelFromJar("bike.json");
         ReaderWay way = new ReaderWay(0L);

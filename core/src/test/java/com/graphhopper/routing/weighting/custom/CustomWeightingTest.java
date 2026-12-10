@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class CustomWeightingTest {
     BaseGraph graph;
     DecimalEncodedValue avSpeedEnc;
-    BooleanEncodedValue accessEnc;
+    EnumEncodedValue<VehicleAccess> accessEnc;
     DecimalEncodedValue maxSpeedEnc;
     EnumEncodedValue<RoadClass> roadClassEnc;
     EncodingManager encodingManager;
@@ -38,7 +38,7 @@ class CustomWeightingTest {
 
     @BeforeEach
     public void setup() {
-        accessEnc = new SimpleBooleanEncodedValue("car_access", true);
+        accessEnc = VehicleAccess.create("car");
         avSpeedEnc = VehicleSpeed.create("car", 5, 5, true);
         encodingManager = new EncodingManager.Builder().add(accessEnc).add(avSpeedEnc)
                 .add(Toll.create())

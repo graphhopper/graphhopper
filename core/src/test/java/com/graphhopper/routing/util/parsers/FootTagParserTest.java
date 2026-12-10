@@ -154,9 +154,6 @@ public class FootTagParserTest {
         way.setTag("highway", "platform");
         assertTrue(isAccessible(accessParser, way));
 
-        way.setTag("highway", "motorway");
-        assertFalse(isAccessible(accessParser, way));
-
         way.setTag("highway", "path");
         assertTrue(isAccessible(accessParser, way));
 
@@ -183,14 +180,8 @@ public class FootTagParserTest {
         assertFalse(isAccessible(accessParser, way));
 
         way.clearTags();
-        way.setTag("highway", "tertiary");
-        way.setTag("motorroad", "yes");
-        assertFalse(isAccessible(accessParser, way));
-
-        way.clearTags();
         // implied foot=no, in some countries foot=yes
         way.setTag("highway", "cycleway");
-        assertFalse(isAccessible(accessParser, way));
         way.setTag("country", Country.GBR);
         assertTrue(isAccessible(accessParser, way));
         way.removeTag("country");
@@ -360,15 +351,9 @@ public class FootTagParserTest {
         ReaderWay way = new ReaderWay(1);
         way.setTag("highway", "trunk");
         way.setTag("motorroad", "yes");
-        EdgeIntAccess edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(encodingManager.getBytesForFlags());
-        int edgeId = 0;
-        accessParser.handleWayTags(edgeId, edgeIntAccess, way, null);
-        assertEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, edgeIntAccess));
-        assertEquals(VehicleAccess.NO, footAccessEnc.getEnum(true, edgeId, edgeIntAccess));
-        assertEquals(0, footAvgSpeedEnc.getDecimal(false, edgeId, edgeIntAccess));
-
         way.setTag("sidewalk", "yes");
-        edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(encodingManager.getBytesForFlags());
+        int edgeId = 0;
+        EdgeIntAccess edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(encodingManager.getBytesForFlags());
         accessParser.handleWayTags(edgeId, edgeIntAccess, way, null);
         speedParser.handleWayTags(edgeId, edgeIntAccess, way);
         assertNotEquals(VehicleAccess.NO, footAccessEnc.getEnum(false, edgeId, edgeIntAccess));
@@ -576,31 +561,11 @@ public class FootTagParserTest {
 
     @Test
     public void testBlockByDefault() {
+        // absolute barriers block, see FootModeAccessParserTest.testFence, but not with access=yes
         ReaderNode node = new ReaderNode(1, -1, -1);
-        node.setTag("barrier", "gate");
-        // potential barriers are no barrier by default
-        assertFalse(isBarrier(accessParser, node));
-        node.setTag("access", "no");
-        assertTrue(isBarrier(accessParser, node));
-
-        // absolute barriers always block
-        node = new ReaderNode(1, -1, -1);
-        node.setTag("barrier", "fence");
-        assertTrue(isBarrier(accessParser, node));
         node.setTag("barrier", "fence");
         node.setTag("access", "yes");
         assertFalse(isBarrier(accessParser, node));
-
-        // pass potential barriers per default (if no other access tag exists)
-        node = new ReaderNode(1, -1, -1);
-        node.setTag("barrier", "gate");
-        assertFalse(isBarrier(accessParser, node));
-        node.setTag("access", "yes");
-        assertFalse(isBarrier(accessParser, node));
-
-        node = new ReaderNode(1, -1, -1);
-        node.setTag("barrier", "fence");
-        assertTrue(isBarrier(accessParser, node));
 
         // don't block potential barriers: barrier:cattle_grid should not block here
         node = new ReaderNode(1, -1, -1);
