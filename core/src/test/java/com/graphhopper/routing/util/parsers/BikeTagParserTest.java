@@ -52,8 +52,8 @@ public class BikeTagParserTest extends AbstractBikeTagParserTester {
     }
 
     @Override
-    protected ModeAccessParser createAccessParser(EncodedValueLookup lookup, PMap pMap) {
-        return ModeAccessParser.createBike(lookup, pMap);
+    protected BikeAccessParser createAccessParser(EncodedValueLookup lookup, PMap pMap) {
+        return BikeAccessParser.create(lookup, pMap);
     }
 
     @Override
@@ -654,7 +654,7 @@ public class BikeTagParserTest extends AbstractBikeTagParserTester {
 
     @Test
     public void temporalAccessWithPermit() {
-        ModeAccessParser tmpAccessParser = createAccessParser(encodingManager, new PMap("block_private=false"));
+        BikeAccessParser tmpAccessParser = createAccessParser(encodingManager, new PMap("block_private=false"));
 
         ReaderWay way = new ReaderWay(1);
         way.setTag("highway", "primary");

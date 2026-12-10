@@ -58,7 +58,7 @@ class TagParsingTest {
                 new OSMRoundaboutParser(roundaboutEnc),
                 ModeAccessParser.createCar(manager, new PMap()),
                 ModeAccessParser.createFoot(manager, new PMap()),
-                ModeAccessParser.createBike(manager, new PMap())
+                BikeAccessParser.create(manager, new PMap())
         );
 
         final ArrayEdgeIntAccess intAccess = ArrayEdgeIntAccess.createFromBytes(manager.getBytesForFlags());

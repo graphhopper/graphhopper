@@ -25,7 +25,7 @@ class VehicleAccessValueTest {
             .add(VehicleAccess.create("car")).add(VehicleAccess.create("foot")).add(VehicleAccess.create("bike")).build();
     private final ModeAccessParser car = ModeAccessParser.createCar(em, new PMap());
     private final ModeAccessParser foot = ModeAccessParser.createFoot(em, new PMap());
-    private final ModeAccessParser bike = ModeAccessParser.createBike(em, new PMap());
+    private final BikeAccessParser bike = BikeAccessParser.create(em, new PMap());
 
     private static ReaderWay way(String... tags) {
         ReaderWay way = new ReaderWay(1);
@@ -179,6 +179,8 @@ class VehicleAccessValueTest {
         // not pushed on a motorroad or motorway although walking is allowed via sidewalk or foot=yes
         assertEquals(NO, getAccess(bike, way("highway", "trunk", "motorroad", "yes", "sidewalk", "right"), false));
         assertEquals(NO, getAccess(bike, way("highway", "motorway_link", "foot", "yes"), false));
+        assertEquals(YES, getAccess(bike, way("highway", "motorway", "bicycle", "yes"), false));
+        assertEquals(YES, getAccess(foot, way("highway", "motorway", "foot", "yes"), false));
 
         // pushing: explicit, where riding is closed by default but walking is not and against a oneway
         assertEquals(DISMOUNT, getAccess(bike, way("highway", "residential", "bicycle", "dismount"), false));
@@ -215,11 +217,14 @@ class VehicleAccessValueTest {
         assertEquals(DISMOUNT, getAccess(bike, way("highway", "cycleway", "oneway", "yes", "access", "private"), true));
         // private is only stored if allowed
         assertEquals(NO, getAccess(bike, way("highway", "residential", "bicycle", "private"), false));
-        ModeAccessParser allowPrivate = ModeAccessParser.createBike(em, new PMap("block_private=false"));
+        BikeAccessParser allowPrivate = BikeAccessParser.create(em, new PMap("block_private=false"));
         assertEquals(PRIVATE, getAccess(allowPrivate, way("highway", "residential", "bicycle", "private"), false));
         assertEquals(PRIVATE, getAccess(allowPrivate, way("highway", "residential", "access", "private"), false));
         assertEquals(DESTINATION, getAccess(allowPrivate, way("highway", "residential", "access", "private", "vehicle", "destination"), false));
         assertEquals(USE_SIDEPATH, getAccess(allowPrivate, way("highway", "secondary", "bicycle", "use_sidepath", "vehicle", "private"), false));
+        // vehicle=private does not concern the pedestrian: pushed if private is blocked
+        assertEquals(DISMOUNT, getAccess(bike, way("highway", "tertiary", "vehicle", "private"), false));
+        assertEquals(PRIVATE, getAccess(allowPrivate, way("highway", "tertiary", "vehicle", "private"), false));
 
         // private is not opened by pushing, also not against the oneway
         ReaderWay way = way("highway", "service", "oneway", "yes", "access", "private");

@@ -41,7 +41,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public abstract class AbstractBikeTagParserTester {
     protected EncodingManager encodingManager;
-    protected ModeAccessParser accessParser;
+    protected BikeAccessParser accessParser;
     protected BikeCommonAverageSpeedParser speedParser;
     protected BikeCommonPriorityParser priorityParser;
     protected OSMParsers osmParsers;
@@ -67,7 +67,7 @@ public abstract class AbstractBikeTagParserTester {
 
     protected abstract EncodingManager createEncodingManager();
 
-    protected abstract ModeAccessParser createAccessParser(EncodedValueLookup lookup, PMap pMap);
+    protected abstract BikeAccessParser createAccessParser(EncodedValueLookup lookup, PMap pMap);
 
     protected abstract BikeCommonAverageSpeedParser createAverageSpeedParser(EncodedValueLookup lookup);
 
@@ -502,7 +502,7 @@ public abstract class AbstractBikeTagParserTester {
     @Test
     void testPrivate() {
         // defaults: block private
-        ModeAccessParser bike = createAccessParser(encodingManager, new PMap());
+        BikeAccessParser bike = createAccessParser(encodingManager, new PMap());
         ReaderNode node = new ReaderNode(1, 1, 1);
         node.setTag("access", "private");
         assertTrue(isBarrier(bike, node));

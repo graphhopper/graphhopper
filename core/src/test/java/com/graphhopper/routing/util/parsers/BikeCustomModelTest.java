@@ -56,7 +56,7 @@ public class BikeCustomModelTest {
         parsers = new OSMParsers().
                 addWayTagParser(new OSMMtbRatingParser(bikeRating)).
                 addWayTagParser(new OSMHikeRatingParser(hikeRating)).
-                addWayTagParser(ModeAccessParser.createBike(em, new PMap())).
+                addWayTagParser(BikeAccessParser.create(em, new PMap())).
                 addWayTagParser(new BikeAverageSpeedParser(em)).
                 addWayTagParser(new MountainBikeAverageSpeedParser(em)).
                 addWayTagParser(new RacingBikeAverageSpeedParser(em)).

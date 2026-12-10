@@ -438,7 +438,7 @@ class CarModeAccessParserTest {
         way.setTag("highway", "cycleway");
         way.setTag("sac_scale", "hiking");
 
-        ModeAccessParser bikeParser = ModeAccessParser.createBike(em, new PMap());
+        BikeAccessParser bikeParser = BikeAccessParser.create(em, new PMap());
         assertFalse(isAccessible(way));
         assertTrue(ModeAccessTestUtil.isAccessible(bikeParser, way));
         EdgeIntAccess edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());

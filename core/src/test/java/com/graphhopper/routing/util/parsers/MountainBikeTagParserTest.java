@@ -46,8 +46,8 @@ public class MountainBikeTagParserTest extends AbstractBikeTagParserTester {
     }
 
     @Override
-    protected ModeAccessParser createAccessParser(EncodedValueLookup lookup, PMap pMap) {
-        return ModeAccessParser.createBike(lookup, pMap);
+    protected BikeAccessParser createAccessParser(EncodedValueLookup lookup, PMap pMap) {
+        return BikeAccessParser.create(lookup, pMap);
     }
 
     @Override

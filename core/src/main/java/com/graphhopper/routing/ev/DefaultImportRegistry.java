@@ -282,7 +282,7 @@ public class DefaultImportRegistry implements ImportRegistry {
             throw new IllegalArgumentException("roads_access parser no longer necessary, see docs/migration/config-migration-08-09.md");
         else if (VehicleAccess.key("bike").equals(name))
             return ImportUnit.create(name, props -> VehicleAccess.create("bike"),
-                    (lookup, props) -> ModeAccessParser.createBike(lookup, props),
+                    BikeAccessParser::create,
                     "roundabout"
             );
         else if (VehicleAccess.key("racingbike").equals(name) || VehicleAccess.key("mtb").equals(name))
