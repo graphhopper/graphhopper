@@ -2491,6 +2491,42 @@ public class GraphHopperTest {
     }
 
     @Test
+    public void testSoftblocks() {
+        // the entry into a DESTINATION area (here: tracks in Germany) from a road open for cars gets the softblock bit
+        ImportRegistry defaultRegistry = new DefaultImportRegistry();
+        GraphHopper hopper = new GraphHopper().
+                setImportRegistry(name -> IsSoftblockedAtEntry.KEY.equals(name)
+                        ? ImportUnit.create(name, props -> new SimpleBooleanEncodedValue(name, true), null)
+                        : defaultRegistry.createImportUnit(name)).
+                setGraphHopperLocation(GH_LOCATION).
+                setOSMFile(BAYREUTH).
+                setEncodedValuesString("car_access, car_average_speed, road_access, " + IsSoftblockedAtEntry.KEY).
+                setProfiles(TestProfiles.accessAndSpeed("car"));
+        hopper.importOrLoad();
+        EncodingManager em = hopper.getEncodingManager();
+        BooleanEncodedValue softblockEnc = em.getBooleanEncodedValue(IsSoftblockedAtEntry.KEY);
+        EnumEncodedValue<RoadAccess> roadAccessEnc = em.getEnumEncodedValue(RoadAccess.KEY, RoadAccess.class);
+        EnumEncodedValue<VehicleAccess> carAccessEnc = em.getEnumEncodedValue(VehicleAccess.key("car"), VehicleAccess.class);
+        EdgeExplorer explorer = hopper.getBaseGraph().createEdgeExplorer();
+        AllEdgesIterator edge = hopper.getBaseGraph().getAllEdges();
+        int softblocked = 0;
+        while (edge.next()) {
+            for (boolean reverse : new boolean[]{false, true}) {
+                if (!(reverse ? edge.getReverse(softblockEnc) : edge.get(softblockEnc))) continue;
+                softblocked++;
+                assertTrue(edge.get(roadAccessEnc) == RoadAccess.DESTINATION || edge.get(roadAccessEnc) == RoadAccess.DELIVERY);
+                boolean entryFromOpenRoad = false;
+                EdgeIterator adj = explorer.setBaseNode(reverse ? edge.getAdjNode() : edge.getBaseNode());
+                while (adj.next())
+                    if (adj.get(carAccessEnc) != VehicleAccess.NO && adj.get(roadAccessEnc) != RoadAccess.DESTINATION)
+                        entryFromOpenRoad = true;
+                assertTrue(entryFromOpenRoad, "edge " + edge.getEdge());
+            }
+        }
+        assertTrue(softblocked > 100, "softblocked: " + softblocked);
+    }
+
+    @Test
     public void testRemovedRoadAccess() {
         // bike_road_access is part of bike_access, custom models and path details still accept the old name
         GraphHopper hopper = new GraphHopper().
