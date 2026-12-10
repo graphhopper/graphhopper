@@ -1,0 +1,666 @@
+# CR: Use turn penalty for ferry wait times (#3264)
+
+**Matric Number:** 22003042
+
+**Selected Issue:** [Issue #3264 — Use turn penalty for ferry wait times](https://github.com/graphhopper/graphhopper/issues/3264)
+
+**Repository:** [GraphHopper](https://github.com/zec0816/graphhopper)
+
+**Branch:** `assignment_farah`
+
+**Analysed Commit:** `0fbbee79d243b97cf6131272a002e1eedb73539a`
+
+---
+
+## Part A: Impact Analysis in the Maintenance Process
+
+### A1. Describe and classify the CR
+
+**Change Request**
+
+The change request proposes replacing the current ferry waiting time calculation, which reduces the ferry travelling speed, with an initial turn penalty applied when boarding the ferry.
+
+In the current repository, a fixed waiting time of 30 minutes is included in the ferry speed calculation. This causes the waiting time to be distributed throughout the ferry journey instead of being applied when entering the ferry.
+
+**Maintenance Type: Perfective Maintenance**
+
+According to ISO/IEC 14764, this change is classified as perfective maintenance because it improves the existing ferry routing functionality. Separating the ferry waiting time from the actual travelling speed provides a more realistic representation of ferry journeys and improves the routing behaviour without introducing an entirely new functionality.
+
+### A2. Position impact analysis in the maintenance process
+
+According to the IEEE 1219 software maintenance process, impact analysis is performed during the **Analysis phase**, after Problem Identification and before Design.
+
+The inputs for this phase include the identified change request, existing source code, configuration files and relevant system documentation.
+
+For this CR, impact analysis is performed to identify the components affected by the changes to ferry speed calculation and turn penalties. The analysis supports the decision on whether the proposed change is feasible by identifying its scope, estimated effort, dependencies and potential risks before implementation.
+
+### A3. Define the impact sets
+
+| Impact Set | Definition | Application to the CR |
+|---|---|---|
+| Starting Impact Set (SIS) | The initial set of software components identified as directly affected by a change request. | Ferry speed calculation, the proposed ferry boarding penalty and routing profile configuration. |
+| Candidate Impact Set (CIS) | The set of software components predicted to be affected by the change request through impact analysis. | Ferry speed tests, tag parsers, custom models, weighting components and graph import components. |
+| Actual Impact Set (AIS) | The set of software components that are actually affected by the change. | Components that actually require modification or retesting after implementing the ferry boarding penalty. |
+| False Positive Impact Set (FPIS) | Components included in the CIS but found not to be actually affected by the change. | Components such as `ModeAccessParser` that only use ferry identification and do not depend on ferry speed calculation. |
+| Discovered Impact Set (DIS) | Components that are actually affected by the change but were not included in the original CIS. | Potentially overlooked methods such as `DefaultTurnCostProvider.calcTurnMillis()`, which may affect estimated travelling time. |
+
+Since this impact analysis is performed before implementation, the AIS, FPIS and DIS cannot be fully confirmed. The FPIS and DIS identified in this report are predictions based on the existing source code.
+
+### A4. Traceability versus dependency analysis
+
+Traceability analysis identifies relationships between software artefacts such as requirements, design documents, source code and test cases. It allows maintainers to trace how a requirement is implemented and tested.
+
+Dependency analysis identifies relationships between software components, including method calls, data dependencies, inheritance and configuration dependencies. It helps maintainers determine how changes to one component may affect other components.
+
+For this CR, **dependency analysis** is selected as the main approach because the proposed change involves ferry speed calculation, turn penalties and internal routing logic.
+
+Although GraphHopper provides source code and documentation, no complete requirement-to-code traceability matrix was identified for ferry waiting time calculation. Therefore, dependency analysis is more suitable for identifying affected components and their ripple effects.
+
+---
+
+## Part B: Performing the Impact Analysis
+
+### B1. Identify the SIS
+
+The Starting Impact Set was identified by examining Issue #3264, inspecting the existing ferry speed calculation and investigating the current turn penalty mechanism.
+
+| Component | File Path | Justification |
+|---|---|---|
+| `FerrySpeedCalculator.getSpeed()` | `core/src/main/java/com/graphhopper/routing/util/FerrySpeedCalculator.java` | Contains the existing 30-minute waiting time calculation that needs to be removed from ferry speed calculation. |
+| Proposed ferry boarding `turn_penalty` | Proposed new custom model under `core/src/main/resources/com/graphhopper/custom_models/` | A new rule is required to apply a waiting penalty when boarding a ferry. The existing `car_avoid_private_etc.json` provides an example of the turn penalty mechanism. |
+| Routing profile configuration | `config-example.yml` | The relevant routing profiles need to enable turn costs and include the proposed ferry boarding penalty. |
+
+#### 1. FerrySpeedCalculator.getSpeed()
+
+**File:** `core/src/main/java/com/graphhopper/routing/util/FerrySpeedCalculator.java`
+
+**Lines:** 22–51
+
+The `getSpeed()` method calculates ferry speed using the travelling duration combined with a fixed waiting time of 30 minutes.
+
+```java
+long durationInSeconds = way.getTag("duration_in_seconds", 0L);
+
+if (durationInSeconds > 0) {
+    double waitTime = 30 * 60;
+    double wayDistance = way.getTag("way_distance_2d", Double.NaN);
+
+    return Math.round(wayDistance / 1000 /
+        ((durationInSeconds + waitTime) / 60.0 / 60.0));
+}
+```
+
+The waiting time increases the total duration used in the calculation, resulting in a lower ferry speed.
+
+For example, a ferry travelling 30 km in 30 minutes has an actual travelling speed of 60 km/h. However, after including the additional 30-minute waiting time, the calculated speed becomes 30 km/h.
+
+The proposed change would remove the waiting time from this calculation and apply it separately when boarding the ferry.
+
+The existing test expectations in `FerrySpeedCalculatorTest.java` are also affected by this change.
+
+| Distance | Travelling duration | Current calculated speed | Expected raw speed without waiting time |
+|---|---:|---:|---:|
+| 30 km | 30 minutes | 30 km/h | 60 km/h |
+| 30 km | 60 minutes | 20 km/h | 30 km/h |
+| 45 km | 60 minutes | 30 km/h | 45 km/h |
+
+The test class is included in the CIS because it depends on the ferry speed calculation. Some stored speed values may still be affected by encoded value limits and rounding.
+
+![Ferry speed calculation and affected test cases](docs/impact-analysis/22003042/screenshots/01-sis-ferry-speed.png)
+
+*Figure 1: Existing ferry speed calculation and affected test cases.*
+
+#### 2. Proposed ferry boarding turn penalty
+
+**Reference file:** `core/src/main/resources/com/graphhopper/custom_models/car_avoid_private_etc.json`
+
+**Lines:** 4–8
+
+GraphHopper already provides a turn penalty mechanism through its custom models.
+
+The existing `car_avoid_private_etc.json` applies a penalty when entering certain road access categories. This mechanism provides a possible approach for applying a penalty when entering a ferry.
+
+An illustrative proposed rule is:
+
+```json
+{
+  "turn_penalty": [
+    {
+      "if": "prev_road_environment != FERRY && road_environment == FERRY",
+      "add": "1800"
+    }
+  ]
+}
+```
+
+The proposed value of 1800 represents the existing 30-minute waiting time as a routing weight penalty.
+
+The condition is intended to apply the penalty when entering a ferry from a non-ferry edge rather than repeatedly applying it to consecutive ferry edges.
+
+This is a proposed design approach. The rule does not currently exist in the repository and has not been implemented or tested.
+
+#### 3. Routing profile configuration
+
+**File:** `config-example.yml`
+
+**Lines:** 33–45
+
+The example car, foot and bike profiles do not currently enable turn costs.
+
+The `DefaultWeightingFactory.createWeighting()` method checks whether turn costs are enabled before creating the turn cost provider.
+
+**File:** `core/src/main/java/com/graphhopper/routing/DefaultWeightingFactory.java`
+
+**Lines:** 75–86
+
+If a custom model contains a turn penalty but turn costs are not enabled, the system rejects the configuration during normal weighting creation.
+
+Therefore, the relevant routing profiles would need to enable turn costs and include the proposed ferry boarding custom model.
+
+![Existing turn penalty mechanism and configuration](docs/impact-analysis/22003042/screenshots/02-sis-turn-penalty.png)
+
+*Figure 2: Existing turn penalty mechanism, routing profiles and turn costs requirement.*
+
+---
+
+### B2. Dependency analysis with tools
+
+Three techniques were used to identify dependencies related to the Starting Impact Set:
+
+1. Java static analysis using Find All References and Call Hierarchy.
+2. Git Grep source code search.
+3. Cursor AI-assisted analysis.
+
+#### Tool 1: Static Analysis — Find All References and Call Hierarchy
+
+Java static analysis was used to identify method references and call relationships between components.
+
+The Find All References feature was applied to `FerrySpeedCalculator.getSpeed()`.
+
+The results identified three references in two files:
+
+- The declaration of `getSpeed()`.
+- The call to `getSpeed()` inside `FerrySpeedCalculator.handleWayTags()`.
+- The reference in `FerrySpeedCalculatorTest`.
+
+The Call Hierarchy feature was also applied to `FerrySpeedCalculator.handleWayTags()` to identify its callers, including the `testSpeed()` method.
+
+These results show that changes to `getSpeed()` may affect the ferry speed parser and its associated test cases.
+
+![Static analysis using Find All References and Call Hierarchy](docs/impact-analysis/22003042/screenshots/03-static-analysis.png)
+
+*Figure 3: Static analysis results for getSpeed() and handleWayTags().*
+
+The captured call hierarchy is partially visible. Additional indirect dependencies were investigated through source code inspection and Git Grep.
+
+#### Tool 2: Git Grep — Source Code and Data Dependency Analysis
+
+Git Grep was used to identify references across Java source code, JSON custom models and YAML configuration files.
+
+**Command 1: Identify class dependencies**
+
+```powershell
+git grep -n "FerrySpeedCalculator" -- "*.java"
+```
+
+This command identifies classes that reference `FerrySpeedCalculator`, including `DefaultImportRegistry`, `OSMReader` and several ferry-related parsers.
+
+The results help identify potential dependencies that require further source code inspection.
+
+**Command 2: Identify data dependencies**
+
+```powershell
+git grep -n "ferry_speed" -- "*.json" "*.yml" "*.java"
+```
+
+This command identifies components that use the `ferry_speed` encoded value.
+
+The analysis identified 11 custom models that use ferry speed:
+
+- `car.json`
+- `car4wd.json`
+- `bus.json`
+- `truck.json`
+- `motorcycle.json`
+- `bike.json`
+- `racingbike.json`
+- `mtb.json`
+- `cargo_bike.json`
+- `foot.json`
+- `hike.json`
+
+These custom models are located under:
+
+`core/src/main/resources/com/graphhopper/custom_models/`
+
+For example, `car.json` contains the following rule:
+
+```json
+{
+  "if": "road_environment == FERRY",
+  "limit_to": "ferry_speed"
+}
+```
+
+This represents a data dependency because the custom model uses the stored ferry speed without directly calling `FerrySpeedCalculator.getSpeed()`.
+
+**Command 3: Identify configuration dependencies**
+
+```powershell
+git grep -n "turn_penalty" -- "*.json" "*.yml"
+```
+
+This command identifies existing custom models that use turn penalties, including `car_avoid_private_etc.json`, `bike_avoid_private.json` and `foot_avoid_private.json`.
+
+The results also identify configuration comments stating that turn penalties require turn costs to be enabled.
+
+**Command 4: Identify potential false positives**
+
+```powershell
+git grep -n -F "isFerry(" -- "*.java"
+```
+
+This command identifies components that use ferry identification.
+
+Although these components reference ferry-related methods, they do not necessarily depend on the ferry speed calculation. Further inspection is required to determine whether they should be included in the CIS.
+
+![Git Grep dependency analysis](docs/impact-analysis/22003042/screenshots/04-git-grep-analysis.png)
+
+*Figure 4: Class, data and configuration dependencies identified using Git Grep.*
+
+#### Tool 3: Cursor AI-Assisted Analysis
+
+Cursor was used as a supplementary analysis tool to identify potential dependencies, indirect impacts and configuration requirements.
+
+The prompt used for the impact analysis is provided below.
+
+<details>
+<summary>Click to view the AI impact analysis prompt</summary>
+
+I am performing an individual Impact Analysis assignment for WIF3005 Software Maintenance and Evolution.
+
+Repository: GraphHopper (zec0816/graphhopper fork)
+
+Selected Change Request: Issue #3264 — Use turn penalty for ferry wait times.
+
+Issue link: https://github.com/graphhopper/graphhopper/issues/3264
+
+The proposed change is to replace the existing ferry waiting time calculation, which reduces ferry travelling speed, with an initial turn penalty when boarding the ferry.
+
+B1 — Starting Impact Set (SIS)
+
+Identify the classes and methods that would need to be directly modified to implement this CR. Investigate FerrySpeedCalculator.java and the existing turn penalty implementation. Provide the component name, method name, full file path, line number, relevant code and justification.
+
+B2 — Dependency Analysis
+
+Trace incoming dependencies from each SIS component. Identify method calls, data dependencies, inheritance and configuration dependencies. Provide relevant terminal commands that I can execute to obtain evidence independently.
+
+B3 — Candidate Impact Set (CIS)
+
+Create a table containing component and method name, file path, dependency type, ripple level, how it was identified and action (modify or retest only).
+
+Provide a Mermaid ripple effect graph based on verified source code dependencies.
+
+B4 — Check the Estimate
+
+Manually trace one complete dependency path from an SIS component to a level-2 component.
+
+Show the actual methods, code snippets, file paths and line numbers for every step.
+
+Identify at least one likely false positive and one possible Discovered Impact Set (DIS) component. Explain why.
+
+B5 — Effort, Risk and Tool Reflection
+
+Estimate the number of unique components requiring modification and retesting. Avoid double counting.
+
+Assess the risk as low, medium or high and justify the assessment.
+
+Investigate potential effects on ferry boarding, multiple ferry edges, non-ferry routes, routing profiles, turn costs, estimated travelling time and routing preparation where relevant.
+
+Clearly distinguish verified source code findings from proposed implementation decisions and assumptions.
+
+</details>
+
+The analysis identified several findings:
+
+- The existing ferry speed calculation includes a fixed waiting time of 30 minutes.
+- The existing turn penalty mechanism can potentially be reused for ferry boarding.
+- Turn costs must be enabled in the relevant routing profiles.
+- Several parser classes only depend on ferry identification rather than ferry speed calculation.
+- Turn penalties currently affect routing weight but do not contribute to estimated travelling time.
+
+The existing ferry speed calculation, turn penalty mechanism and configuration requirements were cross-checked through source code inspection. The proposed boarding rule remains a design assumption and has not been tested.
+
+![Cursor AI-assisted impact analysis](docs/impact-analysis/22003042/screenshots/05-cursor-analysis.png)
+
+*Figure 5: AI-assisted analysis of the Starting Impact Set and potential false positives.*
+
+---
+
+### B3. Build the CIS with ripple levels
+
+The Candidate Impact Set contains components predicted to be affected by the proposed change.
+
+The ripple levels are defined as follows:
+
+- **Level 0:** Starting Impact Set.
+- **Level 1:** Components directly dependent on the SIS.
+- **Level 2:** Components dependent on a level-1 component.
+- **Level 3 and above:** Further indirect dependencies.
+
+The ripple level is determined using the shortest identified dependency path from the nearest SIS component.
+
+The following path abbreviations are used in the table:
+
+- `MAIN` = `core/src/main/java/com/graphhopper/`
+- `TEST` = `core/src/test/java/com/graphhopper/`
+- `MODELS` = `core/src/main/resources/com/graphhopper/custom_models/`
+
+#### Candidate Impact Set
+
+| Component | File Path | Dependency Type | Ripple Level | How Identified | Action |
+|---|---|---|---:|---|---|
+| `FerrySpeedCalculator.getSpeed()` | `MAIN/routing/util/FerrySpeedCalculator.java` | Direct change | 0 | Issue #3264 and source inspection, lines 22–51 | Modify |
+| Proposed ferry boarding turn penalty * | Proposed new file under `MODELS/` | Configuration | 0 | Existing pattern in `car_avoid_private_etc.json`, lines 4–8 | Add |
+| Routing profile configuration * | `config-example.yml` | Configuration | 0 | Source inspection, lines 33–45 | Modify |
+| `FerrySpeedCalculator.handleWayTags()` | `MAIN/routing/util/FerrySpeedCalculator.java` | Call / data | 1 | Find All References and source inspection, lines 58–62 | Retest only |
+| `FerrySpeedCalculatorTest.checkSpeed()` | `TEST/routing/util/FerrySpeedCalculatorTest.java` | Call | 1 | Direct call to `getSpeed()`, lines 110–118 | Modify |
+| `DefaultWeightingFactory.createWeighting()` | `MAIN/routing/DefaultWeightingFactory.java` | Configuration | 1 | Turn costs requirement, lines 75–86 | Retest only |
+| `FerrySpeedCalculatorTest.testSpeed()` | `TEST/routing/util/FerrySpeedCalculatorTest.java` | Call / data | 2 | Call Hierarchy and source inspection, lines 49, 60, 72 and 84 | Modify |
+| `OSMParsers.handleWayTags()` | `MAIN/routing/util/OSMParsers.java` | Call / inheritance | 2 | Polymorphic invocation through `TagParser`, lines 97–101 | Retest only |
+| 11 ferry-related custom models | `MODELS/` | Data | 2 | Git Grep search for `ferry_speed` | Retest only |
+| `DefaultTurnCostProvider.calcTurnWeight()` | `MAIN/routing/weighting/DefaultTurnCostProvider.java` | Call / data | 2 | Source inspection, lines 63–77 | Retest only |
+| `OSMReader.addEdge()` | `MAIN/reader/osm/OSMReader.java` | Call | 3 | Calls `OSMParsers.handleWayTags()`, line 382 | Retest only |
+| `CustomModelParser.getVariableDeclaration()` | `MAIN/routing/weighting/custom/CustomModelParser.java` | Data | 3 | Processes encoded value references, lines 440–446 | Retest only |
+| `CustomWeighting.calcTurnWeight()` | `MAIN/routing/weighting/custom/CustomWeighting.java` | Call | 3 | Calls the turn cost provider, lines 148–150 | Retest only |
+| `CustomWeighting.calcSeconds()` and `calcEdgeMillis()` | `MAIN/routing/weighting/custom/CustomWeighting.java` | Data | 4 | Uses the compiled ferry speed, lines 132–145 | Retest only |
+
+\* Suggested through AI-assisted analysis. The existing configuration requirements and extension points were checked against the source code. The proposed ferry boarding rule has not been implemented.
+
+#### Ripple Effect Graph
+
+![Ripple effect graph](docs/impact-analysis/22003042/diagrams/06-ripple-effect.png)
+
+*Figure 6: Ripple effect graph for Issue #3264.*
+
+The ripple effect graph illustrates how the proposed change propagates from the Starting Impact Set to directly and indirectly dependent components.
+
+The first dependency path starts from `FerrySpeedCalculator.getSpeed()`. The calculated speed is stored by `handleWayTags()` and consumed by the ferry-related custom models. These values are subsequently used in routing weight and travelling time calculations.
+
+The second dependency path starts from the proposed ferry boarding penalty and routing profile configuration. These changes affect weighting creation, turn penalty evaluation and routing weight calculation.
+
+The solid arrows represent existing dependency relationships, while the dashed arrow represents a proposed relationship.
+
+---
+
+### B4. Check your estimate
+
+#### Manual dependency tracing
+
+To check the estimated ripple effect, one dependency path was manually traced from the SIS to a level-2 component.
+
+The selected dependency path is:
+
+`FerrySpeedCalculator.getSpeed()` → `FerrySpeedCalculator.handleWayTags()` → `OSMParsers.handleWayTags()`
+
+#### Step 1: Starting Impact Set — Level 0
+
+**Component:** `FerrySpeedCalculator.getSpeed()`
+
+**File:** `core/src/main/java/com/graphhopper/routing/util/FerrySpeedCalculator.java`
+
+**Lines:** 30–32
+
+```java
+double waitTime = 30 * 60;
+double wayDistance = way.getTag("way_distance_2d", Double.NaN);
+
+return Math.round(wayDistance / 1000 /
+    ((durationInSeconds + waitTime) / 60.0 / 60.0));
+```
+
+The method calculates ferry speed by including a fixed waiting time of 30 minutes.
+
+Removing the waiting time would change the calculated speed for ferries with duration information.
+
+Therefore, this method is identified as part of the SIS.
+
+#### Step 2: Direct Dependency — Level 1
+
+**Component:** `FerrySpeedCalculator.handleWayTags()`
+
+**File:** `core/src/main/java/com/graphhopper/routing/util/FerrySpeedCalculator.java`
+
+**Lines:** 58–62
+
+```java
+public void handleWayTags(int edgeId,
+                          EdgeIntAccess edgeIntAccess,
+                          ReaderWay way,
+                          IntsRef relationFlags) {
+    if (isFerry(way)) {
+        double ferrySpeed = minmax(getSpeed(way), ferrySpeedEnc);
+        ferrySpeedEnc.setDecimal(false, edgeId,
+            edgeIntAccess, ferrySpeed);
+    }
+}
+```
+
+The `handleWayTags()` method directly calls `getSpeed()` and stores the calculated speed in the `ferry_speed` encoded value.
+
+Since it directly depends on the SIS component, it is classified as a level-1 dependency.
+
+The method does not necessarily require modification, but it must be retested to ensure that the updated ferry speed is stored correctly.
+
+#### Step 3: Indirect Dependency — Level 2
+
+**Component:** `OSMParsers.handleWayTags()`
+
+**File:** `core/src/main/java/com/graphhopper/routing/util/OSMParsers.java`
+
+**Lines:** 97–101
+
+The method iterates through the registered way tag parsers and invokes their `handleWayTags()` methods through the `TagParser` interface.
+
+`FerrySpeedCalculator` implements the `TagParser` interface:
+
+```java
+public class FerrySpeedCalculator implements TagParser
+```
+
+The parser is constructed in `DefaultImportRegistry.java` at lines 225–228 and registered through `GraphHopper.buildOSMParsers()` at lines 651–663.
+
+Therefore, when `OSMParsers.handleWayTags()` invokes the registered ferry speed parser, it indirectly depends on the ferry speed calculation.
+
+This makes `OSMParsers.handleWayTags()` a level-2 dependency.
+
+The component requires retesting to ensure that ferry speed information is processed correctly during graph import.
+
+This manual dependency tracing supports the predicted ripple effect because it demonstrates both a direct method call and an indirect dependency through polymorphism.
+
+#### Likely False Positive Impact Set (FPIS)
+
+**Component:** `ModeAccessParser`
+
+**Method:** `handleWayTags()`
+
+**File:** `core/src/main/java/com/graphhopper/routing/util/parsers/ModeAccessParser.java`
+
+**Lines:** 287 and 303
+
+`ModeAccessParser` was initially identified through the source code search for ferry-related references.
+
+However, source inspection shows that it calls `FerrySpeedCalculator.isFerry()` to determine whether a way is a ferry and whether ferry access rules should be applied.
+
+The `isFerry()` method identifies ferries based on their route tags, such as `route=ferry` and `route=shuttle_train`.
+
+It does not calculate ferry speed or consume the `ferry_speed` encoded value.
+
+Since the proposed change affects `getSpeed()` rather than `isFerry()`, `ModeAccessParser` is considered a likely false positive for the direct ferry speed change.
+
+Other potential false positives identified include:
+
+| Component | Reason |
+|---|---|
+| `FootAccessParser` | Uses ferry identification for pedestrian access. |
+| `BikeCommonAccessParser` | Uses ferry identification for bicycle access. |
+| `FootPriorityParser` | Uses ferry identification for priority calculation. |
+| `BikeCommonPriorityParser` | Uses ferry identification for priority calculation. |
+| `CarAverageSpeedParser` | Uses ferry identification rather than the calculated ferry speed. |
+| `FootAverageSpeedParser` | Uses ferry identification rather than `getSpeed()`. |
+| `BikeCommonAverageSpeedParser` | Uses ferry identification rather than `getSpeed()`. |
+| `OSMRoadEnvironmentParser` | Identifies the road environment rather than calculating ferry speed. |
+
+These nine parser classes are not expected to require modification due to the change in ferry speed calculation.
+
+However, `OSMRoadEnvironmentParser` may still require regression testing if the proposed boarding penalty uses `road_environment` to identify ferry transitions.
+
+The false positive findings remain predictions because the proposed change has not been implemented.
+
+#### Possible Discovered Impact Set (DIS)
+
+**Component:** `DefaultTurnCostProvider`
+
+**Method:** `calcTurnMillis()`
+
+**File:** `core/src/main/java/com/graphhopper/routing/weighting/DefaultTurnCostProvider.java`
+
+**Lines:** 81–87
+
+The initial dependency analysis focused on ferry speed calculation and turn weight calculation.
+
+However, further investigation identified a possible additional impact involving estimated travelling time.
+
+The existing `calcTurnMillis()` method returns zero.
+
+```java
+public long calcTurnMillis(int inEdge, int viaNode, int outEdge) {
+    return 0;
+}
+```
+
+GraphHopper's custom model documentation also explains that turn penalties do not affect estimated travelling duration.
+
+Currently, the ferry waiting time is included in the ferry speed calculation. If the waiting time is removed from ferry speed and transferred entirely to a turn penalty, the estimated travelling time may no longer include the waiting time.
+
+Therefore, `calcTurnMillis()` is considered a possible discovered impact that may require modification if the ferry waiting time is expected to remain part of the estimated travelling duration.
+
+This impact was not identified through the initial dependency path from `FerrySpeedCalculator.getSpeed()`. It was identified by investigating the difference between routing weight and travelling time calculation.
+
+Since the change has not been implemented, this is a possible DIS rather than a confirmed DIS.
+
+---
+
+### B5. Effort, risk and tool reflection
+
+#### Estimated effort
+
+The estimated effort is based on the components identified in the SIS and CIS.
+
+The counting unit is a unique source code or configuration file. Multiple methods within the same file are counted as one component.
+
+**Components requiring modification or addition**
+
+| No. | Component | Required Change |
+|---:|---|---|
+| 1 | `FerrySpeedCalculator.java` | Remove the fixed waiting time from the ferry speed calculation. |
+| 2 | `FerrySpeedCalculatorTest.java` | Update the affected test expectations. |
+| 3 | Proposed ferry boarding custom model | Add a rule for the ferry boarding penalty. |
+| 4 | `config-example.yml` | Enable turn costs and include the proposed custom model. |
+
+**Components requiring retesting only**
+
+| No. | Component | Reason |
+|---:|---|---|
+| 1 | `DefaultWeightingFactory.java` | Verify that weighting creation supports the proposed turn penalty configuration. |
+| 2 | `OSMParsers.java` | Verify ferry speed processing during graph import. |
+| 3 | `DefaultTurnCostProvider.java` | Verify turn penalty evaluation. |
+| 4 | `OSMReader.java` | Verify that ferry edge information is imported correctly. |
+| 5 | `CustomModelParser.java` | Verify that ferry speed encoded values are processed correctly. |
+| 6 | `CustomWeighting.java` | Verify routing weight and travelling time calculations. |
+| 7 | `car.json` | Verify ferry speed rules. |
+| 8 | `car4wd.json` | Verify ferry speed rules. |
+| 9 | `bus.json` | Verify ferry speed rules. |
+| 10 | `truck.json` | Verify ferry speed rules. |
+| 11 | `motorcycle.json` | Verify ferry speed rules. |
+| 12 | `bike.json` | Verify ferry speed rules. |
+| 13 | `racingbike.json` | Verify ferry speed rules. |
+| 14 | `mtb.json` | Verify ferry speed rules. |
+| 15 | `cargo_bike.json` | Verify ferry speed rules. |
+| 16 | `foot.json` | Verify ferry speed rules. |
+| 17 | `hike.json` | Verify ferry speed rules. |
+
+**Summary of estimated effort**
+
+| Category | Estimated Number |
+|---|---:|
+| Existing files requiring modification | 3 |
+| Proposed new file | 1 |
+| Files requiring retesting only | 17 |
+| Total estimated affected files | 21 |
+
+Although `FerrySpeedCalculator.handleWayTags()` requires retesting, it is not counted separately because `FerrySpeedCalculator.java` is already included in the modification set.
+
+Similarly, the affected methods in `FerrySpeedCalculatorTest.java` and `CustomWeighting.java` are counted once per file.
+
+The 11 custom models are grouped together in the ripple effect graph for readability but counted individually in the effort estimation.
+
+If `DefaultTurnCostProvider.calcTurnMillis()` also requires modification, the estimate becomes five files requiring modification or addition and 16 files requiring retesting only.
+
+These estimates are limited to the selected CIS. Additional regression tests and configuration-related impacts may increase the actual effort.
+
+#### Risk assessment
+
+**Risk Level: High**
+
+Although the proposed change appears to involve a small modification to the ferry speed calculation, it may affect several important routing components and configuration settings.
+
+| Risk | Explanation |
+|---|---|
+| Incorrect estimated travelling time | Turn penalties affect routing weight but do not currently contribute to estimated travelling duration. |
+| Routing profile compatibility | The relevant routing profiles must enable turn costs before the proposed turn penalty can be used. |
+| Multiple ferry edges | The penalty should only be applied when boarding the ferry rather than repeatedly applying it to every ferry edge. |
+| Routes starting on a ferry | A route starting directly on a ferry edge may not have an incoming edge, causing the boarding penalty to be skipped. |
+| Ferries without duration information | The existing fallback speed calculation does not include the fixed 30-minute waiting time. Applying a penalty to every ferry may introduce additional waiting time for these ferries. |
+| Routing preparation | Changes to stored ferry speed and turn cost configuration may require graph re-import and updated routing preparation. |
+| Non-ferry routing behaviour | Enabling turn costs may affect other routing behaviour, including turn restrictions and U-turn costs. |
+
+Therefore, this CR is classified as high risk because incorrect implementation may affect route selection, estimated travelling time and the compatibility of existing routing profiles.
+
+Regression testing should cover ferry routes, non-ferry routes, multiple consecutive ferry edges and different routing profiles.
+
+#### Tool reflection
+
+| Tool | Strength | Limitation |
+|---|---|---|
+| Java Find All References and Call Hierarchy | Identifies method references and call relationships between Java components. | May not identify dependencies expressed through JSON custom models, YAML configuration or dynamically generated code. |
+| Git Grep | Quickly identifies references across Java source code, JSON custom models and YAML configuration files. | Textual matches do not necessarily represent actual dependencies and may introduce false positives. |
+| Cursor AI | Helps identify indirect dependencies, configuration requirements and potentially overlooked impacts. | May produce incorrect assumptions or suggested relationships that require verification against the actual source code. |
+
+Using multiple techniques improves the reliability of the impact analysis. Static analysis identifies method relationships, Git Grep identifies textual, data and configuration dependencies, and AI-assisted analysis supports the investigation of indirect impacts.
+
+### Conclusion
+
+The impact analysis shows that Issue #3264 affects more than the ferry speed calculation alone. The proposed change also involves routing profile configuration, turn penalty evaluation, custom models and routing weight calculation.
+
+The analysis identified three starting impact elements and estimated that four files require modification or addition, while 17 additional files require retesting within the selected scope.
+
+Although GraphHopper's existing turn penalty mechanism can potentially be reused, careful design and regression testing are required to prevent incorrect travelling time estimation and unintended routing behaviour.
+
+This impact analysis was performed before implementation. No production source code, existing test files or configuration files were modified.
+
+---
+
+## References
+
+1. GraphHopper Issue #3264 — Use turn penalty for ferry wait times. https://github.com/graphhopper/graphhopper/issues/3264
+
+2. GraphHopper forked repository. https://github.com/zec0816/graphhopper
+
+3. GraphHopper Custom Model Documentation. https://github.com/zec0816/graphhopper/blob/master/docs/core/custom-models.md
+
+4. IEEE Std 1219-1998 — IEEE Standard for Software Maintenance.
+
+5. ISO/IEC 14764 — Software Engineering: Software Life Cycle Processes — Maintenance.
+
+6. WIF3005 Software Maintenance and Evolution, Chapter 6 — Impact Analysis.
