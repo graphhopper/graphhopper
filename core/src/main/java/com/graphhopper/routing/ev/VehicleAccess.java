@@ -21,12 +21,24 @@ package com.graphhopper.routing.ev;
 import com.graphhopper.routing.util.EncodingManager;
 import com.graphhopper.util.Helper;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * The access of a mode (car, bike, foot, ...) per direction: NO or the deciding OSM access value. Stored in the
  * xy_access encoded values, see ModeAccessParser.
  */
 public enum VehicleAccess {
     NO, YES, DESIGNATED, DISMOUNT, USE_SIDEPATH, DESTINATION, CUSTOMERS, DELIVERY, PRIVATE, MILITARY, AGRICULTURAL, FORESTRY;
+
+    private static final Map<String, VehicleAccess> MAP = new HashMap<>();
+
+    static {
+        for (VehicleAccess value : values()) MAP.put(value.toString(), value);
+        MAP.put("official", DESIGNATED);
+        MAP.put("permit", PRIVATE);
+        MAP.put("service", PRIVATE);
+    }
 
     public static String key(String name) {
         return EncodingManager.getKey(name, "access");
@@ -42,23 +54,11 @@ public enum VehicleAccess {
     }
 
     /**
-     * @return the value for an allowed OSM access value, YES if empty or unknown
+     * @return the value for an allowed OSM access value, YES if empty or unknown (e.g. permissive)
      */
     public static VehicleAccess find(String name) {
-        if (name == null || name.isEmpty())
-            return YES;
-        switch (name) {
-            case "official":
-                return DESIGNATED;
-            case "permit":
-            case "service":
-                return PRIVATE;
-        }
-        try {
-            // permissive is converted into YES
-            return VehicleAccess.valueOf(Helper.toUpperCase(name));
-        } catch (IllegalArgumentException ex) {
-            return YES;
-        }
+        if (name == null) return YES;
+        VehicleAccess value = MAP.get(name);
+        return value != null ? value : MAP.getOrDefault(Helper.toLowerCase(name), YES);
     }
 }

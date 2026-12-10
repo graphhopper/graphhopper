@@ -36,7 +36,7 @@ class AccessResolver {
     static final Set<String> PURPOSE = Set.of("destination", "customers", "delivery", "private", "permit", "service", "military");
     static final Set<String> RESTRICTED = Set.of("no", "restricted", "emergency", "agricultural", "forestry",
             "destination", "customers", "delivery", "private", "permit", "service", "military");
-    private static final Set<String> VEHICLE_CLASSES = Set.of("agricultural", "forestry");
+    private static final Set<String> ADDITIONAL_USES = Set.of("agricultural", "forestry");
     private static final Map<String, String> MOTORROAD_DEFAULTS = Map.of("foot", "no", "bicycle", "no");
     static final Map<String, Map<String, String>> HIGHWAY_TYPE_DEFAULTS;
     static final Map<String, Map<String, String>> BARRIER_TYPE_DEFAULTS;
@@ -178,7 +178,7 @@ class AccessResolver {
                 // e.g. cycleway and access=yes or vehicle=agricultural (allowed in addition) stays designated,
                 // but path (implied bicycle=yes) and access=agricultural is agricultural
                 return impliedAllowed != null && (INTENDED.contains(explicit)
-                        || VEHICLE_CLASSES.contains(explicit) && "designated".equals(impliedAllowed.value()))
+                        || ADDITIONAL_USES.contains(explicit) && "designated".equals(impliedAllowed.value()))
                         ? impliedAllowed : new Result(explicit, i);
             // unknown value — fall through to implied default for same key, then keep looking
             String implied = defaults.get(key);

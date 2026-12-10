@@ -143,6 +143,8 @@ class VehicleAccessValueTest {
         assertEquals(DESIGNATED, getAccess(foot, way, false));
         assertEquals(NO, getAccess(foot, way, true));
         assertEquals(NO, getAccess(foot, way("highway", "residential", "oneway:foot", "yes"), true));
+        // a directional yes does not close the other direction (master: backward closed)
+        assertEquals(YES, getAccess(foot, way("highway", "path", "foot:forward", "yes"), true));
         way = way("highway", "residential", "foot:backward", "destination");
         assertEquals(YES, getAccess(foot, way, false));
         assertEquals(DESTINATION, getAccess(foot, way, true));

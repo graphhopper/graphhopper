@@ -19,8 +19,6 @@ import static com.graphhopper.routing.util.parsers.AccessResolver.PURPOSE;
 /**
  * Writes the bike access: the value of the riding mode, and DISMOUNT where riding is restricted (also against a
  * oneway) but walking with the bike is allowed. Both modes are a ModeAccessParser, walking uses the foot rules.
- * <p>
- * A bike is pushed or carried through a kissing gate, stile or turnstile, use barrier == STILE to block them.
  */
 public class BikeAccessParser implements TagParser {
     private static final Set<String> OPPOSITE_LANES = Set.of("opposite", "opposite_lane", "opposite_track");

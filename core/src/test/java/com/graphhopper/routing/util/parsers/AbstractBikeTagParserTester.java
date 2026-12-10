@@ -301,6 +301,8 @@ public abstract class AbstractBikeTagParserTester {
         way.setTag("railway", "platform");
         accessParser.handleWayTags(edgeId, intAccess, way, null);
         assertEquals(VehicleAccess.DISMOUNT, accessEnc.getEnum(false, edgeId, intAccess));
+        speedParser.handleWayTags(edgeId, intAccess, way, null);
+        assertEquals(4, avgSpeedEnc.getDecimal(false, edgeId, intAccess));
 
         way = new ReaderWay(1);
         way.setTag("highway", "track");
