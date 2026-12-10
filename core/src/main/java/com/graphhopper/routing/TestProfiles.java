@@ -47,7 +47,7 @@ public class TestProfiles {
     public static Profile accessAndSpeed(String name, String vehicle) {
         Profile profile = new Profile(name);
         CustomModel customModel = new CustomModel().
-                addToPriority(If("!" + vehicle + "_access", MULTIPLY, "0")).
+                addToPriority(If("!" + accessKey(vehicle), MULTIPLY, "0")).
                 addToSpeed(If("true", LIMIT, vehicle + "_average_speed"));
         profile.setCustomModel(customModel);
         return profile;
@@ -60,10 +60,14 @@ public class TestProfiles {
     public static Profile accessSpeedAndPriority(String name, String vehicle) {
         Profile profile = new Profile(name);
         CustomModel customModel = new CustomModel().
-                addToPriority(If(vehicle + "_access", MULTIPLY, vehicle + "_priority")).
+                addToPriority(If(accessKey(vehicle), MULTIPLY, vehicle + "_priority")).
                 addToPriority(Else(MULTIPLY, "0")).
                 addToSpeed(If("true", LIMIT, vehicle + "_average_speed"));
         profile.setCustomModel(customModel);
         return profile;
+    }
+
+    private static String accessKey(String vehicle) {
+        return (vehicle.equals("mtb") || vehicle.equals("racingbike") ? "bike" : vehicle) + "_access";
     }
 }

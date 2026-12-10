@@ -18,6 +18,9 @@ import com.graphhopper.util.PMap;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class BikeCustomModelTest {
@@ -34,13 +37,12 @@ public class BikeCustomModelTest {
                 add(VehicleAccess.create("bike")).
                 add(VehicleSpeed.create("bike", 4, 2, false)).
                 add(VehiclePriority.create("bike", 4, PriorityCode.getFactor(1), false)).
-                add(VehicleAccess.create("mtb")).
                 add(VehicleSpeed.create("mtb", 4, 2, false)).
                 add(VehiclePriority.create("mtb", 4, PriorityCode.getFactor(1), false)).
-                add(VehicleAccess.create("racingbike")).
                 add(VehicleSpeed.create("racingbike", 4, 2, false)).
                 add(VehiclePriority.create("racingbike", 4, PriorityCode.getFactor(1), false)).
                 add(FerrySpeed.create()).
+                add(Barrier.create()).
                 add(Country.create()).
                 add(RoadClass.create()).
                 add(RoadEnvironment.create()).
@@ -58,14 +60,13 @@ public class BikeCustomModelTest {
                 addWayTagParser(new OSMMtbRatingParser(bikeRating)).
                 addWayTagParser(new OSMHikeRatingParser(hikeRating)).
                 addWayTagParser(new BikeAccessParser(em, new PMap())).
-                addWayTagParser(new MountainBikeAccessParser(em, new PMap())).
-                addWayTagParser(new RacingBikeAccessParser(em, new PMap())).
                 addWayTagParser(new BikeAverageSpeedParser(em)).
                 addWayTagParser(new MountainBikeAverageSpeedParser(em)).
                 addWayTagParser(new RacingBikeAverageSpeedParser(em)).
                 addWayTagParser(new BikePriorityParser(em)).
                 addWayTagParser(new MountainBikePriorityParser(em)).
                 addWayTagParser(new RacingBikePriorityParser(em)).
+                addWayTagParser(new OSMBarrierParser(em.getEnumEncodedValue(Barrier.KEY, Barrier.class))).
                 addWayTagParser(OSMRoadAccessParser.forBike(bikeRA));
 
         parsers.addRelationTagParser(relConfig -> new OSMBikeNetworkTagParser(em.getEnumEncodedValue(BikeNetwork.KEY, RouteNetwork.class), relConfig, "bicycle")).
@@ -149,6 +150,19 @@ public class BikeCustomModelTest {
         edge = createEdge(way);
         p = CustomModelParser.createWeightingConfig(cm, em);
         assertEquals(0, p.getEdgeToPriorityMapping().get(edge, false), 0.01);
+    }
+
+    @Test
+    public void testStile() {
+        ReaderWay way = new ReaderWay(0L);
+        way.setTag("highway", "track");
+        way.setTag("gh:barrier_edge", true);
+        way.setTag("node_tags", List.of(Map.of("barrier", "stile"), Map.of()));
+        EdgeIteratorState edge = createEdge(way);
+        for (String model : List.of("bike.json", "racingbike.json", "mtb.json")) {
+            CustomWeighting.Config p = CustomModelParser.createWeightingConfig(GHUtility.loadCustomModelFromJar(model), em);
+            assertEquals(model.equals("mtb.json"), p.getEdgeToPriorityMapping().get(edge, false) > 0, model);
+        }
     }
 
     @Test

@@ -40,7 +40,7 @@ public class RacingBikeTagParserTest extends AbstractBikeTagParserTester {
     @Override
     protected EncodingManager createEncodingManager() {
         return new EncodingManager.Builder()
-                .add(VehicleAccess.create("racingbike"))
+                .add(VehicleAccess.create("bike"))
                 .add(VehicleSpeed.create("racingbike", 4, 2, false))
                 .add(VehiclePriority.create("racingbike", 4, PriorityCode.getFactor(1), false))
                 .add(Roundabout.create())
@@ -53,7 +53,7 @@ public class RacingBikeTagParserTest extends AbstractBikeTagParserTester {
 
     @Override
     protected BikeCommonAccessParser createAccessParser(EncodedValueLookup lookup, PMap pMap) {
-        return new RacingBikeAccessParser(lookup, pMap);
+        return new BikeAccessParser(lookup, pMap);
     }
 
     @Override
@@ -354,7 +354,7 @@ public class RacingBikeTagParserTest extends AbstractBikeTagParserTester {
     public void testPriority_avoidanceOfHighMaxSpeed() {
         // here we test the priority that would be calculated if the way was accessible (even when it is not)
         // therefore we need a modified parser that always yields access=WAY
-        BooleanEncodedValue accessEnc = VehicleAccess.create("racingbike");
+        BooleanEncodedValue accessEnc = VehicleAccess.create("bike");
         DecimalEncodedValue speedEnc = VehicleSpeed.create("racingbike", 4, 2, false);
         DecimalEncodedValue priorityEnc = VehiclePriority.create("racingbike", 4, PriorityCode.getValue(1), false);
         EncodingManager encodingManager = EncodingManager.start()

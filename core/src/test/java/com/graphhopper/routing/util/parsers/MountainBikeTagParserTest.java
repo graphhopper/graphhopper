@@ -34,7 +34,7 @@ public class MountainBikeTagParserTest extends AbstractBikeTagParserTester {
     @Override
     protected EncodingManager createEncodingManager() {
         return new EncodingManager.Builder()
-                .add(VehicleAccess.create("mtb"))
+                .add(VehicleAccess.create("bike"))
                 .add(VehicleSpeed.create("mtb", 4, 2, false))
                 .add(VehiclePriority.create("mtb", 4, PriorityCode.getFactor(1), false))
                 .add(Roundabout.create())
@@ -47,7 +47,7 @@ public class MountainBikeTagParserTest extends AbstractBikeTagParserTester {
 
     @Override
     protected BikeCommonAccessParser createAccessParser(EncodedValueLookup lookup, PMap pMap) {
-        return new MountainBikeAccessParser(lookup, pMap);
+        return new BikeAccessParser(lookup, pMap);
     }
 
     @Override
@@ -128,31 +128,6 @@ public class MountainBikeTagParserTest extends AbstractBikeTagParserTester {
         // ignored smoothness if surface is set
         way.setTag("smoothness", "impassable");
         assertEquals(MIN_SPEED, getSpeedFromFlags(way), 0.01);
-    }
-
-    // Issue 407 : Always block kissing_gate except for mountainbikes
-    @Test
-    @Override
-    public void testBarrierAccess() {
-        // kissing_gate without bicycle tag
-        ReaderNode node = new ReaderNode(1, -1, -1);
-        node.setTag("barrier", "kissing_gate");
-        // No barrier!
-        assertFalse(accessParser.isBarrier(node));
-
-        // kissing_gate with bicycle tag = no
-        node = new ReaderNode(1, -1, -1);
-        node.setTag("barrier", "kissing_gate");
-        node.setTag("bicycle", "no");
-        // barrier!
-        assertTrue(accessParser.isBarrier(node));
-
-        // kissing_gate with bicycle tag
-        node = new ReaderNode(1, -1, -1);
-        node.setTag("barrier", "kissing_gate");
-        node.setTag("bicycle", "yes");
-        // No barrier!
-        assertFalse(accessParser.isBarrier(node));
     }
 
     @Test

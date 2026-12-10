@@ -300,16 +300,8 @@ public class DefaultImportRegistry implements ImportRegistry {
                     BikeAccessParser::new,
                     "roundabout"
             );
-        else if (VehicleAccess.key("racingbike").equals(name))
-            return ImportUnit.create(name, props -> VehicleAccess.create("racingbike"),
-                    RacingBikeAccessParser::new,
-                    "roundabout"
-            );
-        else if (VehicleAccess.key("mtb").equals(name))
-            return ImportUnit.create(name, props -> VehicleAccess.create("mtb"),
-                    MountainBikeAccessParser::new,
-                    "roundabout"
-            );
+        else if (VehicleAccess.key("racingbike").equals(name) || VehicleAccess.key("mtb").equals(name))
+            throw new IllegalArgumentException(name + " was removed, use bike_access, see docs/migration/config-migration-11-12.md");
         else if (VehicleAccess.key("foot").equals(name))
             return ImportUnit.create(name, props -> VehicleAccess.create("foot"),
                     FootAccessParser::new);

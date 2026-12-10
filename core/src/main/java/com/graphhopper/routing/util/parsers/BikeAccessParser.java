@@ -16,8 +16,5 @@ public class BikeAccessParser extends BikeCommonAccessParser {
 
     public BikeAccessParser(BooleanEncodedValue accessEnc, BooleanEncodedValue roundaboutEnc) {
         super(accessEnc, roundaboutEnc);
-        barriers.add("kissing_gate");
-        barriers.add("stile");
-        barriers.add("turnstile");
     }
 }
