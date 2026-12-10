@@ -25,7 +25,7 @@ class VehicleAccessValueTest {
             .add(VehicleAccess.create("car")).add(VehicleAccess.create("foot")).add(VehicleAccess.create("bike")).build();
     private final ModeAccessParser car = ModeAccessParser.createCar(em, new PMap());
     private final ModeAccessParser foot = ModeAccessParser.createFoot(em, new PMap());
-    private final ModeAccessParser bike = ModeAccessParser.createBike(em, "bike", new PMap());
+    private final ModeAccessParser bike = ModeAccessParser.createBike(em, new PMap());
 
     private static ReaderWay way(String... tags) {
         ReaderWay way = new ReaderWay(1);
@@ -219,8 +219,9 @@ class VehicleAccessValueTest {
         assertEquals(NO, getAccess(bike, way, false));
         way.setTag("node_tags", List.of(Map.of("barrier", "lift_gate", "vehicle", "forestry", "locked", "yes"), Map.of()));
         assertEquals(NO, getAccess(bike, way, false));
+        // a stile does not block bike_access, bike.json blocks it via barrier == STILE
         way.setTag("node_tags", List.of(Map.of("barrier", "stile"), Map.of()));
-        assertEquals(NO, getAccess(bike, way, false));
+        assertEquals(YES, getAccess(bike, way, false));
         // the barrier is on a way that is closed via its tags
         way = way("highway", "footway", "bicycle", "no");
         way.setTag("gh:barrier_edge", true);

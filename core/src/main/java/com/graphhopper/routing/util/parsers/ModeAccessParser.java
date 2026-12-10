@@ -134,11 +134,11 @@ public class ModeAccessParser implements TagParser {
          * The bicycle: where riding is restricted (also against a oneway) but walking is allowed the value is
          * DISMOUNT, see dismount.
          *
-         * @param barriers the barrier values that do not block this bike although they imply vehicle=no
+         * A bike is pushed or carried through a kissing gate, stile or turnstile, use barrier == STILE to block them.
          */
-        public static Options bike(Set<String> barriers) {
+        public static Options bike() {
             Map<String, Map<String, String>> barrierDefaults = new HashMap<>(AccessResolver.BARRIER_TYPE_DEFAULTS);
-            barrierDefaults.keySet().removeAll(barriers);
+            barrierDefaults.keySet().removeAll(Set.of("kissing_gate", "stile", "turnstile"));
             Options options = new Options(OSMRoadAccessParser.toOSMRestrictions(TransportationMode.BIKE)).
                     addAllowed("dismount", "use_sidepath").
                     highways(BIKE_HIGHWAYS).
@@ -421,11 +421,8 @@ public class ModeAccessParser implements TagParser {
         return create(lookup, "foot", Options.foot(), properties);
     }
 
-    /**
-     * @param name bike, racingbike or mtb. The mtb is lifted over a kissing gate, stile or turnstile.
-     */
-    public static ModeAccessParser createBike(EncodedValueLookup lookup, String name, PMap properties) {
-        return create(lookup, name, Options.bike("mtb".equals(name) ? Set.of("kissing_gate", "stile", "turnstile") : Set.of()), properties);
+    public static ModeAccessParser createBike(EncodedValueLookup lookup, PMap properties) {
+        return create(lookup, "bike", Options.bike(), properties);
     }
 
     private static ModeAccessParser create(EncodedValueLookup lookup, String name, Options options, PMap properties) {

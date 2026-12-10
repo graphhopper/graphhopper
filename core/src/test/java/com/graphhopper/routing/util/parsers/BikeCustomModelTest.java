@@ -56,15 +56,14 @@ public class BikeCustomModelTest {
         parsers = new OSMParsers().
                 addWayTagParser(new OSMMtbRatingParser(bikeRating)).
                 addWayTagParser(new OSMHikeRatingParser(hikeRating)).
-                addWayTagParser(ModeAccessParser.createBike(em, "bike", new PMap())).
-                addWayTagParser(ModeAccessParser.createBike(em, "mtb", new PMap())).
-                addWayTagParser(ModeAccessParser.createBike(em, "racingbike", new PMap())).
+                addWayTagParser(ModeAccessParser.createBike(em, new PMap())).
                 addWayTagParser(new BikeAverageSpeedParser(em)).
                 addWayTagParser(new MountainBikeAverageSpeedParser(em)).
                 addWayTagParser(new RacingBikeAverageSpeedParser(em)).
                 addWayTagParser(new BikePriorityParser(em)).
                 addWayTagParser(new MountainBikePriorityParser(em)).
-                addWayTagParser(new RacingBikePriorityParser(em));
+                addWayTagParser(new RacingBikePriorityParser(em)).
+                addWayTagParser(new OSMBarrierParser(em.getEnumEncodedValue(Barrier.KEY, Barrier.class)));
 
         parsers.addRelationTagParser(relConfig -> new OSMBikeNetworkTagParser(em.getEnumEncodedValue(BikeNetwork.KEY, RouteNetwork.class), relConfig, "bicycle")).
                 addRelationTagParser(relConfig -> new OSMBikeNetworkTagParser(em.getEnumEncodedValue(MtbNetwork.KEY, RouteNetwork.class), relConfig, "mtb"));

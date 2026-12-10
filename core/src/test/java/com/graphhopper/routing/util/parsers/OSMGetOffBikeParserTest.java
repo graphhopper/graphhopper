@@ -17,7 +17,7 @@ public class OSMGetOffBikeParserTest {
 
     public OSMGetOffBikeParserTest() {
         EncodingManager em = new EncodingManager.Builder().add(offBikeEnc).add(VehicleAccess.create("bike")).add(Roundabout.create()).build();
-        accessParser = ModeAccessParser.createBike(em, "bike", new PMap());
+        accessParser = ModeAccessParser.createBike(em, new PMap());
         getOffParser = new OSMGetOffBikeParser(offBikeEnc, accessParser.getAccessEnc());
     }
 

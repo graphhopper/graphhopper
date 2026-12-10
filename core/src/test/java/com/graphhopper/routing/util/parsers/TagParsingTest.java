@@ -42,8 +42,7 @@ class TagParsingTest {
         EnumEncodedValue<VehicleAccess> carAccessEnc = VehicleAccess.create("car");
         EnumEncodedValue<VehicleAccess> footAccessEnc = VehicleAccess.create("foot");
         EnumEncodedValue<VehicleAccess> bikeAccessEnc = VehicleAccess.create("bike");
-        EnumEncodedValue<VehicleAccess> mtbAccessEnc = VehicleAccess.create("mtb");
-        List<EnumEncodedValue<VehicleAccess>> accessEncs = Arrays.asList(carAccessEnc, footAccessEnc, bikeAccessEnc, mtbAccessEnc);
+        List<EnumEncodedValue<VehicleAccess>> accessEncs = Arrays.asList(carAccessEnc, footAccessEnc, bikeAccessEnc);
         EncodingManager manager = EncodingManager.start()
                 .add(carAccessEnc).add(VehicleSpeed.create("car", 5, 5, true))
                 .add(footAccessEnc).add(VehicleSpeed.create("foot", 4, 1, true)).add(VehiclePriority.create("foot", 4, PriorityCode.getFactor(1), false))
@@ -59,8 +58,7 @@ class TagParsingTest {
                 new OSMRoundaboutParser(roundaboutEnc),
                 ModeAccessParser.createCar(manager, new PMap()),
                 ModeAccessParser.createFoot(manager, new PMap()),
-                ModeAccessParser.createBike(manager, "bike", new PMap()),
-                ModeAccessParser.createBike(manager, "mtb", new PMap())
+                ModeAccessParser.createBike(manager, new PMap())
         );
 
         final ArrayEdgeIntAccess intAccess = ArrayEdgeIntAccess.createFromBytes(manager.getBytesForFlags());

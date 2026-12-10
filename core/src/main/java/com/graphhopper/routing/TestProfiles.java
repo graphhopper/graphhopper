@@ -69,6 +69,7 @@ public class TestProfiles {
 
     // pushing a bike in one direction only (e.g. against a oneway) is excluded
     private static String closed(String vehicle) {
-        return vehicle + "_access == NO || " + vehicle + "_access == DISMOUNT && backward_" + vehicle + "_access != DISMOUNT";
+        String access = (vehicle.equals("mtb") || vehicle.equals("racingbike") ? "bike" : vehicle) + "_access";
+        return access + " == NO || " + access + " == DISMOUNT && backward_" + access + " != DISMOUNT";
     }
 }

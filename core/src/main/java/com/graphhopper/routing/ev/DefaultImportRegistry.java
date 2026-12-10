@@ -282,19 +282,11 @@ public class DefaultImportRegistry implements ImportRegistry {
             throw new IllegalArgumentException("roads_access parser no longer necessary, see docs/migration/config-migration-08-09.md");
         else if (VehicleAccess.key("bike").equals(name))
             return ImportUnit.create(name, props -> VehicleAccess.create("bike"),
-                    (lookup, props) -> ModeAccessParser.createBike(lookup, "bike", props),
+                    (lookup, props) -> ModeAccessParser.createBike(lookup, props),
                     "roundabout"
             );
-        else if (VehicleAccess.key("racingbike").equals(name))
-            return ImportUnit.create(name, props -> VehicleAccess.create("racingbike"),
-                    (lookup, props) -> ModeAccessParser.createBike(lookup, "racingbike", props),
-                    "roundabout"
-            );
-        else if (VehicleAccess.key("mtb").equals(name))
-            return ImportUnit.create(name, props -> VehicleAccess.create("mtb"),
-                    (lookup, props) -> ModeAccessParser.createBike(lookup, "mtb", props),
-                    "roundabout"
-            );
+        else if (VehicleAccess.key("racingbike").equals(name) || VehicleAccess.key("mtb").equals(name))
+            throw new IllegalArgumentException(name + " was removed, use bike_access, see docs/migration/config-migration-11-12.md");
         else if (VehicleAccess.key("foot").equals(name))
             return ImportUnit.create(name, props -> VehicleAccess.create("foot"),
                     ModeAccessParser::createFoot,

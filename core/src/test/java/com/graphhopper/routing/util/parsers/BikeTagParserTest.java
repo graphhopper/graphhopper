@@ -17,7 +17,6 @@
  */
 package com.graphhopper.routing.util.parsers;
 
-import com.graphhopper.reader.ReaderNode;
 import com.graphhopper.reader.ReaderRelation;
 import com.graphhopper.reader.ReaderWay;
 import com.graphhopper.routing.ev.*;
@@ -54,7 +53,7 @@ public class BikeTagParserTest extends AbstractBikeTagParserTester {
 
     @Override
     protected ModeAccessParser createAccessParser(EncodedValueLookup lookup, PMap pMap) {
-        return ModeAccessParser.createBike(lookup, "bike", pMap);
+        return ModeAccessParser.createBike(lookup, pMap);
     }
 
     @Override
@@ -571,29 +570,6 @@ public class BikeTagParserTest extends AbstractBikeTagParserTester {
         way.setTag("maxspeed", "15");
         // todo: speed is larger than maxspeed tag due to rounding and storable max speed is 30
         assertPriorityAndSpeed(SLIGHT_PREFER, 16, way);
-    }
-
-    // Issue 407 : Always block kissing_gate except for mountainbikes
-    @Test
-    @Override
-    public void testBarrierAccess() {
-        // kissing_gate without bicycle tag
-        ReaderNode node = new ReaderNode(1, -1, -1);
-        node.setTag("barrier", "kissing_gate");
-        // barrier!
-        assertTrue(isBarrier(accessParser, node));
-
-        // kissing_gate with bicycle tag
-        node = new ReaderNode(1, -1, -1);
-        node.setTag("barrier", "kissing_gate");
-        node.setTag("bicycle", "yes");
-        // no barrier!
-        assertFalse(isBarrier(accessParser, node));
-
-        // Test if cattle_grid is non blocking
-        node = new ReaderNode(1, -1, -1);
-        node.setTag("barrier", "cattle_grid");
-        assertFalse(isBarrier(accessParser, node));
     }
 
     @Test

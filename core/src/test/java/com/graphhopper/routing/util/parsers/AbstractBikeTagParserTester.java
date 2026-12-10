@@ -439,6 +439,19 @@ public abstract class AbstractBikeTagParserTester {
         node.setTag("bicycle", "yes");
         // no barrier!
         assertFalse(isBarrier(accessParser, node));
+
+        // the bike can be pushed or carried through walking barriers
+        for (String barrier : List.of("kissing_gate", "stile", "turnstile")) {
+            node = new ReaderNode(1, -1, -1);
+            node.setTag("barrier", barrier);
+            assertFalse(isBarrier(accessParser, node), barrier);
+            node.setTag("bicycle", "no");
+            assertEquals(VehicleAccess.NO, getBarrierAccess(accessParser, node), barrier);
+        }
+
+        node = new ReaderNode(1, -1, -1);
+        node.setTag("barrier", "cattle_grid");
+        assertFalse(isBarrier(accessParser, node));
     }
 
     @Test
