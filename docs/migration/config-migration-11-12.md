@@ -14,7 +14,7 @@ bike.json and racingbike.json block stiles, kissing gates and turnstiles via `ba
 direction (NO, YES, DESIGNATED, DISMOUNT, USE_SIDEPATH, DESTINATION, CUSTOMERS, DELIVERY, PRIVATE, MILITARY,
 AGRICULTURAL, FORESTRY).
 
-Custom models:
+Change custom models as follows:
 
 ```
 { "if": "!car_access", "multiply_by": "0" }            ->  { "if": "car_access == NO", "multiply_by": "0" }
@@ -30,9 +30,11 @@ Custom models:
 
 `bike_road_access`, `foot_road_access` and `hgv_road_access` were merged into `bike_access`, `foot_access` and
 `hgv_access`. Replace the old names in graph.encoded_values, they are rejected there. Custom models and path details
-still accept them as alias. A rule like `bike_road_access == NO` is no longer necessary and MISSING no longer exists.
-`foot_access` and `bike_access` have the default `block_private=true`, use e.g. `foot_access|block_private=false` to
-keep PRIVATE values. For the truck use `hgv_access|allow=delivery;private` to keep DELIVERY and PRIVATE, see
-truck.json and hgv_avoid_private_etc.json. `road_access` is unchanged.
+still accept them as alias. A rule like `bike_road_access == NO` is no longer necessary and MISSING no longer exists
+(untagged is YES).
+Like every vehicle access, `foot_access` and `bike_access` store PRIVATE only if allowed, otherwise it is NO. So a
+rule like `foot_road_access == PRIVATE` needs `foot_access|block_private=false` (same for car_access). bus_access,
+hgv_access and hov_access have no block_private, use e.g. `hgv_access|allow=delivery;private` to keep DELIVERY and
+PRIVATE, see truck.json and hgv_avoid_private_etc.json. `road_access` is unchanged.
 
 Java: `getBooleanEncodedValue(VehicleAccess.key("car"))` -> `getEnumEncodedValue(VehicleAccess.key("car"), VehicleAccess.class)`.
