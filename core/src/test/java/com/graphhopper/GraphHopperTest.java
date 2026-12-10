@@ -2483,29 +2483,24 @@ public class GraphHopperTest {
     }
 
     @Test
-    public void testDeprecatedRoadAccessAliasInConfig() {
-        // order does not matter, the options of the real name win
-        assertEquals("{bike_access={block_private=false}}", GraphHopper.parseEncodedValueString("bike_road_access, bike_access|block_private=false").toString());
-        assertEquals("{bike_access={block_private=false}}", GraphHopper.parseEncodedValueString("bike_access|block_private=false, bike_road_access").toString());
-        assertEquals("{foot_access={}}", GraphHopper.parseEncodedValueString("foot_road_access").toString());
+    public void testRemovedRoadAccessInConfig() {
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> GraphHopper.parseEncodedValueString("bike_access, bike_road_access"));
+        assertTrue(ex.getMessage().contains("bike_road_access was removed, use bike_access"), ex.getMessage());
         assertThrows(IllegalArgumentException.class, () -> GraphHopper.parseEncodedValueString("hgv_road_access|allow=delivery"));
-        assertThrows(IllegalArgumentException.class, () -> GraphHopper.parseEncodedValueString("bike_road_access, bike_road_access"));
-        assertThrows(IllegalArgumentException.class, () -> GraphHopper.parseEncodedValueString("bike_access, bike_access"));
+        assertThrows(IllegalArgumentException.class, () -> GraphHopper.parseEncodedValueString("bike_access, bike_access|block_private=false"));
     }
 
     @Test
-    public void testDeprecatedRoadAccessAlias() {
-        // bike_road_access is now part of bike_access but still works in the config, custom models and path details
+    public void testRemovedRoadAccess() {
+        // bike_road_access is part of bike_access, custom models and path details still accept the old name
         GraphHopper hopper = new GraphHopper().
                 setGraphHopperLocation(GH_LOCATION).
                 setOSMFile(MONACO).
-                setEncodedValuesString("bike_road_access, hgv_road_access, bike_priority, bike_average_speed").
+                setEncodedValuesString("bike_access, bike_priority, bike_average_speed").
                 setProfiles(new Profile("bike").setCustomModel(new CustomModel().
-                        addToPriority(If("bike_road_access == NO || backward_bike_road_access == PRIVATE", MULTIPLY, "0")).
+                        addToPriority(If("bike_access == NO", MULTIPLY, "0")).
                         addToSpeed(If("true", LIMIT, "bike_average_speed"))));
         hopper.importOrLoad();
-        assertTrue(hopper.getEncodingManager().hasEncodedValue("bike_access"));
-        assertTrue(hopper.getEncodingManager().hasEncodedValue("hgv_access"));
         assertEquals(hopper.getEncodingManager().getEncodedValue("bike_access", EncodedValue.class),
                 hopper.getEncodingManager().getEncodedValue("bike_road_access", EncodedValue.class));
 
@@ -2515,10 +2510,13 @@ public class GraphHopperTest {
         List<PathDetail> details = rsp.getBest().getPathDetails().get("bike_road_access");
         assertTrue(details.stream().anyMatch(d -> "yes".equals(d.getValue().toString())), details.toString());
 
+        rsp = hopper.route(new GHRequest(43.730864, 7.420771, 43.727687, 7.418737).setProfile("bike").
+                setCustomModel(new CustomModel().addToPriority(If("bike_road_access == NO || backward_bike_road_access == PRIVATE", MULTIPLY, "0"))));
+        assertFalse(rsp.hasErrors(), rsp.getErrors().toString());
+
         // the access is no longer a boolean
         GHResponse errorRsp = hopper.route(new GHRequest(43.730864, 7.420771, 43.727687, 7.418737).setProfile("bike").
                 setCustomModel(new CustomModel().addToPriority(If("!bike_access", MULTIPLY, "0"))));
-        assertTrue(errorRsp.hasErrors());
         assertTrue(errorRsp.getErrors().get(0).getMessage().contains("car_access == NO"), errorRsp.getErrors().toString());
     }
 

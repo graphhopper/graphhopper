@@ -683,22 +683,16 @@ public class GraphHopper {
 
     public static Map<String, PMap> parseEncodedValueString(String encodedValuesStr) {
         Map<String, PMap> encodedValuesWithProps = new LinkedHashMap<>();
-        Set<String> names = new HashSet<>();
         Arrays.stream(encodedValuesStr.split(","))
                 .filter(evStr -> !evStr.isBlank())
                 .forEach(evStr -> {
-                    String name = evStr.trim().split("\\|")[0];
-                    if (!names.add(name))
-                        throw new IllegalArgumentException("duplicate encoded value in config graph.encoded_values: " + name);
-                    // a deprecated name like bike_road_access is part of another encoded value, listed or not
-                    String key = EncodingManager.resolveAlias(name);
-                    if (key.equals(name)) {
-                        encodedValuesWithProps.put(key, new PMap(evStr));
-                    } else {
-                        if (evStr.contains("|"))
-                            throw new IllegalArgumentException(name + " is deprecated and has no options, use " + key + "|... in graph.encoded_values");
-                        encodedValuesWithProps.putIfAbsent(key, new PMap());
-                    }
+                    String key = evStr.trim().split("\\|")[0];
+                    // a removed name like bike_road_access still works in custom models and path details
+                    if (!key.equals(EncodingManager.resolveAlias(key)))
+                        throw new IllegalArgumentException(key + " was removed, use " + EncodingManager.resolveAlias(key)
+                                + " in graph.encoded_values, see docs/migration/config-migration-11-12.md");
+                    if (encodedValuesWithProps.put(key, new PMap(evStr)) != null)
+                        throw new IllegalArgumentException("duplicate encoded value in config graph.encoded_values: " + key);
                 });
         return encodedValuesWithProps;
     }
