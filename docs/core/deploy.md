@@ -14,8 +14,8 @@ Increase the -Xmx/-Xms parameters of the command accordingly.
 You can reduce the memory requirements for the import step when you run the `import` command explicitly before the `server` command:
 
 ```
-java [options] -jar *.jar import config.yml
-java [options] -jar *.jar server config.yml # calls the import command implicitly, if not done before
+java --enable-native-access=ALL-UNNAMED [options] -jar *.jar import config.yml
+java --enable-native-access=ALL-UNNAMED [options] -jar *.jar server config.yml # calls the import command implicitly, if not done before
 ```
 
 A good estimation for the `-Xmx` value in the server command is "size of graph-cache minus the geometry file".
