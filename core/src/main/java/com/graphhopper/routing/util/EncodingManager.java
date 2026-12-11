@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -42,6 +43,8 @@ import java.util.stream.Collectors;
  * @author Nop
  */
 public class EncodingManager implements EncodedValueLookup {
+    private static final Map<String, String> ALIASES = Map.of("bike_road_access", "bike_access", "foot_road_access", "foot_access",
+            "hgv_road_access", "hgv_access");
     private final LinkedHashMap<String, EncodedValue> encodedValueMap;
     private final LinkedHashMap<String, EncodedValue> turnEncodedValueMap;
     private int bytesForFlags;
@@ -170,7 +173,15 @@ public class EncodingManager implements EncodedValueLookup {
     }
 
     public boolean hasEncodedValue(String key) {
-        return encodedValueMap.get(key) != null;
+        return encodedValueMap.get(resolveAlias(key)) != null;
+    }
+
+    /**
+     * @return the name of the encoded value that replaced the given, deprecated one: bike_road_access,
+     * foot_road_access and hgv_road_access are part of bike_access, foot_access and hgv_access, see VehicleAccess.
+     */
+    public static String resolveAlias(String key) {
+        return ALIASES.getOrDefault(key, key);
     }
 
     public boolean hasTurnEncodedValue(String key) {
@@ -249,7 +260,7 @@ public class EncodingManager implements EncodedValueLookup {
 
     @Override
     public <T extends EncodedValue> T getEncodedValue(String key, Class<T> encodedValueType) {
-        EncodedValue ev = encodedValueMap.get(key);
+        EncodedValue ev = encodedValueMap.get(resolveAlias(key));
         // todo: why do we not just return null when EV is missing? just like java.util.Map? -> https://github.com/graphhopper/graphhopper/pull/2561#discussion_r859770067
         if (ev == null)
             throw new IllegalArgumentException("Cannot find EncodedValue '" + key + "' in collection: " + encodedValueMap.keySet());

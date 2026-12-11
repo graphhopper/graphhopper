@@ -45,9 +45,9 @@ public abstract class AbstractGraphStorageTester {
     private final String locationParent = "./target/graphstorage";
     protected int defaultSize = 100;
     protected String defaultGraphLoc = "./target/graphstorage/default";
-    protected BooleanEncodedValue carAccessEnc = new SimpleBooleanEncodedValue("car_access", true);
+    protected BooleanEncodedValue carAccessEnc = new SimpleBooleanEncodedValue("car_open", true);
     protected DecimalEncodedValue carSpeedEnc = new DecimalEncodedValueImpl("car_speed", 5, 5, false);
-    protected BooleanEncodedValue footAccessEnc = new SimpleBooleanEncodedValue("foot_access", true);
+    protected BooleanEncodedValue footAccessEnc = new SimpleBooleanEncodedValue("foot_open", true);
     protected DecimalEncodedValue footSpeedEnc = new DecimalEncodedValueImpl("foot_speed", 4, 1, true);
     protected EncodingManager encodingManager = createEncodingManager();
 

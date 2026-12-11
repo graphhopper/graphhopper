@@ -1,9 +1,9 @@
 package com.graphhopper.routing.util;
 
-import com.graphhopper.routing.ev.BooleanEncodedValue;
+import com.graphhopper.routing.ev.EnumEncodedValue;
 import com.graphhopper.routing.ev.DecimalEncodedValue;
 import com.graphhopper.routing.ev.DecimalEncodedValueImpl;
-import com.graphhopper.routing.ev.SimpleBooleanEncodedValue;
+import com.graphhopper.routing.ev.VehicleAccess;
 import com.graphhopper.storage.BaseGraph;
 import com.graphhopper.util.EdgeIteratorState;
 import com.graphhopper.util.shapes.GHPoint;
@@ -18,7 +18,7 @@ class HeadingEdgeFilterTest {
     @Test
     public void getHeading() {
         GHPoint point = new GHPoint(55.67093, 12.577294);
-        BooleanEncodedValue carAccessEnc = new SimpleBooleanEncodedValue("car_access", true);
+        EnumEncodedValue<VehicleAccess> carAccessEnc = VehicleAccess.create("car");
         DecimalEncodedValue carSpeedEnc = new DecimalEncodedValueImpl("car_speed", 5, 5, false);
         EncodingManager em = EncodingManager.start().add(carAccessEnc).add(carSpeedEnc).build();
         BaseGraph g = new BaseGraph.Builder(em).create();

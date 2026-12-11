@@ -278,8 +278,17 @@ public class CustomModelParser {
             return sc.getClassLoader().loadClass("com.graphhopper.routing.weighting.custom.JaninoCustomWeightingHelperSubclass" + counter);
         } catch (Exception ex) {
             String errString = "Cannot compile expression";
-            throw new IllegalArgumentException(errString + ": " + ex.getMessage(), ex);
+            throw new IllegalArgumentException(errString + ": " + ex.getMessage() + getAccessHint(String.valueOf(ex.getMessage())), ex);
         }
+    }
+
+    private static String getAccessHint(String message) {
+        if (message.contains("Not a boolean expression") || message.contains(VehicleAccess.class.getName()) && message.contains("boolean"))
+            return ". Note that an access like car_access is no longer a boolean, use e.g. car_access == NO instead of !car_access or car_access == false";
+        if (message.contains("is neither a method, a field, nor a member class of \"" + VehicleAccess.class.getName()))
+            return ". Note that bike_road_access, foot_road_access and hgv_road_access are aliases of bike_access, foot_access and hgv_access"
+                    + " with the values " + Arrays.toString(VehicleAccess.values()) + ", e.g. MISSING, OTHER and DISCOURAGED do not exist";
+        return "";
     }
 
     public static List<String> findVariablesForEncodedValuesString(CustomModel model, NameValidator nameValidator, ClassHelper classHelper) {

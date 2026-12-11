@@ -125,26 +125,26 @@ class OSMTemporalAccessParserTest {
         way.setTag("highway", "primary");
         way.setTag("access", "no");
         way.setTag("vehicle:conditional", "yes @ (May - June)");
-        assertTrue(OSMTemporalAccessParser.hasPermissiveTemporalRestriction(way, 1, restrictionKeys, Set.of("yes")));
+        assertEquals("yes", OSMTemporalAccessParser.getPermissiveTemporalValue(way, 1, restrictionKeys, Set.of("yes")));
 
         way = new ReaderWay(0L);
         way.setTag("highway", "primary");
         way.setTag("vehicle", "no");
         way.setTag("access:conditional", "yes @ (May - June)");
-        assertTrue(OSMTemporalAccessParser.hasPermissiveTemporalRestriction(way, 1, restrictionKeys, Set.of("yes")));
+        assertEquals("yes", OSMTemporalAccessParser.getPermissiveTemporalValue(way, 1, restrictionKeys, Set.of("yes")));
         way.setTag("access:conditional", "private @ (May - June)");
-        assertFalse(OSMTemporalAccessParser.hasPermissiveTemporalRestriction(way, 1, restrictionKeys, Set.of("yes")));
-        assertTrue(OSMTemporalAccessParser.hasPermissiveTemporalRestriction(way, 1, restrictionKeys, Set.of("yes", "private")));
+        assertNull(OSMTemporalAccessParser.getPermissiveTemporalValue(way, 1, restrictionKeys, Set.of("yes")));
+        assertEquals("private", OSMTemporalAccessParser.getPermissiveTemporalValue(way, 1, restrictionKeys, Set.of("yes", "private")));
 
         way = new ReaderWay(0L);
         way.setTag("highway", "primary");
         way.setTag("access", "yes");
         way.setTag("vehicle:conditional", "no @ (May - June)");
-        assertFalse(OSMTemporalAccessParser.hasPermissiveTemporalRestriction(way, 1, restrictionKeys, Set.of("yes")));
+        assertNull(OSMTemporalAccessParser.getPermissiveTemporalValue(way, 1, restrictionKeys, Set.of("yes")));
 
         way = new ReaderWay(0L);
         way.setTag("highway", "primary");
         way.setTag("access:conditional", "yes @ weight < 3.5");
-        assertFalse(OSMTemporalAccessParser.hasPermissiveTemporalRestriction(way, 1, restrictionKeys, Set.of("yes")));
+        assertNull(OSMTemporalAccessParser.getPermissiveTemporalValue(way, 1, restrictionKeys, Set.of("yes")));
     }
 }

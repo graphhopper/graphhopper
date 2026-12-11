@@ -44,7 +44,7 @@ public class DefaultImportRegistry implements ImportRegistry {
             return ImportUnit.create(name, props -> GetOffBike.create(),
                     (lookup, pros) -> new OSMGetOffBikeParser(
                             lookup.getBooleanEncodedValue(GetOffBike.KEY),
-                            lookup.getBooleanEncodedValue("bike_access")
+                            lookup.getEnumEncodedValue("bike_access", VehicleAccess.class)
                     ), "bike_access");
         else if (RoadClass.KEY.equals(name))
             return ImportUnit.create(name, props -> RoadClass.create(),
@@ -61,25 +61,10 @@ public class DefaultImportRegistry implements ImportRegistry {
                     (lookup, props) -> new OSMRoadEnvironmentParser(
                             lookup.getEnumEncodedValue(RoadEnvironment.KEY, RoadEnvironment.class))
             );
-        else if (FootRoadAccess.KEY.equals(name))
-            return ImportUnit.create(name, props -> FootRoadAccess.create(),
-                    (lookup, props) -> OSMRoadAccessParser.forFoot(
-                            lookup.getEnumEncodedValue(FootRoadAccess.KEY, FootRoadAccess.class))
-            );
-        else if (BikeRoadAccess.KEY.equals(name))
-            return ImportUnit.create(name, props -> BikeRoadAccess.create(),
-                    (lookup, props) -> OSMRoadAccessParser.forBike(
-                            lookup.getEnumEncodedValue(BikeRoadAccess.KEY, BikeRoadAccess.class))
-            );
         else if (RoadAccess.KEY.equals(name))
             return ImportUnit.create(name, props -> RoadAccess.create(),
                     (lookup, props) -> OSMRoadAccessParser.forCar(
                             lookup.getEnumEncodedValue(RoadAccess.KEY, RoadAccess.class))
-            );
-        else if (HgvRoadAccess.KEY.equals(name))
-            return ImportUnit.create(name, props -> HgvRoadAccess.create(),
-                    (lookup, props) -> OSMRoadAccessParser.forHgv(
-                            lookup.getEnumEncodedValue(HgvRoadAccess.KEY, RoadAccess.class))
             );
         else if (MaxSpeed.KEY.equals(name))
             return ImportUnit.create(name, props -> MaxSpeed.create(),
@@ -242,7 +227,7 @@ public class DefaultImportRegistry implements ImportRegistry {
         else if (BusAccess.KEY.equals(name))
             return ImportUnit.create(name, props -> BusAccess.create(),
                     (lookup, props) -> new ModeAccessParser(OSMRoadAccessParser.toOSMRestrictions(TransportationMode.BUS),
-                            lookup.getBooleanEncodedValue(name), true, lookup.getBooleanEncodedValue(Roundabout.KEY),
+                            lookup.getEnumEncodedValue(name, VehicleAccess.class), true, lookup.getBooleanEncodedValue(Roundabout.KEY),
                             PMap.toSet(props.getString("allow", "")), PMap.toSet(props.getString("restrict", ""))),
                     "roundabout"
             );
@@ -250,7 +235,7 @@ public class DefaultImportRegistry implements ImportRegistry {
         else if (HovAccess.KEY.equals(name))
             return ImportUnit.create(name, props -> HovAccess.create(),
                     (lookup, props) -> new ModeAccessParser(OSMRoadAccessParser.toOSMRestrictions(TransportationMode.HOV),
-                            lookup.getBooleanEncodedValue(name), true, lookup.getBooleanEncodedValue(Roundabout.KEY),
+                            lookup.getEnumEncodedValue(name, VehicleAccess.class), true, lookup.getBooleanEncodedValue(Roundabout.KEY),
                             PMap.toSet(props.getString("allow", "")), PMap.toSet(props.getString("restrict", ""))),
                     "roundabout"
             );
@@ -284,7 +269,7 @@ public class DefaultImportRegistry implements ImportRegistry {
         else if (VehicleAccess.key("hgv").equals(name))
             return ImportUnit.create(name, props -> VehicleAccess.create("hgv"),
                     (lookup, props) -> new ModeAccessParser(OSMRoadAccessParser.toOSMRestrictions(TransportationMode.HGV),
-                            lookup.getBooleanEncodedValue(name), true, lookup.getBooleanEncodedValue(Roundabout.KEY),
+                            lookup.getEnumEncodedValue(name, VehicleAccess.class), true, lookup.getBooleanEncodedValue(Roundabout.KEY),
                             PMap.toSet(props.getString("allow", "")), PMap.toSet(props.getString("restrict", ""))),
                     "roundabout"
             );
@@ -297,14 +282,16 @@ public class DefaultImportRegistry implements ImportRegistry {
             throw new IllegalArgumentException("roads_access parser no longer necessary, see docs/migration/config-migration-08-09.md");
         else if (VehicleAccess.key("bike").equals(name))
             return ImportUnit.create(name, props -> VehicleAccess.create("bike"),
-                    BikeAccessParser::new,
+                    BikeAccessParser::create,
                     "roundabout"
             );
         else if (VehicleAccess.key("racingbike").equals(name) || VehicleAccess.key("mtb").equals(name))
             throw new IllegalArgumentException(name + " was removed, use bike_access, see docs/migration/config-migration-11-12.md");
         else if (VehicleAccess.key("foot").equals(name))
             return ImportUnit.create(name, props -> VehicleAccess.create("foot"),
-                    FootAccessParser::new);
+                    ModeAccessParser::createFoot,
+                    "roundabout"
+            );
 
         else if (VehicleSpeed.key("car").equals(name))
             return ImportUnit.create(name, props -> new DecimalEncodedValueImpl(

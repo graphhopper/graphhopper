@@ -7,6 +7,7 @@ import com.graphhopper.storage.IntsRef;
 import com.graphhopper.util.PMap;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -17,7 +18,7 @@ public class OSMGetOffBikeParserTest {
 
     public OSMGetOffBikeParserTest() {
         EncodingManager em = new EncodingManager.Builder().add(offBikeEnc).add(VehicleAccess.create("bike")).add(Roundabout.create()).build();
-        accessParser = new BikeAccessParser(em, new PMap());
+        accessParser = BikeAccessParser.create(em, new PMap());
         getOffParser = new OSMGetOffBikeParser(offBikeEnc, accessParser.getAccessEnc());
     }
 
@@ -123,6 +124,12 @@ public class OSMGetOffBikeParserTest {
         assertTrue(isGetOffBike(way));
         way.setTag("vehicle", "forestry;agricultural");
         assertTrue(isGetOffBike(way));
+
+        // for now no get off bike where the bike is pushed in both directions (as in 11.x)
+        way = new ReaderWay(1);
+        way.setTag("highway", "service");
+        way.setTag("vehicle", "delivery");
+        assertFalse(isGetOffBike(way));
     }
 
     @Test
@@ -130,15 +137,24 @@ public class OSMGetOffBikeParserTest {
         ReaderWay way = new ReaderWay(1);
         way.setTag("highway", "primary");
         way.setTag("oneway", "yes");
+        assertGetOffBike(way, false, true);
+        way.setTag("highway", "residential");
+        way.setTag("oneway", "-1");
+        assertGetOffBike(way, true, false);
 
+        // not pushed against the oneway of a ferry
+        way = new ReaderWay(1);
+        way.setTag("route", "ferry");
+        way.setTag("oneway", "yes");
+        assertGetOffBike(way, false, false);
+    }
+
+    private void assertGetOffBike(ReaderWay way, boolean fwd, boolean bwd) {
         EdgeIntAccess edgeIntAccess = new ArrayEdgeIntAccess(1);
-        int edgeId = 0;
-        IntsRef rel = new IntsRef(1);
-        accessParser.handleWayTags(edgeId, edgeIntAccess, way, new IntsRef(1));
-        getOffParser.handleWayTags(edgeId, edgeIntAccess, way, new IntsRef(1));
-
-        assertFalse(offBikeEnc.getBool(false, edgeId, edgeIntAccess));
-        assertTrue(offBikeEnc.getBool(true, edgeId, edgeIntAccess));
+        accessParser.handleWayTags(0, edgeIntAccess, way, new IntsRef(1));
+        getOffParser.handleWayTags(0, edgeIntAccess, way, new IntsRef(1));
+        assertEquals(fwd, offBikeEnc.getBool(false, 0, edgeIntAccess));
+        assertEquals(bwd, offBikeEnc.getBool(true, 0, edgeIntAccess));
     }
 
     private boolean isGetOffBike(ReaderWay way) {

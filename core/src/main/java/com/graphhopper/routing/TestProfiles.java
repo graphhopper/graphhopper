@@ -47,7 +47,7 @@ public class TestProfiles {
     public static Profile accessAndSpeed(String name, String vehicle) {
         Profile profile = new Profile(name);
         CustomModel customModel = new CustomModel().
-                addToPriority(If("!" + accessKey(vehicle), MULTIPLY, "0")).
+                addToPriority(If(closed(vehicle), MULTIPLY, "0")).
                 addToSpeed(If("true", LIMIT, vehicle + "_average_speed"));
         profile.setCustomModel(customModel);
         return profile;
@@ -60,14 +60,16 @@ public class TestProfiles {
     public static Profile accessSpeedAndPriority(String name, String vehicle) {
         Profile profile = new Profile(name);
         CustomModel customModel = new CustomModel().
-                addToPriority(If(accessKey(vehicle), MULTIPLY, vehicle + "_priority")).
-                addToPriority(Else(MULTIPLY, "0")).
+                addToPriority(If(closed(vehicle), MULTIPLY, "0")).
+                addToPriority(Else(MULTIPLY, vehicle + "_priority")).
                 addToSpeed(If("true", LIMIT, vehicle + "_average_speed"));
         profile.setCustomModel(customModel);
         return profile;
     }
 
-    private static String accessKey(String vehicle) {
-        return (vehicle.equals("mtb") || vehicle.equals("racingbike") ? "bike" : vehicle) + "_access";
+    // pushing a bike in one direction only (e.g. against a oneway) is excluded
+    private static String closed(String vehicle) {
+        String access = (vehicle.equals("mtb") || vehicle.equals("racingbike") ? "bike" : vehicle) + "_access";
+        return access + " == NO || " + access + " == DISMOUNT && backward_" + access + " != DISMOUNT";
     }
 }

@@ -32,7 +32,6 @@ public class BikeCustomModelTest {
     public void setup() {
         IntEncodedValue bikeRating = MtbRating.create();
         IntEncodedValue hikeRating = HikeRating.create();
-        EnumEncodedValue<BikeRoadAccess> bikeRA = BikeRoadAccess.create();
         em = new EncodingManager.Builder().
                 add(VehicleAccess.create("bike")).
                 add(VehicleSpeed.create("bike", 4, 2, false)).
@@ -51,23 +50,20 @@ public class BikeCustomModelTest {
                 add(Roundabout.create()).
                 add(Smoothness.create()).
                 add(RoadAccess.create()).
-                add(bikeRA).
-                add(FootRoadAccess.create()).
                 add(bikeRating).
                 add(hikeRating).build();
 
         parsers = new OSMParsers().
                 addWayTagParser(new OSMMtbRatingParser(bikeRating)).
                 addWayTagParser(new OSMHikeRatingParser(hikeRating)).
-                addWayTagParser(new BikeAccessParser(em, new PMap())).
+                addWayTagParser(BikeAccessParser.create(em, new PMap())).
                 addWayTagParser(new BikeAverageSpeedParser(em)).
                 addWayTagParser(new MountainBikeAverageSpeedParser(em)).
                 addWayTagParser(new RacingBikeAverageSpeedParser(em)).
                 addWayTagParser(new BikePriorityParser(em)).
                 addWayTagParser(new MountainBikePriorityParser(em)).
                 addWayTagParser(new RacingBikePriorityParser(em)).
-                addWayTagParser(new OSMBarrierParser(em.getEnumEncodedValue(Barrier.KEY, Barrier.class))).
-                addWayTagParser(OSMRoadAccessParser.forBike(bikeRA));
+                addWayTagParser(new OSMBarrierParser(em.getEnumEncodedValue(Barrier.KEY, Barrier.class)));
 
         parsers.addRelationTagParser(relConfig -> new OSMBikeNetworkTagParser(em.getEnumEncodedValue(BikeNetwork.KEY, RouteNetwork.class), relConfig, "bicycle")).
                 addRelationTagParser(relConfig -> new OSMBikeNetworkTagParser(em.getEnumEncodedValue(MtbNetwork.KEY, RouteNetwork.class), relConfig, "mtb"));
@@ -120,9 +116,39 @@ public class BikeCustomModelTest {
 
         way.clearTags();
         way.setTag("highway", "tertiary");
+        // only walking is allowed
         way.setTag("vehicle", "private");
         edge = createEdge(way);
-        assertEquals(0.1, p.getEdgeToPriorityMapping().get(edge, false), 0.01);
+        assertEquals(1, p.getEdgeToPriorityMapping().get(edge, false), 0.01);
+        assertEquals(4, p.getEdgeToSpeedMapping().get(edge, false), 0.01);
+
+        // pushed against a oneway with customers: avoided in both directions
+        way.clearTags();
+        way.setTag("highway", "residential");
+        way.setTag("access", "customers");
+        way.setTag("oneway", "yes");
+        edge = createEdge(way);
+        assertEquals(0.11, p.getEdgeToPriorityMapping().get(edge, false), 0.001);
+        assertEquals(0.055, p.getEdgeToPriorityMapping().get(edge, true), 0.001);
+    }
+
+    @Test
+    public void testPushingAgainstOneway() {
+        ReaderWay way = new ReaderWay(0L);
+        way.setTag("highway", "residential");
+        way.setTag("oneway", "yes");
+        EdgeIteratorState edge = createEdge(way);
+        CustomWeighting.Config p = CustomModelParser.createWeightingConfig(GHUtility.loadCustomModelFromJar("bike.json"), em);
+        assertEquals(1.1, p.getEdgeToPriorityMapping().get(edge, false), 0.01);
+        assertEquals(0.55, p.getEdgeToPriorityMapping().get(edge, true), 0.01);
+        assertEquals(18, p.getEdgeToSpeedMapping().get(edge, false), 0.01);
+        assertEquals(6, p.getEdgeToSpeedMapping().get(edge, true), 0.01);
+
+        p = CustomModelParser.createWeightingConfig(GHUtility.loadCustomModelFromJar("racingbike.json"), em);
+        assertEquals(0.9, p.getEdgeToPriorityMapping().get(edge, false), 0.01);
+        assertEquals(0.45, p.getEdgeToPriorityMapping().get(edge, true), 0.01);
+        assertEquals(28, p.getEdgeToSpeedMapping().get(edge, false), 0.01);
+        assertEquals(5, p.getEdgeToSpeedMapping().get(edge, true), 0.01);
     }
 
     @Test

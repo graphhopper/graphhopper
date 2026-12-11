@@ -687,6 +687,10 @@ public class GraphHopper {
                 .filter(evStr -> !evStr.isBlank())
                 .forEach(evStr -> {
                     String key = evStr.trim().split("\\|")[0];
+                    // a removed name like bike_road_access still works in custom models and path details
+                    if (!key.equals(EncodingManager.resolveAlias(key)))
+                        throw new IllegalArgumentException(key + " was removed, use " + EncodingManager.resolveAlias(key)
+                                + " in graph.encoded_values, see docs/migration/config-migration-11-12.md");
                     if (encodedValuesWithProps.put(key, new PMap(evStr)) != null)
                         throw new IllegalArgumentException("duplicate encoded value in config graph.encoded_values: " + key);
                 });
@@ -868,11 +872,12 @@ public class GraphHopper {
 
     protected void prepareImport() {
         Map<String, PMap> encodedValuesWithProps = parseEncodedValueString(encodedValuesString);
-        NameValidator nameValidator = s -> importRegistry.createImportUnit(s) != null;
+        NameValidator nameValidator = s -> importRegistry.createImportUnit(EncodingManager.resolveAlias(s)) != null;
         Set<String> missing = new LinkedHashSet<>();
         profilesByName.values().
                 forEach(profile -> CustomModelParser.findVariablesForEncodedValuesString(profile.getCustomModel(), nameValidator, s -> "").
-                        forEach(var -> {
+                        forEach(alias -> {
+                            String var = EncodingManager.resolveAlias(alias);
                             if (!encodedValuesWithProps.containsKey(var)) missing.add(var);
                             encodedValuesWithProps.putIfAbsent(var, new PMap());
                         }));
@@ -957,7 +962,7 @@ public class GraphHopper {
     private void calculateSoftblocks1(RoadAccess access) {
         BooleanEncodedValue isSoftblockedAtEntry = encodingManager.getBooleanEncodedValue(IsSoftblockedAtEntry.KEY);
         EnumEncodedValue<RoadAccess> roadAccess = encodingManager.getEnumEncodedValue(RoadAccess.KEY, RoadAccess.class);
-        BooleanEncodedValue carAccess = encodingManager.getBooleanEncodedValue(VehicleAccess.key("car"));
+        EnumEncodedValue<VehicleAccess> carAccess = encodingManager.getEnumEncodedValue(VehicleAccess.key("car"), VehicleAccess.class);
 
         logger.info("Setting {}-captured edges to {}", access, access);
         EdgeBasedTarjanSCC.findComponentsStreaming(baseGraph,
@@ -1020,9 +1025,9 @@ public class GraphHopper {
         logger.info("Done.");
     }
 
-    private static boolean needsSoftblock(EdgeIterator edgeIterator, EnumEncodedValue<RoadAccess> roadAccess, BooleanEncodedValue carAccess) {
+    private static boolean needsSoftblock(EdgeIterator edgeIterator, EnumEncodedValue<RoadAccess> roadAccess, EnumEncodedValue<VehicleAccess> carAccess) {
         while (edgeIterator.next()) {
-            if (edgeIterator.get(carAccess) && edgeIterator.get(roadAccess) != RoadAccess.DESTINATION) {
+            if (edgeIterator.get(carAccess) != VehicleAccess.NO && edgeIterator.get(roadAccess) != RoadAccess.DESTINATION) {
                 return true;
             }
         }

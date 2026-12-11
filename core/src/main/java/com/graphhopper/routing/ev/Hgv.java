@@ -24,7 +24,7 @@ import com.graphhopper.util.Helper;
  * YES. But some have restrictions like "accessible only for customers" or when delivering. Unknown tags will get the
  * value OTHER. The NO value does not permit any access.
  *
- * @deprecated use {@link HgvRoadAccess} instead, which also considers motor_vehicle, vehicle and access
+ * @deprecated use hgv_access instead, see {@link VehicleAccess}, which also considers motor_vehicle, vehicle and access
  */
 @Deprecated
 public enum Hgv {

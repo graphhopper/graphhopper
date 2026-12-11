@@ -102,25 +102,20 @@ public class OSMTemporalAccessParser implements TagParser {
     }
 
     /**
-     * This method checks the conditional restrictions starting from firstIndex and returns
-     * true if the access value is in the "accepted" collection AND the conditional value describes
-     * a time (e.g. date, time or interval).
+     * This method checks the conditional restrictions starting from firstIndex and returns the access value
+     * if it is in the "accepted" collection AND the conditional value describes a time (e.g. date, time or
+     * interval), otherwise null.
      */
-    public static boolean hasPermissiveTemporalRestriction(ReaderWay way, int firstIndex,
-                                                           List<String> restrictionKeys, Collection<String> accepted) {
+    public static String getPermissiveTemporalValue(ReaderWay way, int firstIndex,
+                                                    List<String> restrictionKeys, Collection<String> accepted) {
         for (int i = firstIndex; i >= 0; i--) {
             String value = way.getTag(restrictionKeys.get(i) + ":conditional");
-            if (acceptedAndInRange(value, accepted)) return true;
+            if (value == null) continue;
+            String[] strs = value.split("@");
+            if (strs.length == 2 && accepted.contains(strs[0].trim()) && hasTemporalSpec(strs[1]))
+                return strs[0].trim();
         }
-        return false;
-    }
-
-    private static boolean acceptedAndInRange(String value, Collection<String> accepted) {
-        if (value == null) return false;
-        String[] strs = value.split("@");
-        if (strs.length == 2)
-            return accepted.contains(strs[0].trim()) && hasTemporalSpec(strs[1]);
-        return false;
+        return null;
     }
 
     // An OSM conditional is temporal if it mentions any of: a time-of-day range, an OSM

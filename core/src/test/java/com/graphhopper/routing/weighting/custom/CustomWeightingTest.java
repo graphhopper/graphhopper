@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class CustomWeightingTest {
     BaseGraph graph;
     DecimalEncodedValue avSpeedEnc;
-    BooleanEncodedValue accessEnc;
+    EnumEncodedValue<VehicleAccess> accessEnc;
     DecimalEncodedValue maxSpeedEnc;
     EnumEncodedValue<RoadClass> roadClassEnc;
     EncodingManager encodingManager;
