@@ -600,22 +600,12 @@ public class PathTest {
         assertEquals(1, details.size());
 
         List<PathDetail> intersectionDetails = details.get(INTERSECTION);
-        assertEquals(4, intersectionDetails.size());
-
-        Map<String, Object> intersectionMap = new HashMap<>();
-        intersectionMap.put("out", 0);
-        intersectionMap.put("entries", List.of(true));
-        intersectionMap.put("bearings", List.of(90));
-
-        assertEquals(intersectionMap, intersectionDetails.get(0).getValue());
-
-        intersectionMap.clear();
-        intersectionMap.put("out", 0);
-        intersectionMap.put("in", 1);
-        intersectionMap.put("entries", List.of(true, false));
-        intersectionMap.put("bearings", List.of(90, 270));
-
-        assertEquals(intersectionMap, intersectionDetails.get(1).getValue());
+        // nodes 2 and 3 are skipped as the road just continues there
+        assertEquals(2, intersectionDetails.size());
+        assertEquals(Map.of("out", 0, "entries", List.of(true), "bearings", List.of(90)), intersectionDetails.get(0).getValue());
+        assertEquals(3, intersectionDetails.get(0).getLast());
+        assertEquals(Map.of("in", 1, "out", 2, "entries", List.of(true, false, true), "bearings", List.of(31, 149, 293)),
+                intersectionDetails.get(1).getValue());
     }
 
     @Test

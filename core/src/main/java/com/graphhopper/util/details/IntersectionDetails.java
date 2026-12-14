@@ -24,7 +24,6 @@ import com.graphhopper.storage.NodeAccess;
 import com.graphhopper.util.*;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -32,7 +31,8 @@ import java.util.stream.Collectors;
 import static com.graphhopper.util.Parameters.Details.INTERSECTION;
 
 /**
- * Calculate the intersections for a route. Every change of the edge id is considered an intersection.
+ * Calculate the intersections for a route. Every change of the edge id is considered an intersection, except if
+ * there is no other edge at the node, i.e. the road just continues.
  * <p>
  * The format is inspired by the format that is consumed by Maplibre Navigation SDK.
  * <p>
@@ -47,6 +47,7 @@ import static com.graphhopper.util.Parameters.Details.INTERSECTION;
 public class IntersectionDetails extends AbstractPathDetailsBuilder {
 
     private int fromEdge = -1;
+    private boolean fromBarrierEdge = false;
 
     private Map<String, Object> intersectionMap = null;
 
@@ -66,9 +67,6 @@ public class IntersectionDetails extends AbstractPathDetailsBuilder {
     public boolean isEdgeDifferentToLastEdge(EdgeIteratorState edge) {
         int toEdge = edgeId(edge);
         if (toEdge != fromEdge) {
-            // Important to create a new map and not to clean the old map!
-            intersectionMap = new HashMap<>();
-
             List<IntersectionValues> intersectingEdges = new ArrayList<>();
 
             int baseNode = edge.getBaseNode();
@@ -93,15 +91,32 @@ public class IntersectionDetails extends AbstractPathDetailsBuilder {
                 intersectingEdges.add(intersectionValues);
             }
 
+            // skip nodes where the road just continues, i.e. there is no other edge than the one we come from and
+            // the one we go to. Barrier nodes are kept (the barrier edge has identical base and adjacent node location).
+            boolean barrierEdge = isBarrierEdge(edge);
+            boolean skip = fromEdge >= 0 && !barrierEdge && !fromBarrierEdge
+                    && intersectingEdges.stream().allMatch(v -> v.in || v.out);
+            fromBarrierEdge = barrierEdge;
+            if (skip) {
+                fromEdge = toEdge;
+                return false;
+            }
+
             intersectingEdges = intersectingEdges.stream().
                 sorted((x, y) -> Integer.compare(x.bearing, y.bearing)).collect(Collectors.toList());
 
+            // Important to create a new map and not to clean the old map!
             intersectionMap = IntersectionValues.createIntersection(intersectingEdges);
 
             fromEdge = toEdge;
             return true;
         }
         return false;
+    }
+
+    private boolean isBarrierEdge(EdgeIteratorState edge) {
+        return nodeAccess.getLat(edge.getBaseNode()) == nodeAccess.getLat(edge.getAdjNode())
+                && nodeAccess.getLon(edge.getBaseNode()) == nodeAccess.getLon(edge.getAdjNode());
     }
 
     private int calculateBearing(double startLat, double startLon, EdgeIteratorState tmpEdge) {
