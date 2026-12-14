@@ -36,4 +36,11 @@ public class GtfsHelperTest {
             expected = expected.plusDays(1);
         }
     }
+
+    @Test
+    public void localDateTimeFromDateDropsSeconds() {
+        LocalDateTime time = LocalDateTime.of(2024, 12, 31, 23, 59, 30, 500_000_000);
+        Date date = Date.from(time.atZone(ZoneId.systemDefault()).toInstant());
+        assertEquals(LocalDateTime.of(2024, 12, 31, 23, 59), GtfsHelper.localDateTimeFromDate(date));
+    }
 }
