@@ -32,11 +32,10 @@ import static com.graphhopper.routing.util.parsers.OSMTemporalAccessParser.getPe
  */
 class AccessResolver {
     static final Set<String> INTENDED = Set.of("yes", "designated", "official", "permissive");
-    // access with a purpose: restricted unless the mode allows the value, see ModeAccessParser.Options.allow
-    static final Set<String> PURPOSE = Set.of("destination", "customers", "delivery", "private", "permit", "service", "military");
+    // restricted unless the mode allows the value, see ModeAccessParser.Options.allow
     static final Set<String> RESTRICTED = Set.of("no", "restricted", "emergency", "agricultural", "forestry",
             "destination", "customers", "delivery", "private", "permit", "service", "military");
-    private static final Set<String> ADDITIONAL_USES = Set.of("agricultural", "forestry");
+    static final Set<String> ADDITIONAL_USES = Set.of("agricultural", "forestry");
     private static final Map<String, String> MOTORROAD_DEFAULTS = Map.of("foot", "no", "bicycle", "no");
     static final Map<String, Map<String, String>> HIGHWAY_TYPE_DEFAULTS;
     static final Map<String, Map<String, String>> BARRIER_TYPE_DEFAULTS;

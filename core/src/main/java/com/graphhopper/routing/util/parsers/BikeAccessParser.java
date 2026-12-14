@@ -13,8 +13,8 @@ import java.util.function.Function;
 
 import static com.graphhopper.routing.ev.VehicleAccess.DISMOUNT;
 import static com.graphhopper.routing.ev.VehicleAccess.NO;
+import static com.graphhopper.routing.util.parsers.AccessResolver.ADDITIONAL_USES;
 import static com.graphhopper.routing.util.parsers.AccessResolver.INTENDED;
-import static com.graphhopper.routing.util.parsers.AccessResolver.PURPOSE;
 
 /**
  * Writes the bike access: the value of the riding mode, and DISMOUNT where riding is restricted (also against a
@@ -34,20 +34,20 @@ public class BikeAccessParser implements TagParser {
         this.roundaboutEnc = roundaboutEnc;
         riding = new ModeAccessParser(accessEnc, roundaboutEnc, options);
         resolver = riding.getResolver();
+        Options walkingOptions = Options.foot();
         // private and co. are not opened by getting off
-        Set<String> restrict = new HashSet<>(PURPOSE);
-        restrict.retainAll(options.getRestricted());
-        Options walkingOptions = Options.foot().allow(Set.of(), restrict);
+        Set<String> restrict = new HashSet<>(options.getRestricted());
+        restrict.removeAll(ADDITIONAL_USES);
+        Set<String> allow = new HashSet<>(options.getAllowed());
+        allow.retainAll(walkingOptions.getRestricted());
+        walkingOptions.allow(allow, restrict);
         // a cycleway is walked with the bike, e.g. against its oneway
         Function<ReaderWay, Map<String, String>> footDefaults = walkingOptions.impliedDefaults;
         walkingOptions.impliedDefaults(way -> {
             Map<String, String> defaults = footDefaults.apply(way);
             return way.hasTag("highway", "cycleway") && defaults.equals(Map.of("access", "no")) ? Map.of() : defaults;
         });
-        Set<String> allow = new HashSet<>(PURPOSE);
-        allow.retainAll(options.getAllowed());
-        allow.retainAll(walkingOptions.getRestricted());
-        walking = new ModeAccessParser(null, roundaboutEnc, walkingOptions.allow(allow, Set.of()));
+        walking = new ModeAccessParser(null, roundaboutEnc, walkingOptions);
     }
 
     public static BikeAccessParser create(EncodedValueLookup lookup, PMap properties) {

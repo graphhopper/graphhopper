@@ -12,7 +12,6 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 import static com.graphhopper.routing.util.parsers.AccessResolver.INTENDED;
-import static com.graphhopper.routing.util.parsers.AccessResolver.PURPOSE;
 import static com.graphhopper.routing.util.parsers.AccessResolver.RESTRICTED;
 
 /**
@@ -132,9 +131,8 @@ public class ModeAccessParser implements TagParser {
         }
 
         /**
-         * Moves the given values from restricted to allowed (allow) or adds them to restricted (restrict). The
-         * values with a purpose (destination, customers, delivery, private, permit, service, military) can be
-         * moved both ways.
+         * Moves the given values from restricted to allowed (allow) or adds them to restricted (restrict),
+         * except yes, designated, official and permissive.
          */
         public Options allow(Set<String> allow, Set<String> restrict) {
             Set<String> allowed = new HashSet<>(this.allowed), restricted = new HashSet<>(this.restricted);
@@ -145,7 +143,7 @@ public class ModeAccessParser implements TagParser {
                     throw new IllegalArgumentException("cannot allow '" + value + "' — not a known restricted value");
             }
             for (String value : restrict) {
-                if (allowed.contains(value) && !PURPOSE.contains(value))
+                if (INTENDED.contains(value))
                     throw new IllegalArgumentException("cannot restrict '" + value + "' — it is an allowed value");
                 allowed.remove(value);
                 restricted.add(value);
