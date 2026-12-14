@@ -1,0 +1,30 @@
+graphhopper:
+  datareader.file: reader-gtfs/files/beatty.osm
+  gtfs.file: reader-gtfs/files/newyear-feed
+  graph.location: graphs/newyear
+
+  import.osm.ignored_highways: ""
+  graph.encoded_values: foot_access, foot_priority, foot_average_speed, hike_rating, foot_road_access, sidewalk, mtb_rating, road_environment, ferry_speed
+
+  profiles:
+    - name: foot
+      custom_model_files:
+        - foot.json
+
+server:
+  application_connectors:
+    - type: http
+      port: 8989
+      bind_host: 0.0.0.0
+  request_log:
+    appenders: []
+  admin_connectors:
+    - type: http
+      port: 8990
+      bind_host: localhost
+
+logging:
+  appenders:
+    - type: console
+      time_zone: UTC
+      log_format: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
