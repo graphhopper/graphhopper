@@ -159,38 +159,45 @@ class AccessResolver {
      * @param firstIndex the index of the first restriction key to consider
      */
     Result findDecidingValue(ReaderWay way, int firstIndex) {
-        Map<String, String> defaults = impliedDefaults.apply(way);
+        return findDecidingValue(key -> way.getTag(key), impliedDefaults.apply(way),
+                key -> conditions == null ? null : conditions.getConditionalValue(way, key), firstIndex);
+    }
+
+    private Result findDecidingValue(Function<String, String> tags, Map<String, String> defaults,
+                                     Function<String, String> conditionals, int firstIndex) {
         Result impliedAllowed = null;
         for (int i = firstIndex; i < restrictionKeys.size(); i++) {
             String key = restrictionKeys.get(i);
             // a conditional of the same key beats its plain value, e.g. hgv:conditional=no @ (weight > 7.5) and hgv=yes
-            String conditional = conditions == null ? null : conditions.getConditionalValue(way, key);
+            String conditional = conditionals.apply(key);
             // none @ destination lifts a restriction like yes
             if ("none".equals(conditional)) conditional = "yes";
             if (conditional != null && (allowed.contains(conditional) || restricted.contains(conditional)))
                 return new Result(conditional, i);
-            String explicit = recognized(way.getTag(key));
-            // vehicle=no on a cycleway or busway is about the other vehicles, only access closes it
-            if ("no".equals(explicit) && impliedAllowed != null && "designated".equals(impliedAllowed.value())
-                    && i < restrictionKeys.size() - 1)
-                continue;
-            if (explicit != null)
-                // e.g. cycleway and access=yes or vehicle=agricultural (allowed in addition) stays designated,
-                // but path (implied bicycle=yes) and access=agricultural is agricultural
-                return impliedAllowed != null && (INTENDED.contains(explicit)
-                        || ADDITIONAL_USES.contains(explicit) && "designated".equals(impliedAllowed.value()))
-                        ? impliedAllowed : new Result(explicit, i);
-            // unknown value — fall through to implied default for same key, then keep looking
-            String implied = defaults.get(key);
-            if (implied == null) continue;
-            // e.g. busway: the implied bus=designated beats the implied access=no
-            if (impliedAllowed != null) break;
-            if (!allowed.contains(implied))
-                return new Result(implied, i);
-            // e.g. cycleway and access=no: the implied bicycle=designated does not open the way
-            impliedAllowed = new Result(implied, i);
+            String explicit = recognized(tags.apply(key));
+            if (explicit != null) {
+                if (impliedAllowed == null || overrules(key, explicit, impliedAllowed.value)) return new Result(explicit, i);
+                if (!"no".equals(explicit)) return impliedAllowed;
+            } else if (defaults.containsKey(key)) {
+                // e.g. busway: the implied bus=designated beats the implied access=no
+                if (impliedAllowed != null) return impliedAllowed;
+                Result implied = new Result(defaults.get(key), i);
+                if (!allowed.contains(implied.value)) return implied;
+                impliedAllowed = implied;
+            }
         }
         return impliedAllowed == null ? Result.NONE : impliedAllowed;
+    }
+
+    /**
+     * @return true if the explicit value of a less specific key beats the implied one, e.g. for a cycleway (implied
+     * bicycle=designated) access=no does, but access=yes or vehicle=no does not
+     */
+    private static boolean overrules(String key, String explicit, String implied) {
+        if (INTENDED.contains(explicit)) return false;
+        if (!"designated".equals(implied)) return true;
+        // agricultural is allowed in addition and vehicle=no on a cycleway or busway is about the other vehicles
+        return !ADDITIONAL_USES.contains(explicit) && (!"no".equals(explicit) || "access".equals(key));
     }
 
     /**
@@ -208,18 +215,7 @@ class AccessResolver {
     String findBarrierValue(Map<String, Object> nodeTags) {
         String barrierValue = nodeTags.containsKey("barrier") ? (String) nodeTags.get("barrier") : "";
         Map<String, String> defaults = barrierDefaults.getOrDefault(barrierValue, Map.of());
-        String impliedAllowed = null;
-        for (String key : restrictionKeys) {
-            String explicit = recognized((String) nodeTags.get(key));
-            // like for ways: e.g. the implied foot=yes of a chain does not open it if access=no
-            if (explicit != null) return impliedAllowed != null && INTENDED.contains(explicit) ? impliedAllowed : explicit;
-            String implied = defaults.get(key);
-            if (implied == null) continue;
-            if (impliedAllowed != null) break;
-            if (!allowed.contains(implied)) return implied;
-            impliedAllowed = implied;
-        }
-        return impliedAllowed == null ? "" : impliedAllowed;
+        return findDecidingValue(key -> (String) nodeTags.get(key), defaults, key -> null, 0).value;
     }
 
     /**
