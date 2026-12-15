@@ -43,15 +43,11 @@ public enum Sidewalk {
         return Helper.toLowerCase(super.toString());
     }
 
+    private static final EnumLookup<Sidewalk> LOOKUP = new EnumLookup<>(values());
+
     public static Sidewalk find(String name) {
-        if (Helper.isEmpty(name))
-            return MISSING;
-        if ("none".equals(name))
+        if ("none".equalsIgnoreCase(name))
             return NO;
-        try {
-            return Sidewalk.valueOf(Helper.toUpperCase(name));
-        } catch (IllegalArgumentException ex) {
-            return MISSING;
-        }
+        return LOOKUP.getOrDefault(name, MISSING);
     }
 }

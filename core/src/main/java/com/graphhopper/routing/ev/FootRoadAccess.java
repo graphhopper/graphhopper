@@ -33,15 +33,13 @@ public enum FootRoadAccess {
         return Helper.toLowerCase(super.toString());
     }
 
+    private static final EnumLookup<FootRoadAccess> LOOKUP = new EnumLookup<>(values());
+
     public static FootRoadAccess find(String name) {
         if (name == null || name.isEmpty())
             return MISSING;
         if (name.equalsIgnoreCase("permit") || name.equalsIgnoreCase("customers"))
             return PRIVATE;
-        try {
-            return FootRoadAccess.valueOf(Helper.toUpperCase(name));
-        } catch (IllegalArgumentException ex) {
-            return YES;
-        }
+        return LOOKUP.getOrDefault(name, YES);
     }
 }

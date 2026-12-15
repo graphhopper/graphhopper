@@ -40,16 +40,12 @@ public enum RoadAccess {
         return Helper.toLowerCase(super.toString());
     }
 
+    private static final EnumLookup<RoadAccess> LOOKUP = new EnumLookup<>(values());
+
     public static RoadAccess find(String name) {
-        if (name == null)
-            return YES;
         if (name.equalsIgnoreCase("permit") || name.equalsIgnoreCase("service"))
             return PRIVATE;
-        try {
-            // public and permissive will be converted into "yes"
-            return RoadAccess.valueOf(Helper.toUpperCase(name));
-        } catch (IllegalArgumentException ex) {
-            return YES;
-        }
+        // public and permissive will be converted into "yes"
+        return LOOKUP.getOrDefault(name, YES);
     }
 }

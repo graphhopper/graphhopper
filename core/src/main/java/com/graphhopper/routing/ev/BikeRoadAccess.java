@@ -33,6 +33,8 @@ public enum BikeRoadAccess {
         return Helper.toLowerCase(super.toString());
     }
 
+    private static final EnumLookup<BikeRoadAccess> LOOKUP = new EnumLookup<>(values());
+
     public static BikeRoadAccess find(String name) {
         if (name == null || name.isEmpty())
             return MISSING;
@@ -40,10 +42,6 @@ public enum BikeRoadAccess {
             return PRIVATE;
         if (name.equalsIgnoreCase("forestry") || name.equalsIgnoreCase("agricultural"))
             return DISMOUNT;
-        try {
-            return BikeRoadAccess.valueOf(Helper.toUpperCase(name));
-        } catch (IllegalArgumentException ex) {
-            return YES;
-        }
+        return LOOKUP.getOrDefault(name, YES);
     }
 }

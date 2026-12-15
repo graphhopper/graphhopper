@@ -43,21 +43,14 @@ public enum Cycleway {
         return Helper.toLowerCase(super.toString());
     }
 
+    private static final EnumLookup<Cycleway> LOOKUP = new EnumLookup<>(values());
+
     public static Cycleway find(String name) {
-        if (Helper.isEmpty(name))
-            return MISSING;
-        switch (name) {
-            case "sidepath":
-                return SEPARATE;
-            case "crossing":
-                return TRACK;
-            case "share_busway", "shared":
-                return SHARED_LANE;
-        }
-        try {
-            return Cycleway.valueOf(Helper.toUpperCase(name));
-        } catch (IllegalArgumentException ex) {
-            return MISSING;
-        }
+        return switch (name) {
+            case "sidepath" -> SEPARATE;
+            case "crossing" -> TRACK;
+            case "share_busway", "shared" -> SHARED_LANE;
+            default -> LOOKUP.getOrDefault(name, MISSING);
+        };
     }
 }
