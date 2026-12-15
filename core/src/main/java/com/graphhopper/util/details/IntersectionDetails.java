@@ -86,7 +86,8 @@ public class IntersectionDetails extends AbstractPathDetailsBuilder {
                 IntersectionValues intersectionValues = new IntersectionValues();
                 intersectionValues.bearing = calculateBearing(startLat, startLon, tmpEdge);
                 intersectionValues.in = edgeId(tmpEdge) == fromEdge;
-                intersectionValues.out = edgeId(tmpEdge) == edgeId(edge);
+                // compare the edge key as at a virtual node both virtual edges have the same original edge
+                intersectionValues.out = tmpEdge.getEdgeKey() == edge.getEdgeKey();
                 // The in edge is always false, this means that u-turns are not considered as possible turning option
                 intersectionValues.entry = !intersectionValues.in && Double.isFinite(weighting.calcEdgeWeight(tmpEdge, false))
                         && (fromEdge < 0 || Double.isFinite(weighting.calcTurnWeight(fromEdge, baseNode, edgeId(tmpEdge))));

@@ -20,6 +20,7 @@ package com.graphhopper.routing;
 import com.carrotsearch.hppc.IntArrayList;
 import com.graphhopper.reader.ReaderWay;
 import com.graphhopper.routing.ev.*;
+import com.graphhopper.routing.querygraph.QueryGraph;
 import com.graphhopper.routing.util.AllEdgesIterator;
 import com.graphhopper.routing.util.EncodingManager;
 import com.graphhopper.routing.util.TransportationMode;
@@ -31,6 +32,7 @@ import com.graphhopper.routing.weighting.Weighting;
 import com.graphhopper.storage.BaseGraph;
 import com.graphhopper.storage.Graph;
 import com.graphhopper.storage.NodeAccess;
+import com.graphhopper.storage.index.Snap;
 import com.graphhopper.util.*;
 import com.graphhopper.util.details.PathDetail;
 import com.graphhopper.util.details.PathDetailsBuilderFactory;
@@ -644,6 +646,27 @@ public class PathTest {
                 List.of(INTERSECTION), new PathDetailsBuilderFactory(), 0, pathDetailGraph).get(INTERSECTION);
         assertEquals(Map.of("in", 1, "out", 2, "entries", List.of(false, false, true), "bearings", List.of(31, 149, 293)),
                 intersectionDetails.get(3).getValue());
+    }
+
+    @Test
+    public void testIntersectionDetailsOutAtVirtualNode() {
+        Snap snap = new Snap(52.514, 13.3485);
+        snap.setClosestEdge(pathDetailGraph.getEdgeIteratorState(0, 2));
+        snap.setWayIndex(0);
+        snap.setSnappedPosition(Snap.Position.EDGE);
+        snap.calcSnappedPoint(DistanceCalcEarth.DIST_EARTH);
+        QueryGraph queryGraph = QueryGraph.create(pathDetailGraph.getBaseGraph(), snap);
+        Weighting weighting = queryGraph.wrapWeighting(new SpeedWeighting(carAvSpeedEnc));
+
+        for (int target : new int[]{3, 1}) {
+            Path p = new Dijkstra(queryGraph, weighting, TraversalMode.NODE_BASED).calcPath(snap.getClosestNode(), target);
+            assertTrue(p.isFound());
+            List<PathDetail> intersectionDetails = PathDetailsFromEdges.calcDetails(p, carManager, weighting,
+                    List.of(INTERSECTION), new PathDetailsBuilderFactory(), 0, queryGraph).get(INTERSECTION);
+            // both virtual edges belong to the same original edge, 'out' must be the one of the path
+            assertEquals(Map.of("out", target == 3 ? 0 : 1, "entries", List.of(true, true), "bearings", List.of(90, 270)),
+                    intersectionDetails.get(0).getValue());
+        }
     }
 
     @Test
