@@ -32,8 +32,20 @@ public enum Toll {
         return new EnumEncodedValue<>(KEY, Toll.class, true);
     }
 
+    private static final EnumLookup<Toll> LOOKUP = new EnumLookup<>(values());
+
     @Override
     public String toString() {
         return Helper.toLowerCase(super.toString());
+    }
+
+    public static Toll find(String name) {
+        if ("yes".equalsIgnoreCase(name)) {
+            return Toll.ALL;
+        }
+        if ("no".equalsIgnoreCase(name)) {
+            return Toll.NO;
+        }
+        return LOOKUP.getOrDefault(name, MISSING);
     }
 }
