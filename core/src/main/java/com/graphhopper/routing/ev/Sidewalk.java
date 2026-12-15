@@ -17,6 +17,8 @@
  */
 package com.graphhopper.routing.ev;
 
+import java.util.Map;
+
 import com.graphhopper.util.Helper;
 
 /**
@@ -43,11 +45,10 @@ public enum Sidewalk {
         return Helper.toLowerCase(super.toString());
     }
 
-    private static final EnumLookup<Sidewalk> LOOKUP = new EnumLookup<>(values());
+    private static final EnumLookup<Sidewalk> LOOKUP = new EnumLookup<>(values(),
+            Map.of("none", NO));
 
     public static Sidewalk find(String name) {
-        if ("none".equalsIgnoreCase(name))
-            return NO;
         return LOOKUP.getOrDefault(name, MISSING);
     }
 }

@@ -17,6 +17,8 @@
  */
 package com.graphhopper.routing.ev;
 
+import java.util.Map;
+
 import com.graphhopper.util.Helper;
 
 /**
@@ -40,11 +42,10 @@ public enum RoadAccess {
         return Helper.toLowerCase(super.toString());
     }
 
-    private static final EnumLookup<RoadAccess> LOOKUP = new EnumLookup<>(values());
+    private static final EnumLookup<RoadAccess> LOOKUP = new EnumLookup<>(values(),
+            Map.of("permit", PRIVATE, "service", PRIVATE));
 
     public static RoadAccess find(String name) {
-        if (name.equalsIgnoreCase("permit") || name.equalsIgnoreCase("service"))
-            return PRIVATE;
         // public and permissive will be converted into "yes"
         return LOOKUP.getOrDefault(name, YES);
     }

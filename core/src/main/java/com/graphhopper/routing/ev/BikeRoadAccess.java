@@ -17,6 +17,8 @@
  */
 package com.graphhopper.routing.ev;
 
+import java.util.Map;
+
 import com.graphhopper.util.Helper;
 
 public enum BikeRoadAccess {
@@ -33,15 +35,15 @@ public enum BikeRoadAccess {
         return Helper.toLowerCase(super.toString());
     }
 
-    private static final EnumLookup<BikeRoadAccess> LOOKUP = new EnumLookup<>(values());
+    private static final EnumLookup<BikeRoadAccess> LOOKUP = new EnumLookup<>(values(),
+            Map.of("permit", PRIVATE,
+                    "customers", PRIVATE,
+                    "forestry", DISMOUNT,
+                    "agricultural", DISMOUNT));
 
     public static BikeRoadAccess find(String name) {
         if (name == null || name.isEmpty())
             return MISSING;
-        if (name.equalsIgnoreCase("permit") || name.equalsIgnoreCase("customers"))
-            return PRIVATE;
-        if (name.equalsIgnoreCase("forestry") || name.equalsIgnoreCase("agricultural"))
-            return DISMOUNT;
         return LOOKUP.getOrDefault(name, YES);
     }
 }

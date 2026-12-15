@@ -3,6 +3,7 @@ package com.graphhopper.routing.ev;
 import com.graphhopper.util.Helper;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -14,7 +15,17 @@ class EnumLookup<E extends Enum<E>> {
     private final Map<String, E> map;
 
     EnumLookup(E[] values) {
-        map = Arrays.stream(values).collect(Collectors.toUnmodifiableMap(e -> Helper.toLowerCase(e.name()), Function.identity()));
+        this(values, Map.of());
+    }
+
+    /**
+     * @param overrides additional keys (lowercase) mapped to a constant; they take precedence over the enum names
+     */
+    EnumLookup(E[] values, Map<String, E> overrides) {
+        Map<String, E> tmp = Arrays.stream(values)
+                .collect(Collectors.toMap(e -> Helper.toLowerCase(e.name()), Function.identity()));
+        tmp.putAll(overrides);
+        map = Collections.unmodifiableMap(tmp);
     }
 
     /**
