@@ -36,9 +36,21 @@ class EnumLookup<E extends Enum<E>> {
      * @return the enum constant with the specified name, or the default value if not found
      */
     E getOrDefault(String name, E defaultValue) {
-        if (Helper.isEmpty(name)) {
+        if (name == null) {
             return defaultValue;
         }
-        return map.getOrDefault(Helper.toLowerCase(name), defaultValue);
+
+        var value = map.get(name);
+        if (value != null) {
+            return value;
+        }
+
+        var lower = Helper.toLowerCase(name);
+        // Skip another lookup if already lowercase
+        if (lower == name) {
+            return defaultValue;
+        }
+
+        return map.getOrDefault(lower, defaultValue);
     }
 }
