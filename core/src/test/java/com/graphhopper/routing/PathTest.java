@@ -621,6 +621,34 @@ public class PathTest {
     }
 
     @Test
+    public void testIntersectionDetailsEntryWithTurnRestriction() {
+        Weighting weighting = new SpeedWeighting(carAvSpeedEnc);
+        Path p = new Dijkstra(pathDetailGraph, weighting, TraversalMode.NODE_BASED).calcPath(1, 5);
+        assertTrue(p.isFound());
+        // forbid turn 3-4 -> 4-7
+        TurnCostProvider tcp = new TurnCostProvider() {
+            @Override
+            public double calcTurnWeight(int inEdge, int viaNode, int outEdge) {
+                return inEdge == 3 && viaNode == 4 && outEdge == 5 ? Double.POSITIVE_INFINITY : 0;
+            }
+
+            @Override
+            public long calcTurnMillis(int inEdge, int viaNode, int outEdge) {
+                return 0;
+            }
+        };
+        List<PathDetail> intersectionDetails = PathDetailsFromEdges.calcDetails(p, carManager, weighting,
+                List.of(INTERSECTION), new PathDetailsBuilderFactory(), 0, pathDetailGraph).get(INTERSECTION);
+        assertEquals(Map.of("in", 1, "out", 2, "entries", List.of(true, false, true), "bearings", List.of(31, 149, 293)),
+                intersectionDetails.get(3).getValue());
+
+        intersectionDetails = PathDetailsFromEdges.calcDetails(p, carManager, new SpeedWeighting(carAvSpeedEnc, tcp),
+                List.of(INTERSECTION), new PathDetailsBuilderFactory(), 0, pathDetailGraph).get(INTERSECTION);
+        assertEquals(Map.of("in", 1, "out", 2, "entries", List.of(false, false, true), "bearings", List.of(31, 149, 293)),
+                intersectionDetails.get(3).getValue());
+    }
+
+    @Test
     public void testIntersectionDetailsOutAtVirtualNode() {
         Snap snap = new Snap(52.514, 13.3485);
         snap.setClosestEdge(pathDetailGraph.getEdgeIteratorState(0, 2));
