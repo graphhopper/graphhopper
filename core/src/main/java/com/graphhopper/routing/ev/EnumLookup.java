@@ -36,7 +36,7 @@ class EnumLookup<E extends Enum<E>> {
      * @return the enum constant with the specified name, or the default value if not found
      */
     E getOrDefault(String name, E defaultValue) {
-        if (name == null || name.isEmpty()) {
+        if (Helper.isEmpty(name)) {
             return defaultValue;
         }
         return map.getOrDefault(Helper.toLowerCase(name), defaultValue);
