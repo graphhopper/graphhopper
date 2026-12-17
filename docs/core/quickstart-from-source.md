@@ -16,13 +16,15 @@ git checkout master # if you prefer a less moving branch you can use e.g. 7.x
 mvn clean install -DskipTests
 # start GraphHopper and before download the road data
 wget http://download.geofabrik.de/europe/germany/berlin-latest.osm.pbf
-java -Ddw.graphhopper.datareader.file=berlin-latest.osm.pbf -jar web/target/graphhopper-web-*.jar server config-example.yml
+java --enable-native-access=ALL-UNNAMED -Ddw.graphhopper.datareader.file=berlin-latest.osm.pbf -jar web/target/graphhopper-web-*.jar server config-example.yml
 # This does the following things:
 # - it creates routable files for graphhopper in the folder graph-data (see the config.yml)
 # - it creates data for a special routing algorithm to improve query speed. (this and the previous step is skipped, if the graph-data folder is already present)
 # - it starts the web service to service the UI and endpoints like /route
 # After 'Server - Started' appears go to http://localhost:8989/ and you should see something similar to GraphHopper Maps: https://graphhopper.com/maps/
 ```
+
+GraphHopper uses the Foreign Function & Memory (FFM) API in some DataAccess implementations. Use `--enable-native-access=ALL-UNNAMED` to enable native access for classpath-based applications and avoid warnings when restricted methods are called.
 
 To use a different geographical area make sure you use a different folder instead of graph-data or remove this
 and download the appropriate PBF file.
@@ -43,7 +45,7 @@ Then open the project in your IDE, first class IDEs are NetBeans and IntelliJ wh
 Go to `Run->Edit Configurations...` and set the following to run GraphHopper from within IntelliJ:
 ```
 Main class: com.graphhopper.application.GraphHopperApplication
-VM options: -Xms1g -Xmx1g -server -Ddw.graphhopper.datareader.file=[your-area].osm.pbf -Ddw.graphhopper.graph.location=./[your-area].osm-gh
+VM options: --enable-native-access=ALL-UNNAMED -Xms1g -Xmx1g -server -Ddw.graphhopper.datareader.file=[your-area].osm.pbf -Ddw.graphhopper.graph.location=./[your-area].osm-gh
 Program arguments: server config.yml
 ```
 
