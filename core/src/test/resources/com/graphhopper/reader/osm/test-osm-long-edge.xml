@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<osm version="0.6" generator="pbf2osm">
+
+    <!-- One long east-west way at 45°N where DistanceCalcEarth and DistancePlaneProjection
+         differ by more than 100 meters -->
+
+    <node id="10" lat="45.0" lon="9.0" version="1"/>
+    <node id="20" lat="45.0" lon="15.0" version="1"/>
+
+    <way id="10" version="1">
+        <nd ref="10"/>
+        <nd ref="20"/>
+        <tag k="name" v="long east-west"/>
+        <tag k="highway" v="motorway"/>
+    </way>
+</osm>

@@ -620,7 +620,8 @@ public class GraphHopperOSMTest {
         GHPoint third = new GHPoint(11.2, 51.9);
         GHResponse rsp12 = instance.route(new GHRequest(first, second).setProfile(profile));
         assertFalse(rsp12.hasErrors(), "should find 1->2");
-        assertEquals(147930.5, rsp12.getBest().getDistance(), .1);
+        // distance is now calculated with DistancePlaneProjection instead of DistanceCalcEarth, see #3296
+        assertEquals(147931.5, rsp12.getBest().getDistance(), .1);
         GHResponse rsp23 = instance.route(new GHRequest(second, third).setProfile(profile));
         assertFalse(rsp23.hasErrors(), "should find 2->3");
         assertEquals(176608.9, rsp23.getBest().getDistance(), .1);
