@@ -228,6 +228,17 @@ public class PointListTest {
         assertNotEquals(shallowPl, copiedPl);
     }
 
+    @Test
+    public void testCopyOfNestedShallowCopy() {
+        PointList pl = new PointList(4, true);
+        for (int i = 0; i < 4; i++) {
+            pl.add(i, i, i);
+        }
+
+        PointList nested = pl.shallowCopy(1, 4, false).shallowCopy(1, 3, false);
+        assertEquals(pl.copy(2, 4), nested.copy(0, 2));
+    }
+
     @Test()
     public void testCalcDistanceOfShallowCopy() {
         PointList pl = new PointList(3, true);

@@ -110,6 +110,14 @@ public final class ShallowImmutablePointList extends PointList {
         return wrappedPointList.getDimension();
     }
 
+    @Override
+    public PointList copy(int from, int end) {
+        if (from > end)
+            throw new IllegalArgumentException("from must be smaller or equal to end");
+        if (from < 0 || end > size())
+            throw new IllegalArgumentException("Illegal interval: " + from + ", " + end + ", size:" + size());
+        return wrappedPointList.copy(fromOffset + from, fromOffset + end);
+    }
 
     /*
     Immutable forbidden part
