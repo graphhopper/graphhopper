@@ -73,6 +73,15 @@ public class TranslationMapTest {
     }
 
     @Test
+    public void testThreeLetterLanguageWithCountry() {
+        // fil (Filipino) must not be truncated to fi (Finnish)
+        assertEquals("fil", SINGLETON.get("fil_PH").getLanguage());
+        assertEquals("fil", SINGLETON.get("fil-PH").getLanguage());
+        assertEquals("fil", SINGLETON.getWithFallBack(new Locale("fil", "PH")).getLanguage());
+        assertEquals("fi", SINGLETON.get("fi_FI").getLanguage());
+    }
+
+    @Test
     public void testToRoundaboutString() {
         Translation ptMap = SINGLETON.get("pt");
         assertTrue(ptMap.tr("roundabout_exit_onto", "1", "somestreet").contains("somestreet"));
