@@ -62,21 +62,21 @@ public final class ShallowImmutablePointList extends PointList {
 
     @Override
     public double getLat(int index) {
-        if (index > size())
+        if (index >= size())
             throw new ArrayIndexOutOfBoundsException(ERR_MSG + " index:" + index + ", size:" + size());
         return wrappedPointList.getLat(fromOffset + index);
     }
 
     @Override
     public double getLon(int index) {
-        if (index > size())
+        if (index >= size())
             throw new ArrayIndexOutOfBoundsException(ERR_MSG + " index:" + index + ", size:" + size());
         return wrappedPointList.getLon(fromOffset + index);
     }
 
     @Override
     public double getEle(int index) {
-        if (index > size())
+        if (index >= size())
             throw new ArrayIndexOutOfBoundsException(ERR_MSG + " index:" + index + ", size:" + size());
         return wrappedPointList.getEle(fromOffset + index);
     }
