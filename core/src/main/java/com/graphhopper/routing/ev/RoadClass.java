@@ -39,13 +39,9 @@ public enum RoadClass {
         return Helper.toLowerCase(super.toString());
     }
 
+    private static final EnumLookup<RoadClass> LOOKUP = new EnumLookup<>(values());
+
     public static RoadClass find(String name) {
-        if (name == null || name.isEmpty())
-            return OTHER;
-        try {
-            return RoadClass.valueOf(Helper.toUpperCase(name));
-        } catch (IllegalArgumentException ex) {
-            return OTHER;
-        }
+        return LOOKUP.getOrDefault(name, OTHER);
     }
 }

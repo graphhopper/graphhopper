@@ -17,6 +17,8 @@
  */
 package com.graphhopper.routing.ev;
 
+import java.util.Map;
+
 import com.graphhopper.util.Helper;
 
 /**
@@ -32,8 +34,14 @@ public enum Toll {
         return new EnumEncodedValue<>(KEY, Toll.class, true);
     }
 
+    private static final EnumLookup<Toll> LOOKUP = new EnumLookup<>(values(), Map.of("yes", ALL));
+
     @Override
     public String toString() {
         return Helper.toLowerCase(super.toString());
+    }
+
+    public static Toll find(String name) {
+        return LOOKUP.getOrDefault(name, MISSING);
     }
 }

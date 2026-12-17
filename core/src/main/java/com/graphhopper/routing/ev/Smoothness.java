@@ -38,13 +38,11 @@ public enum Smoothness {
         return Helper.toLowerCase(super.toString());
     }
 
+    private static final EnumLookup<Smoothness> LOOKUP = new EnumLookup<>(values());
+
     public static Smoothness find(String name) {
         if (Helper.isEmpty(name))
             return MISSING;
-        try {
-            return Smoothness.valueOf(Helper.toUpperCase(name));
-        } catch (IllegalArgumentException ex) {
-            return OTHER;
-        }
+        return LOOKUP.getOrDefault(name, OTHER);
     }
 }

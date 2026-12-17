@@ -1,5 +1,7 @@
 package com.graphhopper.routing.ev;
 
+import java.util.Map;
+
 import com.graphhopper.util.Helper;
 
 /**
@@ -21,18 +23,10 @@ public enum MaxWeightExcept {
         return Helper.toLowerCase(super.toString());
     }
 
+    private static final EnumLookup<MaxWeightExcept> LOOKUP = new EnumLookup<>(values(),
+            Map.of("permit", DELIVERY, "private", DELIVERY));
+
     public static MaxWeightExcept find(String name) {
-        if (name == null || name.isEmpty())
-            return MISSING;
-
-        // "maxweight:conditional=none @ private" is rare and seems to be known from a few mappers only
-        if (name.equalsIgnoreCase("permit") || name.equalsIgnoreCase("private"))
-            return DELIVERY;
-
-        try {
-            return MaxWeightExcept.valueOf(Helper.toUpperCase(name));
-        } catch (IllegalArgumentException ex) {
-            return MISSING;
-        }
+        return LOOKUP.getOrDefault(name, MISSING);
     }
 }

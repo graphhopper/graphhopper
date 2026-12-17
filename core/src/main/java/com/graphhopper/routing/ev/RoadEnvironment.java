@@ -37,13 +37,9 @@ public enum RoadEnvironment {
         return Helper.toLowerCase(super.toString());
     }
 
+    private static final EnumLookup<RoadEnvironment> LOOKUP = new EnumLookup<>(values());
+
     public static RoadEnvironment find(String name) {
-        if (name == null)
-            return OTHER;
-        try {
-            return RoadEnvironment.valueOf(Helper.toUpperCase(name));
-        } catch (IllegalArgumentException ex) {
-            return OTHER;
-        }
+        return LOOKUP.getOrDefault(name, OTHER);
     }
 }

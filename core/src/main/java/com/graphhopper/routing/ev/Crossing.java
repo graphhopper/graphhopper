@@ -22,13 +22,9 @@ public enum Crossing {
         return Helper.toLowerCase(super.toString());
     }
 
+    private static final EnumLookup<Crossing> LOOKUP = new EnumLookup<>(values());
+
     public static Crossing find(String name) {
-        if (name == null)
-            return MISSING;
-        try {
-            return Crossing.valueOf(Helper.toUpperCase(name));
-        } catch (IllegalArgumentException ex) {
-            return MISSING;
-        }
+        return LOOKUP.getOrDefault(name, MISSING);
     }
 }

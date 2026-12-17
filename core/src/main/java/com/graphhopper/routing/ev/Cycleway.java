@@ -17,6 +17,8 @@
  */
 package com.graphhopper.routing.ev;
 
+import java.util.Map;
+
 import com.graphhopper.util.Helper;
 
 /**
@@ -43,21 +45,13 @@ public enum Cycleway {
         return Helper.toLowerCase(super.toString());
     }
 
+    private static final EnumLookup<Cycleway> LOOKUP = new EnumLookup<>(values(),
+            Map.of("sidepath", SEPARATE,
+                    "crossing", TRACK,
+                    "share_busway", SHARED_LANE,
+                    "shared", SHARED_LANE));
+
     public static Cycleway find(String name) {
-        if (Helper.isEmpty(name))
-            return MISSING;
-        switch (name) {
-            case "sidepath":
-                return SEPARATE;
-            case "crossing":
-                return TRACK;
-            case "share_busway", "shared":
-                return SHARED_LANE;
-        }
-        try {
-            return Cycleway.valueOf(Helper.toUpperCase(name));
-        } catch (IllegalArgumentException ex) {
-            return MISSING;
-        }
+        return LOOKUP.getOrDefault(name, MISSING);
     }
 }
