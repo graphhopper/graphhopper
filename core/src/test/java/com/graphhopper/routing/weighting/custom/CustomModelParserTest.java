@@ -46,7 +46,7 @@ class CustomModelParserTest {
     BaseGraph graph;
     EncodingManager encodingManager;
     EnumEncodedValue<RoadClass> roadClassEnc;
-    BooleanEncodedValue accessEnc;
+    EnumEncodedValue<VehicleAccess> accessEnc;
     DecimalEncodedValue avgSpeedEnc;
     EnumEncodedValue<Country> countryEnc;
     EnumEncodedValue<State> stateEnc;
@@ -67,6 +67,22 @@ class CustomModelParserTest {
         graph = new BaseGraph.Builder(encodingManager).create();
         roadClassEnc = encodingManager.getEnumEncodedValue(RoadClass.KEY, RoadClass.class);
         maxSpeed = 140;
+    }
+
+    @Test
+    void booleanAccessHint() {
+        EncodingManager em = new EncodingManager.Builder().add(VehicleAccess.create("car")).add(VehicleAccess.create("bike"))
+                .add(VehicleAccess.create("hgv")).build();
+        for (String condition : List.of("!car_access", "car_access && true", "car_access == false"))
+            assertTrue(compileError(em, condition).contains("use e.g. car_access == NO instead of !car_access"), condition);
+        for (String condition : List.of("bike_road_access == MISSING", "hgv_road_access == OTHER"))
+            assertTrue(compileError(em, condition).contains("MISSING, OTHER and DISCOURAGED do not exist"), condition);
+        assertFalse(compileError(em, "car_access == Yes").contains("Note that"));
+    }
+
+    private static String compileError(EncodingManager em, String condition) {
+        CustomModel model = new CustomModel().addToPriority(If(condition, MULTIPLY, "0.5")).addToSpeed(If("true", LIMIT, "50"));
+        return assertThrows(IllegalArgumentException.class, () -> CustomModelParser.createWeightingConfig(model, em)).getMessage();
     }
 
     @Test
@@ -102,11 +118,11 @@ class CustomModelParserTest {
     @Test
     void testPriority() {
         EdgeIteratorState primary = graph.edge(0, 1).setDistance(10).
-                set(roadClassEnc, PRIMARY).set(avgSpeedEnc, 80).set(accessEnc, true, true);
+                set(roadClassEnc, PRIMARY).set(avgSpeedEnc, 80).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES);
         EdgeIteratorState secondary = graph.edge(1, 2).setDistance(10).
-                set(roadClassEnc, SECONDARY).set(avgSpeedEnc, 70).set(accessEnc, true, true);
+                set(roadClassEnc, SECONDARY).set(avgSpeedEnc, 70).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES);
         EdgeIteratorState tertiary = graph.edge(1, 2).setDistance(10).
-                set(roadClassEnc, TERTIARY).set(avgSpeedEnc, 70).set(accessEnc, true, true);
+                set(roadClassEnc, TERTIARY).set(avgSpeedEnc, 70).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES);
 
         CustomModel customModel = new CustomModel();
         customModel.addToPriority(If("road_class == PRIMARY", MULTIPLY, "0.5"));
@@ -133,13 +149,13 @@ class CustomModelParserTest {
     @Test
     public void testCountry() {
         EdgeIteratorState usRoad = graph.edge(0, 1).setDistance(10).
-                set(roadClassEnc, PRIMARY).set(avgSpeedEnc, 80).set(accessEnc, true, true).
+                set(roadClassEnc, PRIMARY).set(avgSpeedEnc, 80).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES).
                 set(countryEnc, Country.USA).set(stateEnc, State.US_AK);
         EdgeIteratorState us2Road = graph.edge(0, 1).setDistance(10).
-                set(roadClassEnc, PRIMARY).set(avgSpeedEnc, 80).set(accessEnc, true, true).
+                set(roadClassEnc, PRIMARY).set(avgSpeedEnc, 80).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES).
                 set(countryEnc, Country.USA);
         EdgeIteratorState deRoad = graph.edge(1, 2).setDistance(10).
-                set(roadClassEnc, PRIMARY).set(avgSpeedEnc, 70).set(accessEnc, true, true).
+                set(roadClassEnc, PRIMARY).set(avgSpeedEnc, 70).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES).
                 set(countryEnc, Country.DEU);
 
         CustomModel customModel = new CustomModel();
@@ -156,13 +172,13 @@ class CustomModelParserTest {
 
     @Test
     public void testBrackets() {
-        EdgeIteratorState primary = graph.edge(0, 1).setDistance(10).set(accessEnc, true, true).
+        EdgeIteratorState primary = graph.edge(0, 1).setDistance(10).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES).
                 set(roadClassEnc, PRIMARY).set(avgSpeedEnc, 80);
-        EdgeIteratorState secondary = graph.edge(0, 1).setDistance(10).set(accessEnc, true, true).
+        EdgeIteratorState secondary = graph.edge(0, 1).setDistance(10).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES).
                 set(roadClassEnc, SECONDARY).set(avgSpeedEnc, 40);
 
         CustomModel customModel = new CustomModel();
-        customModel.addToPriority(If("(road_class == PRIMARY || car_access == true) && car_average_speed > 50", MULTIPLY, "0.9"));
+        customModel.addToPriority(If("(road_class == PRIMARY || car_access != NO) && car_average_speed > 50", MULTIPLY, "0.9"));
         customModel.addToSpeed(If("true", LIMIT, "100"));
         CustomWeighting.Config parameters = CustomModelParser.createWeightingConfig(customModel, encodingManager);
         assertEquals(0.9, parameters.getEdgeToPriorityMapping().get(primary, false), 0.01);
@@ -172,9 +188,9 @@ class CustomModelParserTest {
     @Test
     public void testSpeedFactorAndPriorityAndMaxSpeed() {
         EdgeIteratorState primary = graph.edge(0, 1).setDistance(10).
-                set(roadClassEnc, PRIMARY).set(avgSpeedEnc, 80).set(accessEnc, true, true);
+                set(roadClassEnc, PRIMARY).set(avgSpeedEnc, 80).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES);
         EdgeIteratorState secondary = graph.edge(1, 2).setDistance(10).
-                set(roadClassEnc, SECONDARY).set(avgSpeedEnc, 70).set(accessEnc, true, true);
+                set(roadClassEnc, SECONDARY).set(avgSpeedEnc, 70).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES);
 
         CustomModel customModel = new CustomModel();
         customModel.addToPriority(If("road_class == PRIMARY", MULTIPLY, "0.9"));
@@ -260,9 +276,9 @@ class CustomModelParserTest {
     public void parseValue() {
         DecimalEncodedValue maxSpeedEnc = encodingManager.getDecimalEncodedValue(MaxSpeed.KEY);
         EdgeIteratorState maxLower = graph.edge(0, 1).setDistance(10).
-                set(maxSpeedEnc, 60).set(avgSpeedEnc, 70).set(accessEnc, true, true);
+                set(maxSpeedEnc, 60).set(avgSpeedEnc, 70).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES);
         EdgeIteratorState maxSame = graph.edge(1, 2).setDistance(10).
-                set(maxSpeedEnc, 70).set(avgSpeedEnc, 70).set(accessEnc, true, true);
+                set(maxSpeedEnc, 70).set(avgSpeedEnc, 70).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES);
 
         CustomModel customModel = new CustomModel();
         customModel.addToSpeed(If("true", LIMIT, avgSpeedEnc.getName()));
@@ -277,9 +293,9 @@ class CustomModelParserTest {
     public void parseBlock() {
         DecimalEncodedValue maxSpeedEnc = encodingManager.getDecimalEncodedValue(MaxSpeed.KEY);
         EdgeIteratorState edge60 = graph.edge(0, 1).setDistance(10).
-                set(maxSpeedEnc, 60).set(avgSpeedEnc, 70).set(accessEnc, true, true);
+                set(maxSpeedEnc, 60).set(avgSpeedEnc, 70).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES);
         EdgeIteratorState edge70 = graph.edge(1, 2).setDistance(10).
-                set(maxSpeedEnc, 70).set(avgSpeedEnc, 70).set(accessEnc, true, true);
+                set(maxSpeedEnc, 70).set(avgSpeedEnc, 70).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES);
 
         CustomModel customModel = new CustomModel();
         customModel.addToSpeed(If("true", LIMIT, "200"));
@@ -355,8 +371,8 @@ class CustomModelParserTest {
                 getEdgeToPriorityMapping();
 
         BaseGraph graph = new BaseGraph.Builder(encodingManager).create();
-        EdgeIteratorState edge1 = graph.edge(0, 1).setDistance(100).set(accessEnc, true, false);
-        EdgeIteratorState edge2 = graph.edge(1, 2).setDistance(100).set(accessEnc, true, true);
+        EdgeIteratorState edge1 = graph.edge(0, 1).setDistance(100).set(accessEnc, VehicleAccess.YES, VehicleAccess.NO);
+        EdgeIteratorState edge2 = graph.edge(1, 2).setDistance(100).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES);
 
         assertEquals(0.5, priorityMapping.get(edge1, false), 1.e-6);
         assertEquals(1.0, priorityMapping.get(edge2, false), 1.e-6);
@@ -383,14 +399,14 @@ class CustomModelParserTest {
     void testBooleanTurnPenalty() {
         CustomModel customModel = new CustomModel();
         customModel.addToSpeed(If("true", LIMIT, "100"));
-        customModel.addToTurnPenalty(If("!prev_car_access || !car_access", ADD, "100"));
+        customModel.addToTurnPenalty(If("prev_car_access == NO || car_access == NO", ADD, "100"));
         CustomWeighting.TurnPenaltyMapping turnPenaltyMapping = CustomModelParser.createWeightingConfig(customModel, encodingManager).
                 getTurnPenaltyMapping();
 
         BaseGraph graph = new BaseGraph.Builder(encodingManager).create();
-        EdgeIteratorState edge1 = graph.edge(0, 1).setDistance(100).set(accessEnc, true, true);
-        EdgeIteratorState edge2 = graph.edge(1, 2).setDistance(100).set(accessEnc, true, true);
-        EdgeIteratorState edge3 = graph.edge(2, 3).setDistance(100).set(accessEnc, false, false);
+        EdgeIteratorState edge1 = graph.edge(0, 1).setDistance(100).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES);
+        EdgeIteratorState edge2 = graph.edge(1, 2).setDistance(100).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES);
+        EdgeIteratorState edge3 = graph.edge(2, 3).setDistance(100).set(accessEnc, VehicleAccess.NO, VehicleAccess.NO);
 
         assertEquals(0, turnPenaltyMapping.get(graph, graph.getEdgeAccess(), edge1.getEdge(), 1, edge2.getEdge()));
         assertEquals(100, turnPenaltyMapping.get(graph, graph.getEdgeAccess(), edge2.getEdge(), 2, edge3.getEdge()));
@@ -401,14 +417,14 @@ class CustomModelParserTest {
         CustomModel customModel = new CustomModel();
         customModel.addToSpeed(If("true", LIMIT, "100"));
         // penalize entering an edge we can't traverse in our direction of travel
-        customModel.addToTurnPenalty(If("!car_access", ADD, "100"));
+        customModel.addToTurnPenalty(If("car_access == NO", ADD, "100"));
         CustomWeighting.TurnPenaltyMapping turnPenaltyMapping = CustomModelParser.createWeightingConfig(customModel, encodingManager).
                 getTurnPenaltyMapping();
 
         BaseGraph graph = new BaseGraph.Builder(encodingManager).create();
-        EdgeIteratorState edge1 = graph.edge(0, 1).setDistance(100).set(accessEnc, true, true);
+        EdgeIteratorState edge1 = graph.edge(0, 1).setDistance(100).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES);
         // edge2 stored 1->2: accessible in the forward (1->2) direction only
-        EdgeIteratorState edge2 = graph.edge(1, 2).setDistance(100).set(accessEnc, true, false);
+        EdgeIteratorState edge2 = graph.edge(1, 2).setDistance(100).set(accessEnc, VehicleAccess.YES, VehicleAccess.NO);
 
         // Turn at node 1: we go 0 -> 1 (edge1) -> 2 (edge2, forward direction).
         // edge2 is accessible in that direction, so no penalty should apply.
@@ -435,7 +451,7 @@ class CustomModelParserTest {
     @Test
     public void findVariablesForEncodedValueString() {
         CustomModel customModel = new CustomModel();
-        customModel.addToPriority(If("!foot_access && (hike_rating < 4 || road_access == PRIVATE)", MULTIPLY, "0"));
+        customModel.addToPriority(If("foot_access == NO && (hike_rating < 4 || road_access == PRIVATE)", MULTIPLY, "0"));
         //, {"if": "true", "multiply_by": foot_priority}, {"if": "foot_network == INTERNATIONAL || foot_network == NATIONAL", "multiply_by": 1.7}, {"else_if": "foot_network == REGIONAL || foot_network == LOCAL", "multiply_by": 1.5}]|areas=[]|turnCostsConfig=transportationMode=null, restrictions=false, uTurnCosts=-1
         List<String> variables = findVariablesForEncodedValuesString(customModel, s -> new DefaultImportRegistry().createImportUnit(s) != null, s -> "");
         assertEquals(List.of("foot_access", "hike_rating", "road_access"), variables);

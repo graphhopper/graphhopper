@@ -28,15 +28,14 @@ public class TruckCustomModelTest {
 
     @BeforeEach
     public void setup() {
-        BooleanEncodedValue hgvAccess = VehicleAccess.create("hgv");
-        EnumEncodedValue<RoadAccess> hgvRoadAccess = HgvRoadAccess.create();
+        EnumEncodedValue<VehicleAccess> hgvAccess = VehicleAccess.create("hgv");
         EnumEncodedValue<RoadAccess> roadAccess = RoadAccess.create();
         DecimalEncodedValue maxHeight = MaxHeight.create();
         DecimalEncodedValue maxWidth = MaxWidth.create();
         DecimalEncodedValue maxWeight = MaxWeight.create();
         EnumEncodedValue<MaxWeightExcept> maxWeightExcept = MaxWeightExcept.create();
         em = new EncodingManager.Builder().
-                add(hgvAccess).add(hgvRoadAccess).add(roadAccess).
+                add(hgvAccess).add(roadAccess).
                 add(VehicleSpeed.create("car", 5, 5, false)).
                 add(RoadEnvironment.create()).add(RoadClass.create()).
                 add(Roundabout.create()).add(FerrySpeed.create()).
@@ -49,11 +48,10 @@ public class TruckCustomModelTest {
                 addWayTagParser(new OSMMaxWidthParser(maxWidth)).
                 addWayTagParser(new OSMMaxWeightParser(maxWeight)).
                 addWayTagParser(new MaxWeightExceptParser(maxWeightExcept)).
-                addWayTagParser(OSMRoadAccessParser.forHgv(hgvRoadAccess)).
                 addWayTagParser(OSMRoadAccessParser.forCar(roadAccess)).
                 addWayTagParser(new ModeAccessParser(OSMRoadAccessParser.toOSMRestrictions(TransportationMode.HGV),
                         hgvAccess, true, em.getBooleanEncodedValue(Roundabout.KEY),
-                        Set.of("delivery", "private"), Set.of()));
+                        Set.of("delivery", "private", "military"), Set.of()));
 
         // merge returns a new model instead of changing the given one
         CustomModel cm = CustomModel.merge(GHUtility.loadCustomModelFromJar("truck.json"),
@@ -105,7 +103,8 @@ public class TruckCustomModelTest {
     public void testDestinationAndPrivate() {
         // hgv-only restrictions are often through-traffic bans: penalized per km, see hgv_avoid_private_etc.json
         assertEquals(0.4, priority(createWay("residential", "hgv", "destination")), 0.01);
-        assertEquals(0.4, priority(createWay("primary", "hgv", "delivery")), 0.01);
+        for (String value : List.of("delivery", "customers", "private", "military"))
+            assertEquals(0.4, priority(createWay("primary", "hgv", value)), 0.01, value);
         assertEquals(1, priority(createWay("residential", "hgv", "designated")), 0.01);
 
         ReaderWay open = createWay("residential");

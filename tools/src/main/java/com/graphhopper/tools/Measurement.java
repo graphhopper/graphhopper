@@ -173,7 +173,7 @@ public class Measurement {
 
         BaseGraph g = hopper.getBaseGraph();
         EncodingManager encodingManager = hopper.getEncodingManager();
-        BooleanEncodedValue accessEnc = encodingManager.getBooleanEncodedValue(VehicleAccess.key(vehicle));
+        EnumEncodedValue<VehicleAccess> accessEnc = encodingManager.getEnumEncodedValue(VehicleAccess.key(vehicle), VehicleAccess.class);
         boolean withTurnCosts = encodingManager.hasTurnEncodedValue(TurnRestriction.key("profile_tc"));
 
         StopWatch sw = new StopWatch().start();
@@ -426,10 +426,10 @@ public class Measurement {
         print("location_index", miniPerf);
     }
 
-    private void measureGraphTraversal(final Graph graph, BooleanEncodedValue accessEnc, int count) {
+    private void measureGraphTraversal(final Graph graph, EnumEncodedValue<VehicleAccess> accessEnc, int count) {
         final Random rand = new Random(seed);
 
-        EdgeFilter outFilter = AccessFilter.outEdges(accessEnc);
+        EdgeFilter outFilter = edge -> edge.get(accessEnc) != VehicleAccess.NO;
         final EdgeExplorer outExplorer = graph.createEdgeExplorer(outFilter);
         MiniPerfTest miniPerf = new MiniPerfTest().setIterations(count).start((warmup, run) -> {
             int nodeId = rand.nextInt(maxNode);

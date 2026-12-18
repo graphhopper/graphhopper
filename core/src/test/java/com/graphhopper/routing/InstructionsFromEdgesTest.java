@@ -22,7 +22,7 @@ public class InstructionsFromEdgesTest {
 
     @Test
     public void testRoundaboutWithUnnamedExit() {
-        BooleanEncodedValue accessEnc = new SimpleBooleanEncodedValue("car_access", true);
+        EnumEncodedValue<VehicleAccess> accessEnc = VehicleAccess.create("car");
         DecimalEncodedValue speedEnc = new DecimalEncodedValueImpl("car_average_speed", 5, 5, true);
         BooleanEncodedValue roundaboutEnc = new SimpleBooleanEncodedValue("roundabout", true);
         EnumEncodedValue<RoadEnvironment> roadEnvEnc = new EnumEncodedValue<>("road_environment", RoadEnvironment.class);
@@ -38,10 +38,10 @@ public class InstructionsFromEdgesTest {
 
         BaseGraph graph = new BaseGraph.Builder(em).create();
         Weighting weighting = new SpeedWeighting(speedEnc);
-        graph.edge(0, 1).set(accessEnc, true).set(speedEnc, 50);
-        graph.edge(1, 2).set(accessEnc, true).set(speedEnc, 30).set(roundaboutEnc, true)
+        graph.edge(0, 1).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES).set(speedEnc, 50);
+        graph.edge(1, 2).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES).set(speedEnc, 30).set(roundaboutEnc, true)
                 .setKeyValues(Map.of(STREET_NAME, new KVStorage.KValue("Magic Circle")));
-        graph.edge(2, 3).set(accessEnc, true).set(speedEnc, 50)
+        graph.edge(2, 3).set(accessEnc, VehicleAccess.YES, VehicleAccess.YES).set(speedEnc, 50)
                 .setKeyValues(Map.of(STREET_DESTINATION, new KVStorage.KValue("Euskirchen")));
 
         Path path = new Path(graph);

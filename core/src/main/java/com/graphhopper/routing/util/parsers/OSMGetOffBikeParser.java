@@ -3,6 +3,8 @@ package com.graphhopper.routing.util.parsers;
 import com.graphhopper.reader.ReaderWay;
 import com.graphhopper.routing.ev.BooleanEncodedValue;
 import com.graphhopper.routing.ev.EdgeIntAccess;
+import com.graphhopper.routing.ev.EnumEncodedValue;
+import com.graphhopper.routing.ev.VehicleAccess;
 import com.graphhopper.storage.IntsRef;
 
 import java.util.Arrays;
@@ -19,12 +21,12 @@ public class OSMGetOffBikeParser implements TagParser {
     // steps -> special handling, path -> see #2777
     private final HashSet<String> GET_OFF_BIKE = new HashSet<>(Arrays.asList("footway", "pedestrian", "platform"));
     private final BooleanEncodedValue getOffBikeEnc;
-    private final BooleanEncodedValue bikeAccessEnc;
+    private final EnumEncodedValue<VehicleAccess> bikeAccessEnc;
 
     /**
-     * @param bikeAccessEnc used to find out if way is oneway and so it does not matter which bike type is used.
+     * @param bikeAccessEnc used to find out where to dismount like against a oneway and so it does not matter which bike type is used.
      */
-    public OSMGetOffBikeParser(BooleanEncodedValue getOffBikeEnc, BooleanEncodedValue bikeAccessEnc) {
+    public OSMGetOffBikeParser(BooleanEncodedValue getOffBikeEnc, EnumEncodedValue<VehicleAccess> bikeAccessEnc) {
         this.getOffBikeEnc = getOffBikeEnc;
         this.bikeAccessEnc = bikeAccessEnc;
     }
@@ -44,12 +46,12 @@ public class OSMGetOffBikeParser implements TagParser {
             getOffBikeEnc.setBool(false, edgeId, edgeIntAccess, true);
             getOffBikeEnc.setBool(true, edgeId, edgeIntAccess, true);
         }
-        boolean fwd = bikeAccessEnc.getBool(false, edgeId, edgeIntAccess);
-        boolean bwd = bikeAccessEnc.getBool(true, edgeId, edgeIntAccess);
-        // get off bike for reverse oneways
+        // get off bike for reverse oneways, for now not where both directions are DISMOUNT (as in 11.x)
+        boolean fwd = bikeAccessEnc.getEnum(false, edgeId, edgeIntAccess) == VehicleAccess.DISMOUNT;
+        boolean bwd = bikeAccessEnc.getEnum(true, edgeId, edgeIntAccess) == VehicleAccess.DISMOUNT;
         if (fwd != bwd) {
-            if (!fwd) getOffBikeEnc.setBool(false, edgeId, edgeIntAccess, true);
-            if (!bwd) getOffBikeEnc.setBool(true, edgeId, edgeIntAccess, true);
+            if (fwd) getOffBikeEnc.setBool(false, edgeId, edgeIntAccess, true);
+            if (bwd) getOffBikeEnc.setBool(true, edgeId, edgeIntAccess, true);
         }
     }
 }

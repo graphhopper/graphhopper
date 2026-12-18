@@ -26,7 +26,7 @@ import com.graphhopper.config.CHProfile;
 import com.graphhopper.config.LMProfile;
 import com.graphhopper.config.Profile;
 import com.graphhopper.routing.*;
-import com.graphhopper.routing.ev.BooleanEncodedValue;
+import com.graphhopper.routing.ev.EnumEncodedValue;
 import com.graphhopper.routing.ev.DecimalEncodedValue;
 import com.graphhopper.routing.ev.VehicleAccess;
 import com.graphhopper.routing.ev.VehicleSpeed;
@@ -73,7 +73,7 @@ public class MiniGraphUI {
     private final NodeAccess na;
     private final MapLayer pathLayer;
     private final DecimalEncodedValue avSpeedEnc;
-    private final BooleanEncodedValue accessEnc;
+    private final EnumEncodedValue<VehicleAccess> accessEnc;
     private final boolean useCH;
     // for moving
     int currentPosX;
@@ -112,7 +112,7 @@ public class MiniGraphUI {
     public MiniGraphUI(GraphHopper hopper, boolean debug, boolean useCH) {
         this.graph = hopper.getBaseGraph();
         this.na = graph.getNodeAccess();
-        accessEnc = hopper.getEncodingManager().getBooleanEncodedValue(VehicleAccess.key("car"));
+        accessEnc = hopper.getEncodingManager().getEnumEncodedValue(VehicleAccess.key("car"), VehicleAccess.class);
         avSpeedEnc = hopper.getEncodingManager().getDecimalEncodedValue(VehicleSpeed.key("car"));
         this.useCH = useCH;
 
@@ -204,8 +204,8 @@ public class MiniGraphUI {
                     }
 
                     g2.setColor(color);
-                    boolean fwd = edge.get(accessEnc);
-                    boolean bwd = edge.getReverse(accessEnc);
+                    boolean fwd = edge.get(accessEnc) != VehicleAccess.NO;
+                    boolean bwd = edge.getReverse(accessEnc) != VehicleAccess.NO;
                     float width = speed > 90 ? 1f : 0.8f;
                     PointList pl = edge.fetchWayGeometry(FetchMode.ALL);
                     for (int i = 1; i < pl.size(); i++) {

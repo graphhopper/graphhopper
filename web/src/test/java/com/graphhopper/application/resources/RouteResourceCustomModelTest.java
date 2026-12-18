@@ -68,8 +68,8 @@ public class RouteResourceCustomModelTest {
                 putObject("custom_areas.directory", "./src/test/resources/com/graphhopper/application/resources/areas").
                 putObject("import.osm.ignored_highways", "").
                 putObject("graph.encoded_values", "car_access, car_average_speed, road_access, max_speed, " +
-                        "bike_access, bike_priority, bike_average_speed, bike_road_access, bike_network, " +
-                        "foot_access, foot_priority, foot_average_speed, foot_road_access, " +
+                        "bike_access, bike_priority, bike_average_speed, bike_network, " +
+                        "foot_access, foot_priority, foot_average_speed, " +
                         "max_height, max_weight, max_width, hazmat, toll, surface, track_type, hgv, " +
                         "average_slope, max_slope, bus_access, road_class, get_off_bike, roundabout, " +
                         "country, orientation, mtb_rating, hike_rating, road_environment,ferry_speed, barrier").
@@ -387,7 +387,7 @@ public class RouteResourceCustomModelTest {
         String body = "{\"points\": [[11.603998, 50.014554], [11.594095, 50.023334]], \"profile\": \"roads\", \"ch.disable\":true," +
                 "\"custom_model\": {" +
                 "   \"speed\": [{\"if\":\"true\", \"limit_to\":\"car_average_speed * 0.9\"}], \n" +
-                "   \"priority\": [{\"if\": \"car_access == false || hgv == NO || max_width < 3 || max_height < 4\", \"multiply_by\": \"0\"}]}}";
+                "   \"priority\": [{\"if\": \"car_access == NO || hgv == NO || max_width < 3 || max_height < 4\", \"multiply_by\": \"0\"}]}}";
         JsonNode path = getPath(body);
         assertEquals(7350, path.get("distance").asDouble(), 10);
         assertEquals(952 * 1000, path.get("time").asLong(), 1_000);

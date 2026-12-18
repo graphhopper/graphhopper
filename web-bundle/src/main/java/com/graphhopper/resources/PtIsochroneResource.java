@@ -103,7 +103,7 @@ public class PtIsochroneResource {
 
         GeometryFactory geometryFactory = new GeometryFactory();
         CustomModel customModel = new CustomModel()
-                .addToPriority(If("!" + VehicleAccess.key("foot"), Statement.Op.MULTIPLY, "0"))
+                .addToPriority(If(VehicleAccess.key("foot") + " == NO", Statement.Op.MULTIPLY, "0"))
                 .addToSpeed(If("true", Statement.Op.LIMIT, VehicleSpeed.key("foot")));
         final Weighting weighting = CustomModelParser.createWeighting(encodingManager, TurnCostProvider.NO_TURN_COST_PROVIDER, customModel);
         DefaultSnapFilter snapFilter = new DefaultSnapFilter(weighting, encodingManager.getBooleanEncodedValue(Subnetwork.key("foot")));

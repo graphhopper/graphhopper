@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -18,9 +19,9 @@ class BusModeAccessParserTest {
 
     private final EncodingManager em = new EncodingManager.Builder().add(Roundabout.create()).add(BusAccess.create()).build();
     private final ModeAccessParser parser = new ModeAccessParser(OSMRoadAccessParser.toOSMRestrictions(TransportationMode.BUS),
-            em.getBooleanEncodedValue(BusAccess.KEY), true,
+            em.getEnumEncodedValue(BusAccess.KEY, VehicleAccess.class), true,
             em.getBooleanEncodedValue(Roundabout.KEY));
-    private final BooleanEncodedValue busAccessEnc = em.getBooleanEncodedValue(BusAccess.KEY);
+    private final EnumEncodedValue<VehicleAccess> busAccessEnc = em.getEnumEncodedValue(BusAccess.KEY, VehicleAccess.class);
 
     @Test
     public void testAccess() {
@@ -29,8 +30,8 @@ class BusModeAccessParserTest {
         EdgeIntAccess edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
         int edgeId = 0;
         parser.handleWayTags(edgeId, edgeIntAccess, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, edgeIntAccess));
-        assertTrue(busAccessEnc.getBool(true, edgeId, edgeIntAccess));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, edgeIntAccess));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, edgeIntAccess));
     }
 
     @Test
@@ -41,21 +42,21 @@ class BusModeAccessParserTest {
         EdgeIntAccess edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
         int edgeId = 0;
         parser.handleWayTags(edgeId, edgeIntAccess, way, null);
-        assertFalse(busAccessEnc.getBool(false, edgeId, edgeIntAccess));
-        assertFalse(busAccessEnc.getBool(true, edgeId, edgeIntAccess));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, edgeIntAccess));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, edgeIntAccess));
 
         way.setTag("vehicle", "yes");
         edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
         parser.handleWayTags(edgeId, edgeIntAccess, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, edgeIntAccess));
-        assertTrue(busAccessEnc.getBool(true, edgeId, edgeIntAccess));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, edgeIntAccess));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, edgeIntAccess));
 
         // issue #1432
         way.setTag("oneway", "yes");
         edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
         parser.handleWayTags(edgeId, edgeIntAccess, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, edgeIntAccess));
-        assertFalse(busAccessEnc.getBool(true, edgeId, edgeIntAccess));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, edgeIntAccess));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, edgeIntAccess));
     }
 
     @Test
@@ -66,8 +67,8 @@ class BusModeAccessParserTest {
         EdgeIntAccess edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
         int edgeId = 0;
         parser.handleWayTags(edgeId, edgeIntAccess, way, null);
-        assertFalse(busAccessEnc.getBool(false, edgeId, edgeIntAccess));
-        assertFalse(busAccessEnc.getBool(true, edgeId, edgeIntAccess));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, edgeIntAccess));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, edgeIntAccess));
     }
 
     @Test
@@ -79,8 +80,8 @@ class BusModeAccessParserTest {
         int edgeId = 0;
         EdgeIntAccess edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
         parser.handleWayTags(edgeId, edgeIntAccess, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, edgeIntAccess));
-        assertFalse(busAccessEnc.getBool(true, edgeId, edgeIntAccess));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, edgeIntAccess));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, edgeIntAccess));
 
         // oneway is implied by motorway but not by motorway_link
         for (String highway : List.of("motorway", "motorway_link")) {
@@ -88,8 +89,8 @@ class BusModeAccessParserTest {
             way.setTag("highway", highway);
             edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
             parser.handleWayTags(edgeId, edgeIntAccess, way, null);
-            assertTrue(busAccessEnc.getBool(false, edgeId, edgeIntAccess));
-            assertEquals(highway.equals("motorway_link"), busAccessEnc.getBool(true, edgeId, edgeIntAccess));
+            assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, edgeIntAccess));
+            assertEquals(highway.equals("motorway_link"), (busAccessEnc.getEnum(true, edgeId, edgeIntAccess) != VehicleAccess.NO));
         }
 
         way.clearTags();
@@ -97,8 +98,8 @@ class BusModeAccessParserTest {
         way.setTag("vehicle:forward", "no");
         edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
         parser.handleWayTags(edgeId, edgeIntAccess, way, null);
-        assertFalse(busAccessEnc.getBool(false, edgeId, edgeIntAccess));
-        assertTrue(busAccessEnc.getBool(true, edgeId, edgeIntAccess));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, edgeIntAccess));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, edgeIntAccess));
 
         // any restricted value closes the direction, not only no (e.g. hgv:forward=delivery on osm way 4474296)
         way.clearTags();
@@ -106,8 +107,8 @@ class BusModeAccessParserTest {
         way.setTag("bus:forward", "delivery");
         edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
         parser.handleWayTags(edgeId, edgeIntAccess, way, null);
-        assertFalse(busAccessEnc.getBool(false, edgeId, edgeIntAccess));
-        assertTrue(busAccessEnc.getBool(true, edgeId, edgeIntAccess));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, edgeIntAccess));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, edgeIntAccess));
 
         // the more specific bus=yes overrules the direction of a less specific key, bus:backward=no does not
         way.clearTags();
@@ -118,27 +119,27 @@ class BusModeAccessParserTest {
         way.setTag("motor_vehicle:backward", "no");
         edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
         parser.handleWayTags(edgeId, edgeIntAccess, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, edgeIntAccess));
-        assertTrue(busAccessEnc.getBool(true, edgeId, edgeIntAccess));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, edgeIntAccess));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, edgeIntAccess));
         way.setTag("bus:backward", "no");
         edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
         parser.handleWayTags(edgeId, edgeIntAccess, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, edgeIntAccess));
-        assertFalse(busAccessEnc.getBool(true, edgeId, edgeIntAccess));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, edgeIntAccess));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, edgeIntAccess));
 
         way.clearTags();
         way.setTag("highway", "tertiary");
         way.setTag("vehicle:backward", "no");
         edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
         parser.handleWayTags(edgeId, edgeIntAccess, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, edgeIntAccess));
-        assertFalse(busAccessEnc.getBool(true, edgeId, edgeIntAccess));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, edgeIntAccess));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, edgeIntAccess));
 
         way.setTag("bus:backward", "yes");
         edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
         parser.handleWayTags(edgeId, edgeIntAccess, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, edgeIntAccess));
-        assertTrue(busAccessEnc.getBool(true, edgeId, edgeIntAccess));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, edgeIntAccess));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, edgeIntAccess));
 
         way.clearTags();
         way.setTag("highway", "tertiary");
@@ -146,8 +147,8 @@ class BusModeAccessParserTest {
         way.setTag("bus:backward", "no");
         edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
         parser.handleWayTags(edgeId, edgeIntAccess, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, edgeIntAccess));
-        assertFalse(busAccessEnc.getBool(true, edgeId, edgeIntAccess));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, edgeIntAccess));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, edgeIntAccess));
     }
 
     @Test
@@ -158,12 +159,12 @@ class BusModeAccessParserTest {
         way.setTag("highway", "tertiary");
         int edgeId = 0;
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(busAccessEnc.getBool(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
 
         access = new ArrayEdgeIntAccess(1);
         way.setTag("bus", "yes");
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
 
         access = new ArrayEdgeIntAccess(1);
         way = new ReaderWay(0);
@@ -171,8 +172,8 @@ class BusModeAccessParserTest {
         way.setTag("oneway", "yes");
         way.setTag("oneway:bus", "no");
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, access));
-        assertTrue(busAccessEnc.getBool(true, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, access));
 
         // oneway:bus=yes on an otherwise bidirectional street makes it oneway for buses
         access = new ArrayEdgeIntAccess(1);
@@ -180,8 +181,8 @@ class BusModeAccessParserTest {
         way.setTag("highway", "primary");
         way.setTag("oneway:bus", "yes");
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, access));
-        assertFalse(busAccessEnc.getBool(true, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, access));
 
         // oneway:bus=-1 reverses the direction for buses
         access = new ArrayEdgeIntAccess(1);
@@ -189,8 +190,8 @@ class BusModeAccessParserTest {
         way.setTag("highway", "primary");
         way.setTag("oneway:bus", "-1");
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(busAccessEnc.getBool(false, edgeId, access));
-        assertTrue(busAccessEnc.getBool(true, edgeId, access));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, access));
 
         // oneway:bus=-1 overrides a generic oneway=yes
         access = new ArrayEdgeIntAccess(1);
@@ -199,8 +200,8 @@ class BusModeAccessParserTest {
         way.setTag("oneway", "yes");
         way.setTag("oneway:bus", "-1");
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(busAccessEnc.getBool(false, edgeId, access));
-        assertTrue(busAccessEnc.getBool(true, edgeId, access));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, access));
     }
 
     @Test
@@ -210,12 +211,12 @@ class BusModeAccessParserTest {
         way.setTag("highway", "tertiary");
         int edgeId = 0;
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
 
         access = new ArrayEdgeIntAccess(1);
         way.setTag("bus", "no");
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(busAccessEnc.getBool(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
@@ -225,12 +226,12 @@ class BusModeAccessParserTest {
         way.setTag("highway", "tertiary");
         int edgeId = 0;
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
 
         access = new ArrayEdgeIntAccess(1);
         way.setTag("bus", "designated");
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
@@ -243,19 +244,19 @@ class BusModeAccessParserTest {
         EdgeIntAccess access = new ArrayEdgeIntAccess(1);
         int edgeId = 0;
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
 
         way.setTag("node_tags", List.of(Map.of("access", "yes", "bus", "no")));
         access = new ArrayEdgeIntAccess(1);
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(busAccessEnc.getBool(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
 
         // ensure that allowing node tags (bus=yes) do not unblock the inaccessible way
         way.setTag("access", "no");
         way.setTag("node_tags", List.of(Map.of("bus", "yes"), Map.of()));
         access = new ArrayEdgeIntAccess(1);
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(busAccessEnc.getBool(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
@@ -268,12 +269,12 @@ class BusModeAccessParserTest {
         EdgeIntAccess access = new ArrayEdgeIntAccess(1);
         int edgeId = 0;
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(busAccessEnc.getBool(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
 
         way.setTag("node_tags", Arrays.asList(Map.of("barrier", "gate"), Map.of()));
         access = new ArrayEdgeIntAccess(1);
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
 
         way = new ReaderWay(1);
         way.setTag("highway", "secondary");
@@ -282,25 +283,25 @@ class BusModeAccessParserTest {
         way.setTag("node_tags", List.of(Map.of("barrier", "bollard"), Map.of()));
         access = new ArrayEdgeIntAccess(1);
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(busAccessEnc.getBool(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
 
         // an unknown value does not hide access=no
         way.setTag("node_tags", List.of(Map.of("barrier", "gate", "access", "no", "motor_vehicle", "unknown"), Map.of()));
         access = new ArrayEdgeIntAccess(1);
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(busAccessEnc.getBool(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
 
         // a locked gate is passable with an explicit permission or destination, but not with customers
         for (String value : List.of("destination", "permissive", "customers")) {
             way.setTag("node_tags", List.of(Map.of("barrier", "gate", "locked", "yes", "access", value), Map.of()));
             access = new ArrayEdgeIntAccess(1);
             parser.handleWayTags(edgeId, access, way, null);
-            assertEquals(!value.equals("customers"), busAccessEnc.getBool(false, edgeId, access), value);
+            assertEquals(!value.equals("customers"), (busAccessEnc.getEnum(false, edgeId, access) != VehicleAccess.NO), value);
         }
         way.setTag("node_tags", List.of(Map.of("barrier", "gate", "access", "customers"), Map.of()));
         access = new ArrayEdgeIntAccess(1);
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
@@ -313,7 +314,7 @@ class BusModeAccessParserTest {
         EdgeIntAccess access = new ArrayEdgeIntAccess(1);
         int edgeId = 0;
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
@@ -327,7 +328,7 @@ class BusModeAccessParserTest {
         EdgeIntAccess access = new ArrayEdgeIntAccess(1);
         int edgeId = 0;
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(busAccessEnc.getBool(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
@@ -338,17 +339,17 @@ class BusModeAccessParserTest {
         way.setTag("highway", "tertiary");
         int edgeId = 0;
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(busAccessEnc.getBool(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
 
         access = new ArrayEdgeIntAccess(1);
         way.setTag("psv", "yes");
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
 
         access = new ArrayEdgeIntAccess(1);
         way.setTag("psv", "yes");
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
@@ -359,12 +360,12 @@ class BusModeAccessParserTest {
         way.setTag("motor_vehicle", "no");
         way.setTag("highway", "tertiary");
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(busAccessEnc.getBool(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
 
         access = new ArrayEdgeIntAccess(1);
         way.setTag("motorcycle", "yes");
         parser.handleWayTags(0, access, way, null);
-        assertFalse(busAccessEnc.getBool(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
@@ -375,14 +376,14 @@ class BusModeAccessParserTest {
         way.setTag("highway", "primary");
         way.setTag("access:conditional", "no @ (May - June)");
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
 
         access = new ArrayEdgeIntAccess(1);
         way = new ReaderWay(1);
         way.setTag("highway", "primary");
         way.setTag("psv:conditional", "no @ (May - June)");
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
 
         access = new ArrayEdgeIntAccess(1);
         way = new ReaderWay(1);
@@ -390,7 +391,7 @@ class BusModeAccessParserTest {
         way.setTag("psv", "no");
         way.setTag("access:conditional", "yes @ (May - June)");
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(busAccessEnc.getBool(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
 
         access = new ArrayEdgeIntAccess(1);
         way = new ReaderWay(1);
@@ -398,7 +399,7 @@ class BusModeAccessParserTest {
         way.setTag("access", "no");
         way.setTag("psv:conditional", "yes @ (May - June)");
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
     }
 
     @Test
@@ -408,8 +409,8 @@ class BusModeAccessParserTest {
         ReaderWay way = new ReaderWay(1);
         way.setTag("highway", "motorway");
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, access));
-        assertFalse(busAccessEnc.getBool(true, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, access));
     }
 
     @Test
@@ -422,8 +423,8 @@ class BusModeAccessParserTest {
         way.setTag("highway", "motorway");
         way.setTag("oneway", "no");
         parser.handleWayTags(edgeId, access, way, null);
-        assertTrue(busAccessEnc.getBool(false, edgeId, access));
-        assertTrue(busAccessEnc.getBool(true, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
+        assertNotEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, access));
     }
 
     @Test
@@ -437,7 +438,7 @@ class BusModeAccessParserTest {
         way.setTag("oneway", "yes");
         way.setTag("bus:forward", "no");
         parser.handleWayTags(edgeId, access, way, null);
-        assertFalse(busAccessEnc.getBool(false, edgeId, access));
-        assertFalse(busAccessEnc.getBool(true, edgeId, access));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(false, edgeId, access));
+        assertEquals(VehicleAccess.NO, busAccessEnc.getEnum(true, edgeId, access));
     }
 }

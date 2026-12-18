@@ -54,7 +54,7 @@ class HeadingAndCustomModelRoutingTest {
     @Test
     public void testStartDirection() {
         // Test enforce start direction
-        BooleanEncodedValue accessEnc = VehicleAccess.create("car");
+        EnumEncodedValue<VehicleAccess> accessEnc = VehicleAccess.create("car");
         DecimalEncodedValue speedEnc = VehicleSpeed.create("car", 5, 5, false);
         EncodingManager encodingManager = new EncodingManager.Builder().add(accessEnc).add(speedEnc)
                 .add(RoadClass.create())
@@ -84,7 +84,7 @@ class HeadingAndCustomModelRoutingTest {
     @Test
     public void testStartEndDirection() {
         // Test enforce south start direction and east end direction
-        BooleanEncodedValue accessEnc = VehicleAccess.create("car");
+        EnumEncodedValue<VehicleAccess> accessEnc = VehicleAccess.create("car");
         DecimalEncodedValue speedEnc = VehicleSpeed.create("car", 5, 5, false);
         EncodingManager encodingManager = new EncodingManager.Builder().add(accessEnc).add(speedEnc)
                 .add(RoadClass.create())
@@ -118,7 +118,7 @@ class HeadingAndCustomModelRoutingTest {
 
     @Test
     public void testViaDirection() {
-        BooleanEncodedValue accessEnc = VehicleAccess.create("car");
+        EnumEncodedValue<VehicleAccess> accessEnc = VehicleAccess.create("car");
         DecimalEncodedValue speedEnc = VehicleSpeed.create("car", 5, 5, false);
         EncodingManager encodingManager = new EncodingManager.Builder().add(accessEnc).add(speedEnc)
                 .add(RoadClass.create())
@@ -150,7 +150,7 @@ class HeadingAndCustomModelRoutingTest {
     @Test
     public void testPassThrough() {
         // Test straight via routing
-        BooleanEncodedValue accessEnc = VehicleAccess.create("car");
+        EnumEncodedValue<VehicleAccess> accessEnc = VehicleAccess.create("car");
         DecimalEncodedValue speedEnc = VehicleSpeed.create("car", 5, 5, false);
         EncodingManager encodingManager = new EncodingManager.Builder().add(accessEnc).add(speedEnc)
                 .add(RoadClass.create())
@@ -182,7 +182,7 @@ class HeadingAndCustomModelRoutingTest {
     @Test
     public void testHeadingPerLeg() {
         // Test independence of previous enforcement for subsequent paths
-        BooleanEncodedValue accessEnc = VehicleAccess.create("car");
+        EnumEncodedValue<VehicleAccess> accessEnc = VehicleAccess.create("car");
         DecimalEncodedValue speedEnc = VehicleSpeed.create("car", 5, 5, false);
         EncodingManager encodingManager = new EncodingManager.Builder().add(accessEnc).add(speedEnc)
                 .add(RoadClass.create())
@@ -213,7 +213,7 @@ class HeadingAndCustomModelRoutingTest {
 
     @Test
     public void testHeadingWithSnapFilter() {
-        BooleanEncodedValue accessEnc = VehicleAccess.create("car");
+        EnumEncodedValue<VehicleAccess> accessEnc = VehicleAccess.create("car");
         DecimalEncodedValue speedEnc = VehicleSpeed.create("car", 5, 5, false);
         EncodingManager encodingManager = new EncodingManager.Builder().add(accessEnc).add(speedEnc)
                 .add(RoadClass.create())
@@ -282,7 +282,7 @@ class HeadingAndCustomModelRoutingTest {
 
     @Test
     public void testHeadingWithSnapFilter2() {
-        BooleanEncodedValue accessEnc = VehicleAccess.create("car");
+        EnumEncodedValue<VehicleAccess> accessEnc = VehicleAccess.create("car");
         DecimalEncodedValue speedEnc = VehicleSpeed.create("car", 5, 5, false);
         EncodingManager encodingManager = new EncodingManager.Builder().add(accessEnc).add(speedEnc)
                 .add(RoadClass.create())
@@ -322,7 +322,7 @@ class HeadingAndCustomModelRoutingTest {
     @Test
     public void testHeadingAtTowerNode() {
         // Test if snaps at tower nodes are ignored
-        BooleanEncodedValue accessEnc = VehicleAccess.create("car");
+        EnumEncodedValue<VehicleAccess> accessEnc = VehicleAccess.create("car");
         DecimalEncodedValue speedEnc = VehicleSpeed.create("car", 5, 5, false);
         EncodingManager encodingManager = new EncodingManager.Builder().add(accessEnc).add(speedEnc)
                 .add(RoadClass.create())
@@ -351,7 +351,7 @@ class HeadingAndCustomModelRoutingTest {
 
     @Test
     public void testTurnInstructionAtBlockedArea() {
-        BooleanEncodedValue accessEnc = VehicleAccess.create("car");
+        EnumEncodedValue<VehicleAccess> accessEnc = VehicleAccess.create("car");
         DecimalEncodedValue speedEnc = VehicleSpeed.create("car", 5, 5, false);
         EncodingManager encodingManager = new EncodingManager.Builder().add(accessEnc).add(speedEnc)
                 .add(RoadClass.create())
@@ -399,7 +399,7 @@ class HeadingAndCustomModelRoutingTest {
 
     @Test
     public void testTurnInstructionAtBlockedAreaForBike() {
-        BooleanEncodedValue accessEnc = VehicleAccess.create("bike");
+        EnumEncodedValue<VehicleAccess> accessEnc = VehicleAccess.create("bike");
         DecimalEncodedValue speedEnc = VehicleSpeed.create("bike", 4, 2, false);
         EncodingManager encodingManager = new EncodingManager.Builder().add(accessEnc).add(speedEnc)
                 .add(VehicleAccess.create("car"))
@@ -466,7 +466,7 @@ class HeadingAndCustomModelRoutingTest {
                 new DefaultWeightingFactory(graph.getBaseGraph(), encodingManager), Collections.emptyMap(), Collections.emptyMap());
     }
 
-    private BaseGraph createSquareGraph(EncodingManager encodingManager, BooleanEncodedValue accessEnc, DecimalEncodedValue speedEnc) {
+    private BaseGraph createSquareGraph(EncodingManager encodingManager, EnumEncodedValue<VehicleAccess> accessEnc, DecimalEncodedValue speedEnc) {
         BaseGraph g = new BaseGraph.Builder(encodingManager).create();
         // 2---3---4
         // |   |   |
@@ -501,7 +501,7 @@ class HeadingAndCustomModelRoutingTest {
         return g;
     }
 
-    private BaseGraph createSquareGraphWithTunnel(EncodingManager encodingManager, BooleanEncodedValue accessEnc, DecimalEncodedValue speedEnc) {
+    private BaseGraph createSquareGraphWithTunnel(EncodingManager encodingManager, EnumEncodedValue<VehicleAccess> accessEnc, DecimalEncodedValue speedEnc) {
         BaseGraph g = new BaseGraph.Builder(encodingManager).create();
         // 2----3---4
         // |    |   |

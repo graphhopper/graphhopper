@@ -32,16 +32,17 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TagParsingTest {
 
     @Test
     public void testSharedEncodedValues() {
-        BooleanEncodedValue carAccessEnc = VehicleAccess.create("car");
-        BooleanEncodedValue footAccessEnc = VehicleAccess.create("foot");
-        BooleanEncodedValue bikeAccessEnc = VehicleAccess.create("bike");
-        List<BooleanEncodedValue> accessEncs = Arrays.asList(carAccessEnc, footAccessEnc, bikeAccessEnc);
+        EnumEncodedValue<VehicleAccess> carAccessEnc = VehicleAccess.create("car");
+        EnumEncodedValue<VehicleAccess> footAccessEnc = VehicleAccess.create("foot");
+        EnumEncodedValue<VehicleAccess> bikeAccessEnc = VehicleAccess.create("bike");
+        List<EnumEncodedValue<VehicleAccess>> accessEncs = Arrays.asList(carAccessEnc, footAccessEnc, bikeAccessEnc);
         EncodingManager manager = EncodingManager.start()
                 .add(carAccessEnc).add(VehicleSpeed.create("car", 5, 5, true))
                 .add(footAccessEnc).add(VehicleSpeed.create("foot", 4, 1, true)).add(VehiclePriority.create("foot", 4, PriorityCode.getFactor(1), false))
@@ -56,8 +57,8 @@ class TagParsingTest {
         List<TagParser> tagParsers = Arrays.asList(
                 new OSMRoundaboutParser(roundaboutEnc),
                 ModeAccessParser.createCar(manager, new PMap()),
-                new FootAccessParser(manager, new PMap()),
-                new BikeAccessParser(manager, new PMap())
+                ModeAccessParser.createFoot(manager, new PMap()),
+                BikeAccessParser.create(manager, new PMap())
         );
 
         final ArrayEdgeIntAccess intAccess = ArrayEdgeIntAccess.createFromBytes(manager.getBytesForFlags());
@@ -69,8 +70,8 @@ class TagParsingTest {
         tagParsers.forEach(p -> p.handleWayTags(edgeId, intAccess, way, relFlags));
 
         assertTrue(roundaboutEnc.getBool(false, edgeId, intAccess));
-        for (BooleanEncodedValue accessEnc : accessEncs)
-            assertTrue(accessEnc.getBool(false, edgeId, intAccess));
+        for (EnumEncodedValue<VehicleAccess> accessEnc : accessEncs)
+            assertNotEquals(VehicleAccess.NO, accessEnc.getEnum(false, edgeId, intAccess));
 
         way.clearTags();
         way.setTag("highway", "tertiary");
@@ -78,8 +79,8 @@ class TagParsingTest {
         tagParsers.forEach(p -> p.handleWayTags(edgeId, intAccess, way, relFlags));
 
         assertTrue(roundaboutEnc.getBool(false, edgeId, intAccess));
-        for (BooleanEncodedValue accessEnc : accessEncs)
-            assertTrue(accessEnc.getBool(false, edgeId, intAccess));
+        for (EnumEncodedValue<VehicleAccess> accessEnc : accessEncs)
+            assertNotEquals(VehicleAccess.NO, accessEnc.getEnum(false, edgeId, intAccess));
     }
 
 }

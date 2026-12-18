@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
-import static com.graphhopper.routing.util.parsers.AbstractAccessParser.INTENDED;
+import static com.graphhopper.routing.util.parsers.AccessResolver.INTENDED;
 
 public abstract class BikeCommonAverageSpeedParser extends AbstractAverageSpeedParser implements TagParser {
 

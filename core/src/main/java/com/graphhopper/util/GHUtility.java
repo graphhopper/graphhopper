@@ -26,7 +26,9 @@ import com.graphhopper.routing.Path;
 import com.graphhopper.routing.ev.BooleanEncodedValue;
 import com.graphhopper.routing.ev.Country;
 import com.graphhopper.routing.ev.DecimalEncodedValue;
+import com.graphhopper.routing.ev.EnumEncodedValue;
 import com.graphhopper.routing.ev.State;
+import com.graphhopper.routing.ev.VehicleAccess;
 import com.graphhopper.routing.util.AccessFilter;
 import com.graphhopper.routing.util.AllEdgesIterator;
 import com.graphhopper.routing.util.CustomArea;
@@ -428,6 +430,17 @@ public class GHUtility {
         if (averageSpeed < 0.0001 && (fwd || bwd))
             throw new IllegalStateException("Zero speed is only allowed if edge will get inaccessible. Otherwise Weighting can produce inconsistent results");
         edge.set(accessEnc, fwd, bwd);
+        if (fwd)
+            edge.set(avSpeedEnc, averageSpeed);
+        if (bwd && avSpeedEnc.isStoreTwoDirections())
+            edge.setReverse(avSpeedEnc, averageSpeed);
+        return edge;
+    }
+
+    public static EdgeIteratorState setSpeed(double averageSpeed, boolean fwd, boolean bwd, EnumEncodedValue<VehicleAccess> accessEnc, DecimalEncodedValue avSpeedEnc, EdgeIteratorState edge) {
+        if (averageSpeed < 0.0001 && (fwd || bwd))
+            throw new IllegalStateException("Zero speed is only allowed if edge will get inaccessible. Otherwise Weighting can produce inconsistent results");
+        edge.set(accessEnc, fwd ? VehicleAccess.YES : VehicleAccess.NO, bwd ? VehicleAccess.YES : VehicleAccess.NO);
         if (fwd)
             edge.set(avSpeedEnc, averageSpeed);
         if (bwd && avSpeedEnc.isStoreTwoDirections())
