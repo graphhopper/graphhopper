@@ -1,8 +1,9 @@
 {
   // Note, 'turn_penalty' requires enabled turn_costs in profile
   "turn_penalty": [
+    // charged once when entering the private area, not again when the value changes inside it
     {
-      "if": "prev_bike_access != bike_access && (bike_access == PRIVATE || bike_access == CUSTOMERS)",
+      "if": "prev_bike_access != PRIVATE && prev_bike_access != CUSTOMERS && (bike_access == PRIVATE || bike_access == CUSTOMERS)",
       "add": "2000"
     }
   ]
