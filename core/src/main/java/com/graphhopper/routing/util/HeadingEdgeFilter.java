@@ -26,8 +26,17 @@ public class HeadingEdgeFilter implements EdgeFilter {
             // this edge is too far away. we do not accept it.
             return false;
         // we accept the edge if either of the two directions roughly has the right heading
-        return Math.abs(headingOfEdge - heading) < tolerance && directedEdgeFilter.accept(edgeState, false) ||
-                Math.abs((headingOfEdge + 180) % 360 - heading) < tolerance && directedEdgeFilter.accept(edgeState, true);
+        return headingDifference(headingOfEdge, heading) < tolerance && directedEdgeFilter.accept(edgeState, false) ||
+                headingDifference(headingOfEdge + 180, heading) < tolerance && directedEdgeFilter.accept(edgeState, true);
+    }
+
+    /**
+     * Returns the absolute difference between two headings in degrees, in the range [0, 180]. For example the
+     * difference between 359 and 1 is 2, not 358.
+     */
+    static double headingDifference(double a, double b) {
+        double diff = Math.abs(a - b) % 360;
+        return diff > 180 ? 360 - diff : diff;
     }
 
     /**

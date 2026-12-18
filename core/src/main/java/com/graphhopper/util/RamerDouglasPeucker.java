@@ -30,23 +30,23 @@ public class RamerDouglasPeucker {
     private double normedMaxDist;
     private double elevationMaxDistance;
     private double maxDistance;
-    private DistanceCalc calc;
-    private boolean approx;
+    private final DistanceCalc calc;
+    private final boolean approx;
 
     public RamerDouglasPeucker() {
-        setApproximation(true);
-        // 1m
-        setMaxDistance(1);
-        // elevation ignored by default
-        setElevationMaxDistance(Double.MAX_VALUE);
+        this(true);
     }
 
-    public void setApproximation(boolean a) {
-        approx = a;
+    public RamerDouglasPeucker(boolean approx) {
+        this.approx = approx;
         if (approx)
             calc = DistancePlaneProjection.DIST_PLANE;
         else
             calc = DistanceCalcEarth.DIST_EARTH;
+        // 1m
+        setMaxDistance(1);
+        // elevation ignored by default
+        setElevationMaxDistance(Double.MAX_VALUE);
     }
 
     /**

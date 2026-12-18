@@ -37,7 +37,7 @@ import static com.graphhopper.util.Parameters.Details.INTERSECTION;
  * The format is inspired by the format that is consumed by Maplibre Navigation SDK.
  * <p>
  * Explanation of the format:
- * - <code>entries</code> contain an array of the edges at that intersection. They are sorted by bearing, starting from 0 (which is 0° north) to 359. Every edge that we can turn onto is marked with “true” in the array.
+ * - <code>entries</code> contain an array of the edges at that intersection. They are sorted by bearing, starting from 0 (which is 0° north) to 359. Every edge that we can turn onto (considering turn restrictions) is marked with “true” in the array.
  * - <code>bearings</code> contain an array of the edges at that intersection. They are sorted by bearing, starting from 0 (which is 0° north) to 359.  The array contains the bearings of each edge at that intersection.
  * - <code>in</code> marks the index in the “bearings” edge we are coming from.
  * - <code>out</code> the index we are going to.
@@ -86,9 +86,11 @@ public class IntersectionDetails extends AbstractPathDetailsBuilder {
                 IntersectionValues intersectionValues = new IntersectionValues();
                 intersectionValues.bearing = calculateBearing(startLat, startLon, tmpEdge);
                 intersectionValues.in = edgeId(tmpEdge) == fromEdge;
-                intersectionValues.out = edgeId(tmpEdge) == edgeId(edge);
+                // compare the edge key as at a virtual node both virtual edges have the same original edge
+                intersectionValues.out = tmpEdge.getEdgeKey() == edge.getEdgeKey();
                 // The in edge is always false, this means that u-turns are not considered as possible turning option
-                intersectionValues.entry = !intersectionValues.in && Double.isFinite(weighting.calcEdgeWeight(tmpEdge, false));
+                intersectionValues.entry = !intersectionValues.in && Double.isFinite(weighting.calcEdgeWeight(tmpEdge, false))
+                        && (fromEdge < 0 || Double.isFinite(weighting.calcTurnWeight(fromEdge, baseNode, edgeId(tmpEdge))));
 
                 intersectingEdges.add(intersectionValues);
             }

@@ -123,7 +123,7 @@ public class TranslationMap {
         locale = locale.replace("-", "_");
         Translation tr = translations.get(locale);
         if (locale.contains("_") && tr == null)
-            tr = translations.get(locale.substring(0, 2));
+            tr = translations.get(locale.substring(0, locale.indexOf('_')));
 
         return tr;
     }

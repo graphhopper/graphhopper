@@ -201,6 +201,18 @@ public class PointListTest {
         assertNotEquals(shallowPl, clonedPl);
     }
 
+    @Test
+    public void testShallowCopyIndexOutOfBounds() {
+        PointList pl = new PointList(3, true);
+        pl.add(0, 0, 0);
+        pl.add(1, 1, 1);
+        pl.add(2, 2, 2);
+
+        PointList shallowPl = pl.shallowCopy(1, 2, false);
+        assertEquals(1, shallowPl.getLat(0));
+        assertThrows(ArrayIndexOutOfBoundsException.class, () -> shallowPl.getLat(1));
+    }
+
     @Test()
     public void testCopyOfShallowCopy() {
         PointList pl = new PointList(3, true);
@@ -214,6 +226,17 @@ public class PointListTest {
         assertEquals(shallowPl, copiedPl);
         copiedPl.setNode(0, 5, 5, 5);
         assertNotEquals(shallowPl, copiedPl);
+    }
+
+    @Test
+    public void testCopyOfNestedShallowCopy() {
+        PointList pl = new PointList(4, true);
+        for (int i = 0; i < 4; i++) {
+            pl.add(i, i, i);
+        }
+
+        PointList nested = pl.shallowCopy(1, 4, false).shallowCopy(1, 3, false);
+        assertEquals(pl.copy(2, 4), nested.copy(0, 2));
     }
 
     @Test()

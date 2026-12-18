@@ -62,21 +62,21 @@ public final class ShallowImmutablePointList extends PointList {
 
     @Override
     public double getLat(int index) {
-        if (index > size())
+        if (index >= size())
             throw new ArrayIndexOutOfBoundsException(ERR_MSG + " index:" + index + ", size:" + size());
         return wrappedPointList.getLat(fromOffset + index);
     }
 
     @Override
     public double getLon(int index) {
-        if (index > size())
+        if (index >= size())
             throw new ArrayIndexOutOfBoundsException(ERR_MSG + " index:" + index + ", size:" + size());
         return wrappedPointList.getLon(fromOffset + index);
     }
 
     @Override
     public double getEle(int index) {
-        if (index > size())
+        if (index >= size())
             throw new ArrayIndexOutOfBoundsException(ERR_MSG + " index:" + index + ", size:" + size());
         return wrappedPointList.getEle(fromOffset + index);
     }
@@ -110,6 +110,14 @@ public final class ShallowImmutablePointList extends PointList {
         return wrappedPointList.getDimension();
     }
 
+    @Override
+    public PointList copy(int from, int end) {
+        if (from > end)
+            throw new IllegalArgumentException("from must be smaller or equal to end");
+        if (from < 0 || end > size())
+            throw new IllegalArgumentException("Illegal interval: " + from + ", " + end + ", size:" + size());
+        return wrappedPointList.copy(fromOffset + from, fromOffset + end);
+    }
 
     /*
     Immutable forbidden part

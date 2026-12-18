@@ -448,23 +448,14 @@ public class PointList implements Iterable<GHPoint3D>, PointAccess {
         if (from < 0 || end > size())
             throw new IllegalArgumentException("Illegal interval: " + from + ", " + end + ", size:" + size());
 
-
-        PointList thisPL = this;
-        if (this instanceof ShallowImmutablePointList) {
-            ShallowImmutablePointList spl = (ShallowImmutablePointList) this;
-            thisPL = spl.wrappedPointList;
-            from = spl.fromOffset + from;
-            end = spl.fromOffset + end;
-        }
-
         int len = end - from;
         PointList copyPL = new PointList(len, is3D());
         copyPL.size = len;
         copyPL.isImmutable = isImmutable();
-        System.arraycopy(thisPL.latitudes, from, copyPL.latitudes, 0, len);
-        System.arraycopy(thisPL.longitudes, from, copyPL.longitudes, 0, len);
+        System.arraycopy(latitudes, from, copyPL.latitudes, 0, len);
+        System.arraycopy(longitudes, from, copyPL.longitudes, 0, len);
         if (is3D())
-            System.arraycopy(thisPL.elevations, from, copyPL.elevations, 0, len);
+            System.arraycopy(elevations, from, copyPL.elevations, 0, len);
         return copyPL;
     }
 
