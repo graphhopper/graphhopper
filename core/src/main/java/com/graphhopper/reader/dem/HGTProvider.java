@@ -18,7 +18,6 @@
 
 package com.graphhopper.reader.dem;
 
-import com.graphhopper.util.Helper;
 
 import java.io.*;
 import java.nio.file.Files;
@@ -31,19 +30,19 @@ public class HGTProvider extends AbstractSRTMElevationProvider {
 
     @Override
     byte[] readFile(File file) throws IOException {
-        InputStream is = Files.newInputStream(file.toPath());
-        ZipInputStream zis = new ZipInputStream(is);
-        zis.getNextEntry();
-        BufferedInputStream buff = new BufferedInputStream(zis);
-        ByteArrayOutputStream os = new ByteArrayOutputStream();
-        byte[] buffer = new byte[0xFFFF];
-        int len;
-        while ((len = buff.read(buffer)) > 0) {
-            os.write(buffer, 0, len);
+        try (InputStream is = Files.newInputStream(file.toPath())) {
+            ZipInputStream zis = new ZipInputStream(is);
+            zis.getNextEntry();
+            BufferedInputStream buff = new BufferedInputStream(zis);
+            ByteArrayOutputStream os = new ByteArrayOutputStream();
+            byte[] buffer = new byte[0xFFFF];
+            int len;
+            while ((len = buff.read(buffer)) > 0) {
+                os.write(buffer, 0, len);
+            }
+            os.flush();
+            return os.toByteArray();
         }
-        os.flush();
-        Helper.close(buff);
-        return os.toByteArray();
     }
 
     @Override
