@@ -19,7 +19,6 @@ package com.graphhopper.reader.dem;
 
 import java.io.*;
 
-import static com.graphhopper.util.Helper.close;
 
 /**
  * Sonny's LiDAR Digital Terrain Models contains elevation data for Europe with 1 arc second (~30m) accuracy.
@@ -78,17 +77,17 @@ public class SonnyProvider extends AbstractSRTMElevationProvider {
 
     @Override
     byte[] readFile(File file) throws IOException {
-        InputStream is = new FileInputStream(file);
-        BufferedInputStream buff = new BufferedInputStream(is);
-        ByteArrayOutputStream os = new ByteArrayOutputStream();
-        byte[] buffer = new byte[0xFFFF];
-        int len;
-        while ((len = buff.read(buffer)) > 0) {
-            os.write(buffer, 0, len);
+        try (InputStream is = new FileInputStream(file)) {
+            BufferedInputStream buff = new BufferedInputStream(is);
+            ByteArrayOutputStream os = new ByteArrayOutputStream();
+            byte[] buffer = new byte[0xFFFF];
+            int len;
+            while ((len = buff.read(buffer)) > 0) {
+                os.write(buffer, 0, len);
+            }
+            os.flush();
+            return os.toByteArray();
         }
-        os.flush();
-        close(buff);
-        return os.toByteArray();
     }
 
     @Override
