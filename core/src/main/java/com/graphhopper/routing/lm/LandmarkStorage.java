@@ -384,7 +384,7 @@ public class LandmarkStorage {
                     explorer = new LandmarkExplorer(graph, this, weighting, traversalMode, accessFilter, false);
                     explorer.setStartNode(lmNodeId);
                     explorer.runAlgo();
-                    maxWeight = Math.max(maxWeight, explorer.getLastEntry().weight);
+                    maxWeight = Math.max(maxWeight, explorer.getLastEntry().getWeightOfVisitedPath());
                 }
                 break;
             }

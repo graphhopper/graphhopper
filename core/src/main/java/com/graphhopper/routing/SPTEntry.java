@@ -30,7 +30,6 @@ public class SPTEntry implements Comparable<SPTEntry> {
     public int adjNode;
     public double weight;
     public SPTEntry parent;
-    public boolean deleted;
 
     public SPTEntry(int node, double weight) {
         this(EdgeIterator.NO_EDGE, node, weight, null);
@@ -43,12 +42,16 @@ public class SPTEntry implements Comparable<SPTEntry> {
         this.parent = parent;
     }
 
+    /**
+     * The sign bit of the weight marks deleted entries, because a separate boolean field would increase the size of
+     * the entry from 32 to 40 bytes.
+     */
     public void setDeleted() {
-        deleted = true;
+        weight = -Math.abs(weight);
     }
 
     public boolean isDeleted() {
-        return deleted;
+        return Double.doubleToRawLongBits(weight) < 0; // make it work for 0 and -0
     }
 
     /**
@@ -57,7 +60,7 @@ public class SPTEntry implements Comparable<SPTEntry> {
      * smallest *full* weight (from start to destination).
      */
     public double getWeightOfVisitedPath() {
-        return weight;
+        return Math.abs(weight);
     }
 
     public SPTEntry getParent() {
@@ -66,11 +69,12 @@ public class SPTEntry implements Comparable<SPTEntry> {
 
     @Override
     public int compareTo(SPTEntry o) {
-        if (weight < o.weight)
+        double w = Math.abs(weight), ow = Math.abs(o.weight);
+        if (w < ow)
             return -1;
 
-        // assumption no NaN and no -0        
-        return weight > o.weight ? 1 : 0;
+        // assumption no NaN
+        return w > ow ? 1 : 0;
     }
 
     @Override
