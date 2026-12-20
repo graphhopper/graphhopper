@@ -34,6 +34,7 @@ import java.util.function.ToIntBiFunction;
 public class ContourBuilder {
 
     private static final double EPSILON = 0.000001;
+    private static final double METERS_PER_DEGREE = 111_320;
 
     // OpenStreetMap has 1E7 (coordinates with 7 decimal places), and we walk on the edges of that grid,
     // so we use 1E8 so we can, in theory, always wedge a point petween any two OSM points.
@@ -196,8 +197,20 @@ public class ContourBuilder {
         return v.getZ() == Double.MAX_VALUE;
     }
 
+    /**
+     * Where the contour crosses the edge from a vertex that was reached to one that was not, see
+     * {@link ReadableTriangulation#getContourDistanceToUnreachedMeters()}.
+     */
     private Coordinate moveEpsilonTowards(Coordinate coordinate, Coordinate distantFrameCoordinate) {
-        return new Coordinate(coordinate.x + EPSILON * (distantFrameCoordinate.x - coordinate.x), coordinate.y + EPSILON * (distantFrameCoordinate.y - coordinate.y));
+        double dx = distantFrameCoordinate.x - coordinate.x, dy = distantFrameCoordinate.y - coordinate.y;
+        double fraction = EPSILON;
+        double distance = triangulation.getContourDistanceToUnreachedMeters();
+        if (distance > 0) {
+            double length = METERS_PER_DEGREE * Math.hypot(dx * Math.cos(Math.toRadians(coordinate.y)), dy);
+            if (length > 0)
+                fraction = Math.min(0.5, distance / length);
+        }
+        return new Coordinate(coordinate.x + fraction * dx, coordinate.y + fraction * dy);
     }
 
     @SuppressWarnings("unchecked")

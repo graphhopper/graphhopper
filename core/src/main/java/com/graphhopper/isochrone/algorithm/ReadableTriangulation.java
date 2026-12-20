@@ -37,4 +37,18 @@ public interface ReadableTriangulation {
     ReadableQuadEdge getEdge(int v1, int v2);
 
     public ReadableQuadEdge getVertexQuadEdge(int v);
+
+    /**
+     * How far from a vertex that was reached the contour runs towards a neighbor that was not, in meters, though
+     * never beyond the middle between them.
+     * <p>
+     * 0 is for a triangulation of only the vertices that were reached, where those that were not are the corners
+     * of a distant frame: there the contour runs a millionth of the way. In a triangulation of a whole road network
+     * the next vertex that was not reached can be a few meters down the road, and a millionth of that is less than
+     * the coordinates of a response can tell apart: a road that leads into an area that was not reached would be a
+     * strip without width. Such a triangulation gives the width of half a road here.
+     */
+    default double getContourDistanceToUnreachedMeters() {
+        return 0;
+    }
 }
