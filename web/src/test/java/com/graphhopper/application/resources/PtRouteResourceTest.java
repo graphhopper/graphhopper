@@ -195,4 +195,29 @@ public class PtRouteResourceTest {
         assertTrue(info.profiles.stream().anyMatch(p -> p.name.equals("pt")));
     }
 
+    @Test
+    public void testPointsEncodedDefault() {
+        JsonNode jsonNode = clientTarget(app, "/route")
+                .queryParam("point", "Stop(NADAV)")
+                .queryParam("point", "Stop(NANAA)")
+                .queryParam("profile", "pt")
+                .queryParam("pt.earliest_departure_time", "2007-01-01T15:44:00Z")
+                .request().get(JsonNode.class);
+        assertFalse(jsonNode.at("/paths/0/points_encoded").asBoolean());
+        assertTrue(jsonNode.at("/paths/0/points").isObject());
+    }
+
+    @Test
+    public void testPointsEncodedTrue() {
+        JsonNode jsonNode = clientTarget(app, "/route")
+                .queryParam("point", "Stop(NADAV)")
+                .queryParam("point", "Stop(NANAA)")
+                .queryParam("profile", "pt")
+                .queryParam("pt.earliest_departure_time", "2007-01-01T15:44:00Z")
+                .queryParam("points_encoded", "true")
+                .request().get(JsonNode.class);
+        assertTrue(jsonNode.at("/paths/0/points_encoded").asBoolean());
+        assertTrue(jsonNode.at("/paths/0/points").isTextual());
+    }
+
 }
