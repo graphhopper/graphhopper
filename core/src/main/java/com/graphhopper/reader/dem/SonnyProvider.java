@@ -78,14 +78,8 @@ public class SonnyProvider extends AbstractSRTMElevationProvider {
     @Override
     byte[] readFile(File file) throws IOException {
         try (InputStream is = new FileInputStream(file)) {
-            BufferedInputStream buff = new BufferedInputStream(is);
             ByteArrayOutputStream os = new ByteArrayOutputStream();
-            byte[] buffer = new byte[0xFFFF];
-            int len;
-            while ((len = buff.read(buffer)) > 0) {
-                os.write(buffer, 0, len);
-            }
-            os.flush();
+            is.transferTo(os);
             return os.toByteArray();
         }
     }

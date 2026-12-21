@@ -33,14 +33,8 @@ public class HGTProvider extends AbstractSRTMElevationProvider {
         try (InputStream is = Files.newInputStream(file.toPath())) {
             ZipInputStream zis = new ZipInputStream(is);
             zis.getNextEntry();
-            BufferedInputStream buff = new BufferedInputStream(zis);
             ByteArrayOutputStream os = new ByteArrayOutputStream();
-            byte[] buffer = new byte[0xFFFF];
-            int len;
-            while ((len = buff.read(buffer)) > 0) {
-                os.write(buffer, 0, len);
-            }
-            os.flush();
+            zis.transferTo(os);
             return os.toByteArray();
         }
     }
