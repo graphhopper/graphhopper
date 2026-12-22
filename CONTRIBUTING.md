@@ -8,6 +8,18 @@ Issues for newcomers are tagged with
 and documentation issues are tagged with 
 ['documentation'](https://github.com/graphhopper/graphhopper/labels/documentation).
 
+## AI-assisted contributions
+
+If AI tools helped with your contribution, please make sure that:
+
+ * you have reviewed and tested the change and fully understand it.
+ * you write descriptions and replies yourself instead of pasting AI output.
+ * the issue is not tagged 'good first issue', as these are meant for learning GraphHopper without AI tools.
+
+This also applies to issues: verify the problem yourself before reporting it.
+
+If you are unsure about a change, create an issue or [start a discussion](https://discuss.graphhopper.com/c/graphhopper/6) instead of a pull request.
+
 ## We love pull requests. Here's a quick guide:
 
 1. [Fork the repo](https://help.github.com/articles/fork-a-repo) and create a branch for your new feature or bug fix.
