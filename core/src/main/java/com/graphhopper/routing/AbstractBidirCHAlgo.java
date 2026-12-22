@@ -129,7 +129,7 @@ public abstract class AbstractBidirCHAlgo extends AbstractBidirAlgo implements E
             return true;
 
         // changed also the final finish condition for CH
-        return currFrom.weight >= bestWeight && currTo.weight >= bestWeight;
+        return currFrom.getWeight() >= bestWeight && currTo.getWeight() >= bestWeight;
     }
 
     @Override
@@ -228,7 +228,7 @@ public abstract class AbstractBidirCHAlgo extends AbstractBidirAlgo implements E
 
     protected void updateEntry(SPTEntry entry, int edge, int adjNode, int incEdge, double weight, SPTEntry parent, boolean reverse) {
         entry.edge = edge;
-        entry.weight = weight;
+        entry.setWeight(weight);
         entry.parent = parent;
     }
 

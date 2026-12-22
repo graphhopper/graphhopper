@@ -866,9 +866,9 @@ public class LandmarkStorage {
             map.forEach(new IntObjectProcedure<SPTEntry>() {
                 @Override
                 public void apply(int nodeId, SPTEntry b) {
-                    if (!lms.setWeight(nodeId * rowSize + lmIdx * 4 + offset, b.weight)) {
+                    if (!lms.setWeight(nodeId * rowSize + lmIdx * 4 + offset, b.getWeight())) {
                         maxedout.incrementAndGet();
-                        finalMaxWeight.setValue(Math.max(b.weight, finalMaxWeight.getValue()));
+                        finalMaxWeight.setValue(Math.max(b.getWeight(), finalMaxWeight.getValue()));
                     }
                 }
             });

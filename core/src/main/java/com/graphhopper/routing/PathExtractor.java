@@ -45,7 +45,7 @@ public class PathExtractor {
         StopWatch sw = new StopWatch().start();
         extractPath(sptEntry);
         path.setFound(true);
-        path.setWeight(sptEntry.weight);
+        path.setWeight(sptEntry.getWeight());
         setExtractionTime(sw.stop().getNanos());
         return path;
     }

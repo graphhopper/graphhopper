@@ -28,7 +28,7 @@ import com.graphhopper.util.EdgeIterator;
 public class SPTEntry implements Comparable<SPTEntry> {
     public int edge;
     public int adjNode;
-    public double weight;
+    private double weight;
     public SPTEntry parent;
 
     public SPTEntry(int node, double weight) {
@@ -61,6 +61,17 @@ public class SPTEntry implements Comparable<SPTEntry> {
      */
     public double getWeightOfVisitedPath() {
         return Math.abs(weight);
+    }
+
+    /**
+     * @return the weight used for the heap, see {@link #getWeightOfVisitedPath()}
+     */
+    public double getWeight() {
+        return Math.abs(weight);
+    }
+
+    public void setWeight(double weight) {
+        this.weight = weight;
     }
 
     public SPTEntry getParent() {

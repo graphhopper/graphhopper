@@ -62,7 +62,7 @@ public class AlternativeRouteCH extends DijkstraBidirectionCHNoSOD {
             return true;
 
         // Continue search longer than for point to point search -- not sure if makes a difference at all
-        return currFrom.weight >= bestWeight * maxWeightFactor && currTo.weight >= bestWeight * maxWeightFactor;
+        return currFrom.getWeight() >= bestWeight * maxWeightFactor && currTo.getWeight() >= bestWeight * maxWeightFactor;
     }
 
     @Override

@@ -194,7 +194,7 @@ public class LMApproximator implements WeightApproximator {
             @Override
             protected boolean finished() {
                 towerNodeNextToT = currEdge.adjNode;
-                weightFromTToTowerNode = currEdge.weight;
+                weightFromTToTowerNode = currEdge.getWeight();
                 return currEdge.adjNode < maxBaseNodes;
             }
 

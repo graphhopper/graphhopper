@@ -60,7 +60,7 @@ public class DijkstraBidirectionCH extends DijkstraBidirectionCHNoSOD {
             // we have to be careful because of rounded shortcut weights in combination with virtual via nodes, see #1574
             final double precision = 0.001;
             if (adjNode != null &&
-                    adjNode.weight + calcWeight(iter, !reverse, getIncomingEdge(entry)) - entry.weight < -precision) {
+                    adjNode.getWeight() + calcWeight(iter, !reverse, getIncomingEdge(entry)) - entry.getWeight() < -precision) {
                 return true;
             }
         }

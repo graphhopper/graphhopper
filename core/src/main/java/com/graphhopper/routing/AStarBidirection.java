@@ -78,7 +78,7 @@ public class AStarBidirection extends AbstractNonCHBidirAlgo {
         if (finishedFrom || finishedTo)
             return true;
 
-        return currFrom.weight + currTo.weight >= bestWeight + stoppingCriterionOffset;
+        return currFrom.getWeight() + currTo.getWeight() >= bestWeight + stoppingCriterionOffset;
     }
 
     @Override

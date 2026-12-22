@@ -82,7 +82,7 @@ public class Dijkstra extends AbstractRoutingAlgorithm {
                 if (!accept(iter, currEdge.edge))
                     continue;
 
-                double tmpWeight = GHUtility.calcWeightWithTurnWeight(weighting, iter, false, currEdge.edge) + currEdge.weight;
+                double tmpWeight = GHUtility.calcWeightWithTurnWeight(weighting, iter, false, currEdge.edge) + currEdge.getWeight();
                 if (Double.isInfinite(tmpWeight)) {
                     continue;
                 }
@@ -93,7 +93,7 @@ public class Dijkstra extends AbstractRoutingAlgorithm {
                     nEdge = new SPTEntry(iter.getEdge(), iter.getAdjNode(), tmpWeight, currEdge);
                     fromMap.put(traversalId, nEdge);
                     fromHeap.add(nEdge);
-                } else if (nEdge.weight > tmpWeight) {
+                } else if (nEdge.getWeight() > tmpWeight) {
                     nEdge.setDeleted();
                     nEdge = new SPTEntry(iter.getEdge(), iter.getAdjNode(), tmpWeight, currEdge);
                     fromMap.put(traversalId, nEdge);

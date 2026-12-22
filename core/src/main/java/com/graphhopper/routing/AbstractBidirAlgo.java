@@ -130,7 +130,7 @@ public abstract class AbstractBidirAlgo implements EdgeToEdgeRoutingAlgorithm {
         } else if (from == to && fromOutEdge == ANY_EDGE && toInEdge == ANY_EDGE) {
             // special handling if start and end are the same and no directions are restricted
             // the resulting weight should be zero
-            if (currFrom.weight != 0 || currTo.weight != 0) {
+            if (currFrom.getWeight() != 0 || currTo.getWeight() != 0) {
                 throw new IllegalStateException("If from=to, the starting weight must be zero for from and to");
             }
             bestFwdEntry = currFrom;
@@ -166,7 +166,7 @@ public abstract class AbstractBidirAlgo implements EdgeToEdgeRoutingAlgorithm {
         if (finishedFrom || finishedTo)
             return true;
 
-        return currFrom.weight + currTo.weight >= bestWeight;
+        return currFrom.getWeight() + currTo.getWeight() >= bestWeight;
     }
 
     abstract boolean fillEdgesFrom();
@@ -222,11 +222,11 @@ public abstract class AbstractBidirAlgo implements EdgeToEdgeRoutingAlgorithm {
     }
 
     protected double getCurrentFromWeight() {
-        return currFrom.weight;
+        return currFrom.getWeight();
     }
 
     protected double getCurrentToWeight() {
-        return currTo.weight;
+        return currTo.getWeight();
     }
 
     IntObjectMap<SPTEntry> getBestFromMap() {

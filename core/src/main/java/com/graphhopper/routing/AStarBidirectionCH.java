@@ -60,7 +60,7 @@ public class AStarBidirectionCH extends AbstractBidirCHAlgo {
     @Override
     protected void updateEntry(SPTEntry entry, int edge, int adjNode, int incEdge, double weight, SPTEntry parent, boolean reverse) {
         entry.edge = edge;
-        entry.weight = weight + weightApprox.approximate(adjNode, reverse);
+        entry.setWeight(weight + weightApprox.approximate(adjNode, reverse));
         ((AStar.AStarEntry) entry).weightOfVisitedPath = weight;
         entry.parent = parent;
     }

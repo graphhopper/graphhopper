@@ -43,7 +43,7 @@ public class DijkstraBidirectionEdgeCHNoSOD extends AbstractBidirectionEdgeCHNoS
         assert entry.adjNode == adjNode;
         entry.edge = edge;
         ((CHEntry) entry).incEdge = incEdge;
-        entry.weight = weight;
+        entry.setWeight(weight);
         entry.parent = parent;
     }
 

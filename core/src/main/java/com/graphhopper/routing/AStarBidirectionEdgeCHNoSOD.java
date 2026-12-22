@@ -54,12 +54,12 @@ public class AStarBidirectionEdgeCHNoSOD extends AbstractBidirectionEdgeCHNoSOD 
 
     @Override
     protected boolean fwdSearchCanBeStopped() {
-        return useHeuristicForNodeOrder && currFrom.weight > bestWeight;
+        return useHeuristicForNodeOrder && currFrom.getWeight() > bestWeight;
     }
 
     @Override
     protected boolean bwdSearchCanBeStopped() {
-        return useHeuristicForNodeOrder && currTo.weight > bestWeight;
+        return useHeuristicForNodeOrder && currTo.getWeight() > bestWeight;
     }
 
     @Override
@@ -78,7 +78,7 @@ public class AStarBidirectionEdgeCHNoSOD extends AbstractBidirectionEdgeCHNoSOD 
     protected void updateEntry(SPTEntry entry, int edge, int adjNode, int incEdge, double weight, SPTEntry parent, boolean reverse) {
         entry.edge = edge;
         ((AStarCHEntry) entry).incEdge = incEdge;
-        entry.weight = getHeapWeight(adjNode, reverse, weight);
+        entry.setWeight(getHeapWeight(adjNode, reverse, weight));
         ((AStarCHEntry) entry).weightOfVisitedPath = weight;
         entry.parent = parent;
     }
@@ -101,16 +101,16 @@ public class AStarBidirectionEdgeCHNoSOD extends AbstractBidirectionEdgeCHNoSOD 
 
     private double getMinCurrFromPathWeight() {
         if (useHeuristicForNodeOrder) {
-            return currFrom.weight;
+            return currFrom.getWeight();
         }
-        return currFrom.weight + weightApprox.approximate(currFrom.adjNode, false);
+        return currFrom.getWeight() + weightApprox.approximate(currFrom.adjNode, false);
     }
 
     private double getMinCurrToPathWeight() {
         if (useHeuristicForNodeOrder) {
-            return currTo.weight;
+            return currTo.getWeight();
         }
-        return currTo.weight + weightApprox.approximate(currTo.adjNode, true);
+        return currTo.getWeight() + weightApprox.approximate(currTo.adjNode, true);
     }
 
     @Override
