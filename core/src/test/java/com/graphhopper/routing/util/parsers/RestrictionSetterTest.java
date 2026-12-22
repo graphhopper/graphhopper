@@ -884,6 +884,156 @@ public class RestrictionSetterTest {
         assertEquals(20, graph.getTurnCostStorage().getTurnCostsCount());
     }
 
+    @Test
+    void overlappingRestrictions_startOnViaEdgeOfAnother() {
+        //         6
+        //         |
+        //       7-5
+        //       | |
+        // 0-1-2-3-4
+        edge(0, 1, false);
+        edge(1, 2, false);
+        int e23 = edge(2, 3, false);
+        int e34 = edge(3, 4, false);
+        int e45 = edge(4, 5, false);
+        int e56 = edge(5, 6, false);
+        int e57 = edge(5, 7, false);
+        edge(7, 3, false);
+        assertPath(3, 7, nodes(3, 4, 5, 7));
+        assertPath(0, 6, nodes(0, 1, 2, 3, 4, 5, 6));
+        setRestrictions(
+                createViaEdgeRestriction(e23, e34, e45, e56),
+                createViaEdgeRestriction(e34, e45, e57)
+        );
+        // the second restriction also applies when we come from 2
+        assertPath(0, 7, null);
+        // ... so we cannot avoid the first one by taking the loop 3-4-5-7-3 either
+        assertPath(0, 6, null);
+        assertPath(3, 7, null);
+        assertPath(3, 6, nodes(3, 4, 5, 6));
+    }
+
+    @Test
+    void overlappingRestrictions_leaveViaEdgesOfAnother() {
+        // 0-1-2-3-4
+        //     |
+        //     5-6
+        int e01 = edge(0, 1, false);
+        int e12 = edge(1, 2, false);
+        int e23 = edge(2, 3, false);
+        int e34 = edge(3, 4, false);
+        int e25 = edge(2, 5, false);
+        int e56 = edge(5, 6, false);
+        assertPath(0, 6, nodes(0, 1, 2, 5, 6));
+        setRestrictions(
+                createViaEdgeRestriction(e01, e12, e23, e34),
+                createViaEdgeRestriction(e12, e25, e56)
+        );
+        assertPath(0, 4, null);
+        assertPath(1, 4, nodes(1, 2, 3, 4));
+        // coming from 0 we are on the artificial edge 1-2 when we turn onto 2-5
+        assertPath(0, 6, null);
+        assertPath(1, 6, null);
+        assertPath(0, 5, nodes(0, 1, 2, 5));
+    }
+
+    @Test
+    void overlappingRestrictions_fromEdgeIsViaEdgeOfAnother() {
+        //       3
+        //       |
+        // 0-1-2=4-5
+        //     |
+        //     8-9
+        edge(0, 1, false);
+        int e12 = edge(1, 2, false);
+        int e24 = edge(2, 4);
+        edge(4, 3, false);
+        edge(3, 4, false);
+        int e45 = edge(4, 5, false);
+        int e28 = edge(2, 8, false);
+        int e89 = edge(8, 9, false);
+        assertPath(3, 9, nodes(3, 4, 2, 8, 9));
+        setRestrictions(
+                createViaEdgeRestriction(e12, e24, e45),
+                createViaEdgeRestriction(e24, e28, e89)
+        );
+        assertPath(0, 5, nodes(0, 1, 2, 4, 3, 4, 5));
+        // we must not avoid the second restriction by using the artificial edge 2-4 in the opposite direction
+        assertPath(3, 9, null);
+        assertPath(3, 8, nodes(3, 4, 2, 8));
+    }
+
+    @Test
+    void overlappingRestrictions_nested() {
+        //         5
+        //         |
+        // 0-1-2-3-4-6
+        //        / \
+        //       7   8
+        int e01 = edge(0, 1, false);
+        int e12 = edge(1, 2, false);
+        int e23 = edge(2, 3, false);
+        int e34 = edge(3, 4, false);
+        int e45 = edge(4, 5, false);
+        int e46 = edge(4, 6, false);
+        int e47 = edge(4, 7, false);
+        edge(4, 8, false);
+        assertPath(0, 5, nodes(0, 1, 2, 3, 4, 5));
+        assertPath(0, 6, nodes(0, 1, 2, 3, 4, 6));
+        assertPath(0, 7, nodes(0, 1, 2, 3, 4, 7));
+        setRestrictions(
+                createViaEdgeRestriction(e01, e12, e23, e34, e45),
+                createViaEdgeRestriction(e12, e23, e34, e46),
+                createViaEdgeRestriction(e23, e34, e47)
+        );
+        assertPath(0, 5, null);
+        assertPath(0, 6, null);
+        assertPath(0, 7, null);
+        assertPath(0, 8, nodes(0, 1, 2, 3, 4, 8));
+        assertPath(1, 5, nodes(1, 2, 3, 4, 5));
+        assertPath(1, 6, null);
+        assertPath(1, 7, null);
+        assertPath(2, 5, nodes(2, 3, 4, 5));
+        assertPath(2, 6, nodes(2, 3, 4, 6));
+        assertPath(2, 7, null);
+        assertPath(3, 7, nodes(3, 4, 7));
+    }
+
+    @Test
+    void overlappingRestrictions_viaEdgesInterchange() {
+        // see #3153
+        //    1    2
+        //    |    |
+        // 3--4----5--6
+        //    |    |
+        //    13   14
+        //    |    |
+        // 7--8----9--10
+        //    |    |
+        //    11   12
+        edge(4, 1, false);
+        edge(2, 5, false);
+        edge(3, 4, false);
+        edge(4, 5, false);
+        edge(5, 6, false);
+        edge(13, 4, false);
+        int e5_14 = edge(5, 14, false);
+        int e8_13 = edge(8, 13, false);
+        int e14_9 = edge(14, 9, false);
+        edge(8, 7, false);
+        int e9_8 = edge(9, 8, false);
+        int e10_9 = edge(10, 9, false);
+        edge(11, 8, false);
+        edge(9, 12, false);
+        assertPath(2, 1, nodes(2, 5, 14, 9, 8, 13, 4, 1));
+        setRestrictions(
+                createViaEdgeRestriction(e14_9, e9_8, e8_13),
+                createViaEdgeRestriction(e10_9, e14_9, e5_14)
+        );
+        assertPath(2, 1, null);
+        assertPath(2, 7, nodes(2, 5, 14, 9, 8, 7));
+    }
+
     private RestrictionSetter.Restriction createViaNodeRestriction(int fromEdge, int viaNode, int toEdge) {
         return RestrictionSetter.createViaNodeRestriction(fromEdge, viaNode, toEdge);
     }
