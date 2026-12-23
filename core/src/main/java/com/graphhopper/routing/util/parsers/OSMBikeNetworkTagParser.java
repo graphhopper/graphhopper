@@ -23,6 +23,8 @@ import com.graphhopper.routing.ev.*;
 import com.graphhopper.storage.IntsRef;
 import com.graphhopper.util.Helper;
 
+import java.util.List;
+
 import static com.graphhopper.routing.util.EncodingManager.getKey;
 
 public class OSMBikeNetworkTagParser implements RelationTagParser {
@@ -42,9 +44,10 @@ public class OSMBikeNetworkTagParser implements RelationTagParser {
     public void handleRelationTags(IntsRef relFlags, ReaderRelation relation) {
         IntsRefEdgeIntAccess relIntAccess = new IntsRefEdgeIntAccess(relFlags);
         RouteNetwork oldBikeNetwork = transformerRouteRelEnc.getEnum(false, -1, relIntAccess);
-        if (relation.hasTag("route", routeValue)) {
-            String tag = Helper.toLowerCase(relation.getTag("network", ""));
-            RouteNetwork newBikeNetwork = BikeNetworkParserHelper.determine(tag);
+        if (RelationTagParser.splitValues(relation.getTag("route", "")).contains(routeValue)) {
+            List<String> networks = RelationTagParser.splitValues(
+                    Helper.toLowerCase(relation.getTag("network", "")));
+            RouteNetwork newBikeNetwork = BikeNetworkParserHelper.determine(networks);
             if (oldBikeNetwork == RouteNetwork.MISSING || oldBikeNetwork.ordinal() > newBikeNetwork.ordinal())
                 transformerRouteRelEnc.setEnum(false, -1, relIntAccess, newBikeNetwork);
         }

@@ -50,6 +50,7 @@ Here is an overview:
  * jansonhanson, general host config
  * jessLryan, max elevation can now be negative
  * joe-akeem, improvements like #2158
+ * joelamos, support for semicolon-separated lists in route relations
  * JohannesPelzer, improved GPX information and various other things
  * karololszacki, introduce `navigation_mode` option for Profiles to easily set which Voice Guidance distances to use
  * karussell, one of the core developers
