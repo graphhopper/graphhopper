@@ -275,6 +275,8 @@ public class ResponsePathDeserializerHelper {
             } else if (exClass.equals(PointOutOfBoundsException.class.getName())) {
                 int pointIndex = error.get(PointNotFoundException.INDEX_KEY).asInt();
                 errors.add(new PointOutOfBoundsException(exMessage, pointIndex));
+            } else if (exClass.equals(PointDistanceExceededException.class.getName())) {
+                errors.add(new PointDistanceExceededException(exMessage, toMap(objectMapper, error)));
             } else if (exClass.isEmpty())
                 errors.add(new DetailedRuntimeException(exMessage, toMap(objectMapper, error)));
             else
