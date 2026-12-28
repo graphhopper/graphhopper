@@ -22,19 +22,20 @@ import com.graphhopper.reader.ReaderWay;
 import java.util.*;
 import java.util.function.Function;
 
-import static com.graphhopper.routing.util.parsers.OSMTemporalAccessParser.hasPermissiveTemporalRestriction;
+import static com.graphhopper.routing.util.parsers.OSMTemporalAccessParser.getPermissiveTemporalValue;
 
 /**
  * Finds the deciding access value of a way or barrier node for a mode: the value of the first restriction key (most
  * specific first) with a recognized value, where a conditional of the key beats its plain value and an implied default
- * (highway type, barrier type) is used if the key is absent or its value unknown.
+ * (highway type, barrier type) is used if the key is absent or its value unknown. An implied restriction decides
+ * like a tag, an implied permission only if no less specific key has a recognized value.
  */
 class AccessResolver {
     static final Set<String> INTENDED = Set.of("yes", "designated", "official", "permissive");
-    // access with a purpose: restricted unless the mode allows the value, see ModeAccessParser.Options.allow
-    static final Set<String> PURPOSE = Set.of("destination", "customers", "delivery", "private", "permit", "service", "military");
+    // restricted unless the mode allows the value, see ModeAccessParser.Options.allow
     static final Set<String> RESTRICTED = Set.of("no", "restricted", "emergency", "agricultural", "forestry",
             "destination", "customers", "delivery", "private", "permit", "service", "military");
+    static final Set<String> ADDITIONAL_USES = Set.of("agricultural", "forestry");
     private static final Map<String, String> MOTORROAD_DEFAULTS = Map.of("foot", "no", "bicycle", "no");
     static final Map<String, Map<String, String>> HIGHWAY_TYPE_DEFAULTS;
     static final Map<String, Map<String, String>> BARRIER_TYPE_DEFAULTS;
@@ -150,63 +151,95 @@ class AccessResolver {
     }
 
     Result findDecidingValue(ReaderWay way) {
-        Map<String, String> defaults = impliedDefaults.apply(way);
-        for (int i = 0; i < restrictionKeys.size(); i++) {
+        return findDecidingValue(way, 0);
+    }
+
+    /**
+     * @param firstIndex the index of the first restriction key to consider
+     */
+    Result findDecidingValue(ReaderWay way, int firstIndex) {
+        return findDecidingValue(key -> way.getTag(key), impliedDefaults.apply(way),
+                key -> conditions == null ? null : conditions.getConditionalValue(way, key), firstIndex);
+    }
+
+    private Result findDecidingValue(Function<String, String> tags, Map<String, String> defaults,
+                                     Function<String, String> conditionals, int firstIndex) {
+        Result impliedAllowed = null;
+        for (int i = firstIndex; i < restrictionKeys.size(); i++) {
             String key = restrictionKeys.get(i);
             // a conditional of the same key beats its plain value, e.g. hgv:conditional=no @ (weight > 7.5) and hgv=yes
-            String conditional = conditions == null ? null : conditions.getConditionalValue(way, key);
+            String conditional = conditionals.apply(key);
             // none @ destination lifts a restriction like yes
             if ("none".equals(conditional)) conditional = "yes";
             if (conditional != null && (allowed.contains(conditional) || restricted.contains(conditional)))
                 return new Result(conditional, i);
-            String explicit = recognized(way.getTag(key));
-            if (explicit != null)
-                return new Result(explicit, i);
-            // unknown value — fall through to implied default for same key, then keep looking
-            String implied = defaults.get(key);
-            if (implied != null)
-                return new Result(implied, i);
+            String explicit = recognized(tags.apply(key));
+            if (explicit != null) {
+                if (impliedAllowed == null || overrules(key, explicit, impliedAllowed.value)) return new Result(explicit, i);
+                if (!"no".equals(explicit)) return impliedAllowed;
+            } else if (defaults.containsKey(key)) {
+                // e.g. busway: the implied bus=designated beats the implied access=no
+                if (impliedAllowed != null) return impliedAllowed;
+                Result implied = new Result(defaults.get(key), i);
+                if (!allowed.contains(implied.value)) return implied;
+                impliedAllowed = implied;
+            }
         }
-        return Result.NONE;
+        return impliedAllowed == null ? Result.NONE : impliedAllowed;
     }
 
     /**
-     * @return true if the deciding value closes the way: restricted and not lifted by a permissive temporal
-     * conditional of the deciding or a more specific key
+     * @return true if the explicit value of a less specific key beats the implied one, e.g. for a cycleway (implied
+     * bicycle=designated) access=no does, but access=yes or vehicle=no does not
      */
-    boolean isRestricted(ReaderWay way, Result result) {
-        return restricted.contains(result.value) && !hasPermissiveTemporalRestriction(way, result.keyIndex, restrictionKeys, allowed);
+    private static boolean overrules(String key, String explicit, String implied) {
+        if (INTENDED.contains(explicit)) return false;
+        if (!"designated".equals(implied)) return true;
+        // agricultural is allowed in addition and vehicle=no on a cycleway or busway is about the other vehicles
+        return !ADDITIONAL_USES.contains(explicit) && (!"no".equals(explicit) || "access".equals(key));
     }
 
     /**
-     * @return true if the barrier node with the given tags blocks the mode. Like for ways an unknown value defers to
-     * the next key and a value list like "agricultural;forestry" is split.
+     * @return the value of a permissive temporal conditional of the deciding or a more specific key that lifts the
+     * restricted deciding value, otherwise null
      */
-    boolean isBarrier(Map<String, Object> nodeTags) {
+    String getLiftingValue(ReaderWay way, Result result) {
+        return getPermissiveTemporalValue(way, result.keyIndex, restrictionKeys, allowed);
+    }
+
+    /**
+     * @return the deciding value of the barrier node, empty if none. Like for ways an unknown value defers to the
+     * next key and a value list like "agricultural;forestry" is split.
+     */
+    String findBarrierValue(Map<String, Object> nodeTags) {
         String barrierValue = nodeTags.containsKey("barrier") ? (String) nodeTags.get("barrier") : "";
         Map<String, String> defaults = barrierDefaults.getOrDefault(barrierValue, Map.of());
-        String nodeValue = "";
-        for (String key : restrictionKeys) {
-            String explicit = recognized((String) nodeTags.get(key));
-            if (explicit != null) {
-                nodeValue = explicit;
-                break;
-            }
-            String implied = defaults.get(key);
-            if (implied != null) {
-                nodeValue = implied;
-                break;
-            }
-        }
+        return findDecidingValue(key -> (String) nodeTags.get(key), defaults, key -> null, 0).value;
+    }
+
+    /**
+     * @return true if the barrier node with the given tags and deciding value blocks the mode
+     */
+    boolean isBarrier(Map<String, Object> nodeTags, String nodeValue) {
         // a locked barrier needs an explicit permission. destination passes too, the custom model can still avoid it
         return restricted.contains(nodeValue) || "yes".equals(nodeTags.get("locked"))
                 && !INTENDED.contains(nodeValue) && !"destination".equals(nodeValue);
     }
 
     /**
+     * @return true if the barrier closes the mode only via its access tags like a gate with vehicle=private and not
+     * physically like a stile (implied vehicle=no) or a locked gate
+     */
+    boolean isLegalBarrier(Map<String, Object> nodeTags) {
+        if ("yes".equals(nodeTags.get("locked"))) return false;
+        Object barrier = nodeTags.get("barrier");
+        return barrier == null || !restricted.contains(findBarrierValue(Map.of("barrier", barrier)));
+    }
+
+    /**
      * @return the allowed or restricted value of a tag like "yes;forestry" (allowed wins), null if unknown
      */
-    private String recognized(String value) {
+    String recognized(String value) {
         if (value == null) return null;
         value = value.trim();
         if (allowed.contains(value)) return value;

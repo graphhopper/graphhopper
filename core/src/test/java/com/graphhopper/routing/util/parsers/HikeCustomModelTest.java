@@ -32,13 +32,13 @@ public class HikeCustomModelTest {
                 add(FerrySpeed.create()).
                 add(RoadEnvironment.create()).
                 add(RouteNetwork.create(FootNetwork.KEY)).
-                add(FootRoadAccess.create()).
+                add(Roundabout.create()).
                 add(hikeRating).build();
 
         parsers = new OSMParsers().
                 addWayTagParser(new OSMHikeRatingParser(hikeRating));
 
-        parsers.addWayTagParser(new FootAccessParser(em, new PMap()));
+        parsers.addWayTagParser(ModeAccessParser.createFoot(em, new PMap()));
         parsers.addWayTagParser(new FootAverageSpeedParser(em));
         parsers.addWayTagParser(new FootPriorityParser(em));
     }

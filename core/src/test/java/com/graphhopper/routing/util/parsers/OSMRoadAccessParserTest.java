@@ -33,15 +33,11 @@ class OSMRoadAccessParserTest {
 
     private final EnumEncodedValue<RoadAccess> roadAccessEnc = RoadAccess.create();
     private OSMRoadAccessParser<RoadAccess> parser;
-    private final EnumEncodedValue<BikeRoadAccess> bikeRAEnc = BikeRoadAccess.create();
-    private OSMRoadAccessParser<BikeRoadAccess> bikeRAParser;
 
     @BeforeEach
     public void setup() {
         roadAccessEnc.init(new EncodedValue.InitializerConfig());
-        bikeRAEnc.init(new EncodedValue.InitializerConfig());
         parser = OSMRoadAccessParser.forCar(roadAccessEnc);
-        bikeRAParser = OSMRoadAccessParser.forBike(bikeRAEnc);
     }
 
     @Test
@@ -98,49 +94,28 @@ class OSMRoadAccessParserTest {
     }
 
     @Test
-    public void testBikePrivate() {
-        ArrayEdgeIntAccess edgeIntAccess = new ArrayEdgeIntAccess(1);
-        int edgeId = 0;
-        ReaderWay way = new ReaderWay(1L);
-        way.setTag("access", "private");
-        bikeRAParser.handleWayTags(edgeId, edgeIntAccess, way, new IntsRef(1));
-        assertEquals(BikeRoadAccess.PRIVATE, bikeRAEnc.getEnum(false, edgeId, edgeIntAccess));
-
-        way = new ReaderWay(1L);
-        edgeIntAccess = new ArrayEdgeIntAccess(1);
-        way.setTag("vehicle", "private");
-        bikeRAParser.handleWayTags(edgeId, edgeIntAccess, way, new IntsRef(1));
-        assertEquals(BikeRoadAccess.PRIVATE, bikeRAEnc.getEnum(false, edgeId, edgeIntAccess));
-
-        edgeIntAccess = new ArrayEdgeIntAccess(1);
-        way.setTag("bicycle", "yes");
-        bikeRAParser.handleWayTags(edgeId, edgeIntAccess, way, new IntsRef(1));
-        assertEquals(BikeRoadAccess.YES, bikeRAEnc.getEnum(false, edgeId, edgeIntAccess));
-    }
-
-    @Test
     void testBike() {
         for (String highway : List.of("trunk", "busway", "bridleway", "footway", "pedestrian")) {
             for (Country country : Country.values()) {
-                BikeRoadAccess ra = OSMRoadAccessParser.BIKE_HANDLER.getAccess(createReaderWay(highway), country);
-                FootRoadAccess footRA = OSMRoadAccessParser.FOOT_HANDLER.getAccess(createReaderWay(highway), country);
+                VehicleAccess ra = OSMRoadAccessParser.BIKE_HANDLER.getAccess(createReaderWay(highway), country);
+                VehicleAccess footRA = OSMRoadAccessParser.FOOT_HANDLER.getAccess(createReaderWay(highway), country);
                 if (footRA != null) {
-                    if (ra == BikeRoadAccess.DISMOUNT)
-                        assertEquals(FootRoadAccess.YES, footRA, "country: " + country + ", highway: " + highway);
-                    else if (ra == BikeRoadAccess.NO)
-                        assertEquals(FootRoadAccess.NO, footRA, "country: " + country + ", highway: " + highway);
+                    if (ra == VehicleAccess.DISMOUNT)
+                        assertEquals(VehicleAccess.YES, footRA, "country: " + country + ", highway: " + highway);
+                    else if (ra == VehicleAccess.NO)
+                        assertEquals(VehicleAccess.NO, footRA, "country: " + country + ", highway: " + highway);
                 }
             }
         }
 
-        assertEquals(BikeRoadAccess.NO, OSMRoadAccessParser.BIKE_HANDLER.getAccess(createReaderWay("trunk"), Country.DNK));
+        assertEquals(VehicleAccess.NO, OSMRoadAccessParser.BIKE_HANDLER.getAccess(createReaderWay("trunk"), Country.DNK));
         assertNull(OSMRoadAccessParser.BIKE_HANDLER.getAccess(createReaderWay("footway"), Country.ITA));
-        assertEquals(BikeRoadAccess.NO, OSMRoadAccessParser.BIKE_HANDLER.getAccess(createReaderWay("bridleway"), Country.RUS));
+        assertEquals(VehicleAccess.NO, OSMRoadAccessParser.BIKE_HANDLER.getAccess(createReaderWay("bridleway"), Country.RUS));
     }
 
     @Test
     void testFoot() {
-        assertEquals(FootRoadAccess.YES, OSMRoadAccessParser.FOOT_HANDLER.getAccess(createReaderWay("cycleway"), Country.BEL));
+        assertEquals(VehicleAccess.YES, OSMRoadAccessParser.FOOT_HANDLER.getAccess(createReaderWay("cycleway"), Country.BEL));
     }
  
     @Test

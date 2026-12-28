@@ -53,19 +53,19 @@ class TruckVehicles {
                 options.createConditions().height(1.9).width(1, 0).length(2).weight(0.3);
             }
         }
-        return new ModeAccessParser(lookup.getBooleanEncodedValue(VehicleAccess.key(vehicle)),
+        return new ModeAccessParser(lookup.getEnumEncodedValue(VehicleAccess.key(vehicle), VehicleAccess.class),
                 lookup.getBooleanEncodedValue(Roundabout.KEY), options);
     }
 
     static boolean forward(ModeAccessParser parser, ReaderWay way) {
         EdgeIntAccess access = new ArrayEdgeIntAccess(1);
         parser.handleWayTags(0, access, way, null);
-        return parser.getAccessEnc().getBool(false, 0, access);
+        return (parser.getAccessEnc().getEnum(false, 0, access) != VehicleAccess.NO);
     }
 
     static boolean backward(ModeAccessParser parser, ReaderWay way) {
         EdgeIntAccess access = new ArrayEdgeIntAccess(1);
         parser.handleWayTags(0, access, way, null);
-        return parser.getAccessEnc().getBool(true, 0, access);
+        return (parser.getAccessEnc().getEnum(true, 0, access) != VehicleAccess.NO);
     }
 }

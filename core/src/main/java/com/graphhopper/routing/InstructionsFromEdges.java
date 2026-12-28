@@ -124,12 +124,12 @@ public class InstructionsFromEdges implements Path.EdgeVisitor {
 
         // the driver perceives an edge as accessible if it belongs to the general (car) road network or to the
         // infrastructure of the instructions_base_mode vehicle, even if it is blocked for the current request (#3223)
-        BooleanEncodedValue carAccessEnc = evLookup.getBooleanEncodedValue(VehicleAccess.key("car"));
+        EnumEncodedValue<VehicleAccess> carAccessEnc = evLookup.getEnumEncodedValue(VehicleAccess.key("car"), VehicleAccess.class);
         String accessKey = VehicleAccess.key(Helper.toLowerCase(instructionsBaseMode.name()));
-        BooleanEncodedValue baseAccessEnc = evLookup.hasEncodedValue(accessKey) ? evLookup.getBooleanEncodedValue(accessKey) : carAccessEnc;
+        EnumEncodedValue<VehicleAccess> baseAccessEnc = evLookup.hasEncodedValue(accessKey) ? evLookup.getEnumEncodedValue(accessKey, VehicleAccess.class) : carAccessEnc;
         DirectedEdgeFilter carOrBaseAccess = (edge, reverse) -> reverse
-                ? edge.getReverse(carAccessEnc) || edge.getReverse(baseAccessEnc)
-                : edge.get(carAccessEnc) || edge.get(baseAccessEnc);
+                ? edge.getReverse(carAccessEnc) != VehicleAccess.NO || edge.getReverse(baseAccessEnc) != VehicleAccess.NO
+                : edge.get(carAccessEnc) != VehicleAccess.NO || edge.get(baseAccessEnc) != VehicleAccess.NO;
         // and an edge without such access (e.g. a path for the car mode) is still a candidate if the current request can use it
         candidateEdges = (edge, reverse) -> carOrBaseAccess.accept(edge, reverse)
                 || Double.isFinite(weighting.calcEdgeWeight(edge, reverse));

@@ -5,7 +5,7 @@ import com.graphhopper.routing.EdgeToEdgeRoutingAlgorithm;
 import com.graphhopper.routing.Path;
 import com.graphhopper.routing.ch.CHRoutingAlgorithmFactory;
 import com.graphhopper.routing.ch.PrepareContractionHierarchies;
-import com.graphhopper.routing.ev.BooleanEncodedValue;
+import com.graphhopper.routing.ev.EnumEncodedValue;
 import com.graphhopper.routing.ev.DecimalEncodedValue;
 import com.graphhopper.routing.ev.VehicleAccess;
 import com.graphhopper.routing.ev.VehicleSpeed;
@@ -43,7 +43,7 @@ public class LowLevelAPIExample {
 
     public static void createAndSaveGraph() {
         {
-            BooleanEncodedValue accessEnc = VehicleAccess.create("car");
+            EnumEncodedValue<VehicleAccess> accessEnc = VehicleAccess.create("car");
             DecimalEncodedValue speedEnc = VehicleSpeed.create("car", 7, 2, false);
             EncodingManager em = EncodingManager.start().add(accessEnc).add(speedEnc).build();
             BaseGraph graph = new BaseGraph.Builder(em).setDir(new GHDirectory(graphLocation, DAType.RAM)).create();
@@ -52,7 +52,7 @@ public class LowLevelAPIExample {
 
             // Set node coordinates and build location index
             NodeAccess na = graph.getNodeAccess();
-            graph.edge(0, 1).set(accessEnc, true).set(speedEnc, 10).setDistance(1530);
+            graph.edge(0, 1).set(accessEnc, VehicleAccess.YES).set(speedEnc, 10).setDistance(1530);
             na.setNode(0, 15.15, 20.20);
             na.setNode(1, 15.25, 20.21);
             LocationIndexTree index = new LocationIndexTree(graph, graph.getDirectory());
@@ -68,7 +68,7 @@ public class LowLevelAPIExample {
         {
             // Load the graph ... can be also in a different code location
             // note that the EncodingManager must be the same
-            BooleanEncodedValue accessEnc = VehicleAccess.create("car");
+            EnumEncodedValue<VehicleAccess> accessEnc = VehicleAccess.create("car");
             DecimalEncodedValue speedEnc = VehicleSpeed.create("car", 7, 2, false);
             EncodingManager em = EncodingManager.start().add(accessEnc).add(speedEnc).build();
             BaseGraph graph = new BaseGraph.Builder(em).setDir(new GHDirectory(graphLocation, DAType.RAM)).build();
@@ -84,7 +84,7 @@ public class LowLevelAPIExample {
             Snap toSnap = index.findClosest(15.25, 20.21, EdgeFilter.ALL_EDGES);
             QueryGraph queryGraph = QueryGraph.create(graph, fromSnap, toSnap);
             Weighting weighting = CustomModelParser.createWeighting(em, TurnCostProvider.NO_TURN_COST_PROVIDER,
-                    new CustomModel().addToPriority(If("!" + accessEnc.getName(), MULTIPLY, "0")).addToSpeed(If("true", LIMIT, speedEnc.getName())));
+                    new CustomModel().addToPriority(If(accessEnc.getName() + " == NO", MULTIPLY, "0")).addToSpeed(If("true", LIMIT, speedEnc.getName())));
             Path path = new Dijkstra(queryGraph, queryGraph.wrapWeighting(weighting), TraversalMode.NODE_BASED).calcPath(fromSnap.getClosestNode(), toSnap.getClosestNode());
             assert Helper.round(path.getDistance(), -2) == 1500;
 
@@ -96,7 +96,7 @@ public class LowLevelAPIExample {
 
     public static void useContractionHierarchiesToMakeQueriesFaster() {
         // Creating and saving the graph
-        BooleanEncodedValue accessEnc = VehicleAccess.create("car");
+        EnumEncodedValue<VehicleAccess> accessEnc = VehicleAccess.create("car");
         DecimalEncodedValue speedEnc = VehicleSpeed.create("car", 7, 2, false);
         EncodingManager em = EncodingManager.start().add(accessEnc).add(speedEnc).build();
         BaseGraph graph = new BaseGraph.Builder(em)
@@ -104,12 +104,12 @@ public class LowLevelAPIExample {
                 .create();
         graph.flush();
         Weighting weighting = CustomModelParser.createWeighting(em, TurnCostProvider.NO_TURN_COST_PROVIDER,
-                new CustomModel().addToPriority(If("!" + accessEnc.getName(), MULTIPLY, "0")).addToSpeed(If("true", LIMIT, speedEnc.getName())));
+                new CustomModel().addToPriority(If(accessEnc.getName() + " == NO", MULTIPLY, "0")).addToSpeed(If("true", LIMIT, speedEnc.getName())));
         CHConfig chConfig = CHConfig.nodeBased("my_profile", weighting);
 
         // Set node coordinates and build location index
         NodeAccess na = graph.getNodeAccess();
-        graph.edge(0, 1).set(accessEnc, true).set(speedEnc, 10).setDistance(1020);
+        graph.edge(0, 1).set(accessEnc, VehicleAccess.YES).set(speedEnc, 10).setDistance(1020);
         na.setNode(0, 15.15, 20.20);
         na.setNode(1, 15.25, 20.21);
 

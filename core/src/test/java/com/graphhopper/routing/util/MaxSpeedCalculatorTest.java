@@ -35,7 +35,7 @@ class MaxSpeedCalculatorTest {
 
     @BeforeEach
     public void setup() {
-        BooleanEncodedValue accessEnc = VehicleAccess.create("car");
+        EnumEncodedValue<VehicleAccess> accessEnc = VehicleAccess.create("car");
         DecimalEncodedValue speedEnc = VehicleSpeed.create("car", 5, 5, false);
         EnumEncodedValue<RoadClass> roadClassEnc = RoadClass.create();
         urbanDensity = UrbanDensity.create();

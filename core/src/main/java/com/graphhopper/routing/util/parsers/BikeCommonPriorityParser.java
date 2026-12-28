@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static com.graphhopper.routing.util.PriorityCode.*;
-import static com.graphhopper.routing.util.parsers.AbstractAccessParser.INTENDED;
+import static com.graphhopper.routing.util.parsers.AccessResolver.INTENDED;
 
 public abstract class BikeCommonPriorityParser implements TagParser {
     private static final Set<String> CYCLEWAY_KEYS = Set.of("cycleway", "cycleway:left", "cycleway:both", "cycleway:right");

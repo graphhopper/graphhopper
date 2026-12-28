@@ -27,7 +27,7 @@ public class BusCustomModelTest {
 
     @BeforeEach
     public void setup() {
-        BooleanEncodedValue busAccess = BusAccess.create();
+        EnumEncodedValue<VehicleAccess> busAccess = BusAccess.create();
         EnumEncodedValue<RoadClass> roadClass = RoadClass.create();
         DecimalEncodedValue maxHeight = MaxHeight.create();
         DecimalEncodedValue maxWidth = MaxWidth.create();

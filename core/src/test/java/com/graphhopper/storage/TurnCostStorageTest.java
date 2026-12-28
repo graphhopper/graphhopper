@@ -44,7 +44,7 @@ public class TurnCostStorageTest {
 
     @BeforeEach
     public void setup() {
-        accessEnc = new SimpleBooleanEncodedValue("car_access", true);
+        accessEnc = new SimpleBooleanEncodedValue("car_open", true);
         speedEnc = new DecimalEncodedValueImpl("car_speed", 5, 5, false);
         carTurnCostEnc = TurnCost.create("car", 3);
         bikeTurnCostEnc = TurnCost.create("bike", 3);

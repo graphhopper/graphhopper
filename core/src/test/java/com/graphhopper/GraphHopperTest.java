@@ -27,6 +27,7 @@ import com.graphhopper.routing.TestProfiles;
 import com.graphhopper.routing.ch.PrepareContractionHierarchies;
 import com.graphhopper.routing.ev.*;
 import com.graphhopper.routing.util.AllEdgesIterator;
+import com.graphhopper.routing.util.EncodingManager;
 import com.graphhopper.routing.util.DefaultSnapFilter;
 import com.graphhopper.routing.util.EdgeFilter;
 import com.graphhopper.routing.util.parsers.OSMRoadEnvironmentParser;
@@ -2480,6 +2481,80 @@ public class GraphHopperTest {
         if (snap.isValid()) {
             assertTrue(snap.getQueryDistance() < 3_000);
         }
+    }
+
+    @Test
+    public void testRemovedRoadAccessInConfig() {
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> GraphHopper.parseEncodedValueString("bike_access, bike_road_access"));
+        assertTrue(ex.getMessage().contains("bike_road_access was removed, use bike_access"), ex.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> GraphHopper.parseEncodedValueString("hgv_road_access|allow=delivery"));
+        assertThrows(IllegalArgumentException.class, () -> GraphHopper.parseEncodedValueString("bike_access, bike_access|block_private=false"));
+    }
+
+    @Test
+    public void testSoftblocks() {
+        // the entry into a DESTINATION area (here: tracks in Germany) from a road open for cars gets the softblock bit
+        ImportRegistry defaultRegistry = new DefaultImportRegistry();
+        GraphHopper hopper = new GraphHopper().
+                setImportRegistry(name -> IsSoftblockedAtEntry.KEY.equals(name)
+                        ? ImportUnit.create(name, props -> new SimpleBooleanEncodedValue(name, true), null)
+                        : defaultRegistry.createImportUnit(name)).
+                setGraphHopperLocation(GH_LOCATION).
+                setOSMFile(BAYREUTH).
+                setEncodedValuesString("car_access, car_average_speed, road_access, " + IsSoftblockedAtEntry.KEY).
+                setProfiles(TestProfiles.accessAndSpeed("car"));
+        hopper.importOrLoad();
+        EncodingManager em = hopper.getEncodingManager();
+        BooleanEncodedValue softblockEnc = em.getBooleanEncodedValue(IsSoftblockedAtEntry.KEY);
+        EnumEncodedValue<RoadAccess> roadAccessEnc = em.getEnumEncodedValue(RoadAccess.KEY, RoadAccess.class);
+        EnumEncodedValue<VehicleAccess> carAccessEnc = em.getEnumEncodedValue(VehicleAccess.key("car"), VehicleAccess.class);
+        EdgeExplorer explorer = hopper.getBaseGraph().createEdgeExplorer();
+        AllEdgesIterator edge = hopper.getBaseGraph().getAllEdges();
+        int softblocked = 0;
+        while (edge.next()) {
+            for (boolean reverse : new boolean[]{false, true}) {
+                if (!(reverse ? edge.getReverse(softblockEnc) : edge.get(softblockEnc))) continue;
+                softblocked++;
+                assertTrue(edge.get(roadAccessEnc) == RoadAccess.DESTINATION || edge.get(roadAccessEnc) == RoadAccess.DELIVERY);
+                boolean entryFromOpenRoad = false;
+                EdgeIterator adj = explorer.setBaseNode(reverse ? edge.getAdjNode() : edge.getBaseNode());
+                while (adj.next())
+                    if (adj.get(carAccessEnc) != VehicleAccess.NO && adj.get(roadAccessEnc) != RoadAccess.DESTINATION)
+                        entryFromOpenRoad = true;
+                assertTrue(entryFromOpenRoad, "edge " + edge.getEdge());
+            }
+        }
+        assertTrue(softblocked > 100, "softblocked: " + softblocked);
+    }
+
+    @Test
+    public void testRemovedRoadAccess() {
+        // bike_road_access is part of bike_access, custom models and path details still accept the old name
+        GraphHopper hopper = new GraphHopper().
+                setGraphHopperLocation(GH_LOCATION).
+                setOSMFile(MONACO).
+                setEncodedValuesString("bike_access, bike_priority, bike_average_speed").
+                setProfiles(new Profile("bike").setCustomModel(new CustomModel().
+                        addToPriority(If("bike_access == NO", MULTIPLY, "0")).
+                        addToSpeed(If("true", LIMIT, "bike_average_speed"))));
+        hopper.importOrLoad();
+        assertEquals(hopper.getEncodingManager().getEncodedValue("bike_access", EncodedValue.class),
+                hopper.getEncodingManager().getEncodedValue("bike_road_access", EncodedValue.class));
+
+        GHResponse rsp = hopper.route(new GHRequest(43.730864, 7.420771, 43.727687, 7.418737).
+                setProfile("bike").setPathDetails(List.of("bike_road_access")));
+        assertFalse(rsp.hasErrors(), rsp.getErrors().toString());
+        List<PathDetail> details = rsp.getBest().getPathDetails().get("bike_road_access");
+        assertTrue(details.stream().anyMatch(d -> "yes".equals(d.getValue().toString())), details.toString());
+
+        rsp = hopper.route(new GHRequest(43.730864, 7.420771, 43.727687, 7.418737).setProfile("bike").
+                setCustomModel(new CustomModel().addToPriority(If("bike_road_access == NO || backward_bike_road_access == PRIVATE", MULTIPLY, "0"))));
+        assertFalse(rsp.hasErrors(), rsp.getErrors().toString());
+
+        // the access is no longer a boolean
+        GHResponse errorRsp = hopper.route(new GHRequest(43.730864, 7.420771, 43.727687, 7.418737).setProfile("bike").
+                setCustomModel(new CustomModel().addToPriority(If("!bike_access", MULTIPLY, "0"))));
+        assertTrue(errorRsp.getErrors().get(0).getMessage().contains("car_access == NO"), errorRsp.getErrors().toString());
     }
 
     @Test

@@ -336,7 +336,7 @@ public class RoutingAlgorithmWithOSMTest {
         // tests here still assert that reverse oneways are excluded
         GraphHopper hopper = createHopper(MONACO,
                 new Profile("bike").setCustomModel(CustomModel.merge(getCustomModel("bike.json"), getCustomModel("bike_elevation.json")).
-                        addToPriority(If("!bike_access", MULTIPLY, "0"))));
+                        addToPriority(If("bike_access == DISMOUNT && backward_bike_access != DISMOUNT", MULTIPLY, "0"))));
         hopper.setEncodedValuesString("average_slope, max_slope, " + hopper.getEncodedValuesString());
         hopper.setElevationProvider(new SRTMProvider(DIR));
         hopper.importOrLoad();
@@ -436,10 +436,11 @@ public class RoutingAlgorithmWithOSMTest {
         List<Query> queries = new ArrayList<>();
         queries.add(new Query(48.409523, 15.602394, 48.375466, 15.72916, 12574, 169));
         queries.add(new Query(48.410061, 15.63951, 48.411386, 15.604899, 3103, 95));
-        queries.add(new Query(48.412294, 15.62007, 48.398306, 15.609667, 3965, 95));
+        // the trunk is closed for bikes in Austria
+        queries.add(new Query(48.412294, 15.62007, 48.398306, 15.609667, 5643, 133));
 
         Profile bikeProfile = new Profile("bike").setCustomModel(new CustomModel().
-                addToPriority(If("bike_access", MULTIPLY, "bike_priority")).
+                addToPriority(If("bike_access != NO && (bike_access != DISMOUNT || backward_bike_access == DISMOUNT)", MULTIPLY, "bike_priority")).
                 addToPriority(ElseIf("bike_network != MISSING", MULTIPLY, "1.8")).
                 addToPriority(Else(MULTIPLY, "0")).
                 addToSpeed(If("true", LIMIT, "bike_average_speed")));
@@ -461,10 +462,11 @@ public class RoutingAlgorithmWithOSMTest {
         List<Query> queries = new ArrayList<>();
         queries.add(new Query(48.409523, 15.602394, 48.375466, 15.72916, 12574, 169));
         queries.add(new Query(48.410061, 15.63951, 48.411386, 15.604899, 3103, 95));
-        queries.add(new Query(48.412294, 15.62007, 48.398306, 15.609667, 3965, 95));
+        // the trunk is closed for bikes in Austria
+        queries.add(new Query(48.412294, 15.62007, 48.398306, 15.609667, 5643, 133));
 
         Profile mtbProfile = new Profile("mtb").setCustomModel(new CustomModel().
-                addToPriority(If("bike_access", MULTIPLY, "bike_priority")).
+                addToPriority(If("bike_access != NO && (bike_access != DISMOUNT || backward_bike_access == DISMOUNT)", MULTIPLY, "bike_priority")).
                 addToPriority(ElseIf("bike_network != MISSING", MULTIPLY, "1.8")).
                 addToPriority(Else(MULTIPLY, "0")).
                 addToSpeed(If("true", LIMIT, "bike_average_speed")));
@@ -713,7 +715,7 @@ public class RoutingAlgorithmWithOSMTest {
                         "bike_access, bike_priority, bike_average_speed, bike_network, roundabout, " +
                         "mtb_priority, mtb_average_speed, mtb_rating, " +
                         "racingbike_priority, racingbike_average_speed, " +
-                        "foot_road_access, sidewalk, bike_road_access, country, road_class, road_environment, ferry_speed, barrier").
+                        "sidewalk, country, road_class, road_environment, ferry_speed, barrier").
                 setGraphHopperLocation(GH_LOCATION);
         hopper.getRouterConfig().setSimplifyResponse(false);
         hopper.setMinNetworkSize(0);

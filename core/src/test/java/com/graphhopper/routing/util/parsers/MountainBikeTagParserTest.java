@@ -17,7 +17,6 @@
  */
 package com.graphhopper.routing.util.parsers;
 
-import com.graphhopper.reader.ReaderNode;
 import com.graphhopper.reader.ReaderRelation;
 import com.graphhopper.reader.ReaderWay;
 import com.graphhopper.routing.ev.*;
@@ -27,6 +26,7 @@ import com.graphhopper.util.PMap;
 import org.junit.jupiter.api.Test;
 
 import static com.graphhopper.routing.util.PriorityCode.*;
+import static com.graphhopper.routing.util.parsers.ModeAccessTestUtil.*;
 import static com.graphhopper.routing.util.parsers.BikeCommonAverageSpeedParser.MIN_SPEED;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -46,8 +46,8 @@ public class MountainBikeTagParserTest extends AbstractBikeTagParserTester {
     }
 
     @Override
-    protected BikeCommonAccessParser createAccessParser(EncodedValueLookup lookup, PMap pMap) {
-        return new BikeAccessParser(lookup, pMap);
+    protected BikeAccessParser createAccessParser(EncodedValueLookup lookup, PMap pMap) {
+        return BikeAccessParser.create(lookup, pMap);
     }
 
     @Override

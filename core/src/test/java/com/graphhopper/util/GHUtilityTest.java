@@ -18,6 +18,12 @@
 package com.graphhopper.util;
 
 import com.graphhopper.coll.GHIntLongHashMap;
+import com.graphhopper.routing.ev.DecimalEncodedValue;
+import com.graphhopper.routing.ev.DecimalEncodedValueImpl;
+import com.graphhopper.routing.ev.EnumEncodedValue;
+import com.graphhopper.routing.ev.VehicleAccess;
+import com.graphhopper.routing.util.EncodingManager;
+import com.graphhopper.storage.BaseGraph;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -31,6 +37,19 @@ public class GHUtilityTest {
     public void testEdgeStuff() {
         assertEquals(2, GHUtility.createEdgeKey(1, false));
         assertEquals(3, GHUtility.createEdgeKey(1, true));
+    }
+
+    @Test
+    public void testSetSpeedWithAccessEnum() {
+        EnumEncodedValue<VehicleAccess> accessEnc = VehicleAccess.create("car");
+        DecimalEncodedValue speedEnc = new DecimalEncodedValueImpl("car_average_speed", 5, 5, true);
+        BaseGraph graph = new BaseGraph.Builder(EncodingManager.start().add(accessEnc).add(speedEnc).build()).create();
+        EdgeIteratorState edge = GHUtility.setSpeed(60, true, false, accessEnc, speedEnc, graph.edge(0, 1));
+        assertEquals(VehicleAccess.YES, edge.get(accessEnc));
+        assertEquals(VehicleAccess.NO, edge.getReverse(accessEnc));
+        assertEquals(60, edge.get(speedEnc));
+        assertEquals(0, edge.getReverse(speedEnc));
+        assertThrows(IllegalStateException.class, () -> GHUtility.setSpeed(0, true, false, accessEnc, speedEnc, graph.edge(1, 2)));
     }
 
     @Test

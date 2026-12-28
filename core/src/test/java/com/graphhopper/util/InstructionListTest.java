@@ -508,6 +508,42 @@ public class InstructionListTest {
     }
 
     @Test
+    public void testInstructionIfAlternativeIsPushedForBikeBase() {
+        DecimalEncodedValue speedEnc = new DecimalEncodedValueImpl("speed", 4, 1, false);
+        EnumEncodedValue<VehicleAccess> bikeAccessEnc = VehicleAccess.create("bike");
+        EncodingManager tmpEM = new EncodingManager.Builder().add(speedEnc).add(Roundabout.create()).
+                add(VehicleAccess.create("car")).add(bikeAccessEnc).add(RoadClass.create()).add(RoadClassLink.create()).
+                add(RoadEnvironment.create()).add(MaxSpeed.create()).build();
+        // same geometry as testInstructionIfSlightTurn, but 2-1 is a footway: only pushable for bikes and not
+        // usable for the current request (speed 0), no car access anywhere
+        BaseGraph g = new BaseGraph.Builder(tmpEM).create();
+        NodeAccess na = g.getNodeAccess();
+        na.setNode(1, 43.72977, 7.417209);
+        na.setNode(2, 43.7297585, 7.4173079);
+        na.setNode(3, 43.729821, 7.41725);
+        na.setNode(4, 43.729476, 7.417633);
+        EdgeIteratorState footway = g.edge(1, 2).setDistance(20).setKeyValues(Map.of(STREET_NAME, new KValue("myroad")));
+        g.edge(2, 3).setDistance(20).set(speedEnc, 5).set(bikeAccessEnc, VehicleAccess.YES, VehicleAccess.YES).
+                setKeyValues(Map.of(STREET_NAME, new KValue("myroad")));
+        PointList pointList = new PointList();
+        pointList.add(43.729627, 7.41749);
+        g.edge(2, 4).setDistance(20).set(speedEnc, 5).set(bikeAccessEnc, VehicleAccess.YES, VehicleAccess.YES).
+                setKeyValues(Map.of(STREET_NAME, new KValue("myroad"))).setWayGeometry(pointList);
+
+        Weighting weighting = new SpeedWeighting(speedEnc);
+        Path p = new Dijkstra(g, weighting, tMode).calcPath(4, 3);
+        assertEquals(IntArrayList.from(4, 2, 3), p.calcNodes());
+        // a closed footway is no alternative
+        List<String> noAlternative = getTurnDescriptions(InstructionsFromEdges.calcInstructions(List.of(p), g, weighting, TransportationMode.BIKE, tmpEM, usTR, false));
+        assertEquals(2, noAlternative.size(), noAlternative.toString());
+        // a pushable footway is an alternative for a bike, but not for a car
+        footway.set(bikeAccessEnc, VehicleAccess.DISMOUNT, VehicleAccess.DISMOUNT);
+        assertEquals(Arrays.asList("continue onto myroad", "keep right onto myroad", "arrive at destination"),
+                getTurnDescriptions(InstructionsFromEdges.calcInstructions(List.of(p), g, weighting, TransportationMode.BIKE, tmpEM, usTR, false)));
+        assertEquals(noAlternative, getTurnDescriptions(InstructionsFromEdges.calcInstructions(List.of(p), g, weighting, TransportationMode.CAR, tmpEM, usTR, false)));
+    }
+
+    @Test
     public void testInstructionWithHighlyCustomProfileWithRoadsBase() {
         BooleanEncodedValue roadsAccessEnc = new SimpleBooleanEncodedValue("access", true);
         DecimalEncodedValue roadsSpeedEnc = new DecimalEncodedValueImpl("speed", 7, 2, true);
