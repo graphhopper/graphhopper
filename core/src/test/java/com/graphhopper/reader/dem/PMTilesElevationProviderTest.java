@@ -19,10 +19,14 @@ package com.graphhopper.reader.dem;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.File;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.ShortBuffer;
+import java.nio.file.Files;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -130,6 +134,34 @@ public class PMTilesElevationProviderTest {
         // Very close but on the path
         assertEquals(381, instance.getEle(50.911849, 14.208042), 1);
         assertEquals(361, instance.getEle(50.9119, 14.207466), 1);
+    }
+
+    @Test
+    public void testUnreadableCacheFileThrows(@TempDir File dir) throws Exception {
+        instance = new PMTilesElevationProvider("./files/near-badschandau-z10-11.pmtiles",
+                PMTilesElevationProvider.TerrainEncoding.TERRARIUM, false, 10, dir.getAbsolutePath())
+                .setAutoRemoveTemporaryFiles(false).init();
+        assertEquals(384, instance.getEle(50.912142, 14.2076), 1);
+        instance.release();
+
+        Files.write(dir.listFiles()[0].toPath(), new byte[]{0});
+        instance = new PMTilesElevationProvider("./files/near-badschandau-z10-11.pmtiles",
+                PMTilesElevationProvider.TerrainEncoding.TERRARIUM, false, 10, dir.getAbsolutePath()).init();
+        assertThrows(UncheckedIOException.class, () -> instance.getEle(50.912142, 14.2076));
+    }
+
+    @Test
+    public void testHalfMeterPrecision() throws Exception {
+        // terrarium: 100.5m = (128 * 256 + 100 + 128 / 256) - 32768
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 16; x++)
+                img.setRGB(x, y, (128 << 16) | (100 << 8) | 128);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(img, "png", out);
+        byte[] ele = new PMTilesElevationProvider("unused", PMTilesElevationProvider.TerrainEncoding.TERRARIUM, false, 10, null)
+                .decodeTerrain(out.toByteArray());
+        assertEquals(100.5, ByteBuffer.wrap(ele).order(ByteOrder.LITTLE_ENDIAN).getShort(0) / PMTilesElevationProvider.ELE_SCALE);
     }
 
     @Test

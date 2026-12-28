@@ -25,6 +25,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.ShortBuffer;
@@ -114,6 +115,9 @@ public class PMTilesElevationProvider implements ElevationProvider {
 
     private final TerrainEncoding encoding;
     private final boolean interpolate;
+    // Elevation is stored in 0.5m precision which matches the precision of zoom 12 tiles. Zoom 13 tiles have
+    // 0.25m precision but 0.5m is sufficient there too. And a short still covers +-16km.
+    static final double ELE_SCALE = 2;
     private final int preferredZoom;
     private int zoom;
     private long hilbertBase;
@@ -193,9 +197,8 @@ public class PMTilesElevationProvider implements ElevationProvider {
     public double getEle(double lat, double lon) {
         try {
             return sampleElevation(lat, lon);
-        } catch (Exception e) {
-            System.err.println("PMTilesElevationProvider.getEle(" + lat + ", " + lon + ") failed: " + e.getMessage());
-            return Double.NaN;
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot get elevation for " + lat + "," + lon, e);
         }
     }
 
@@ -250,14 +253,14 @@ public class PMTilesElevationProvider implements ElevationProvider {
             short v11 = tile.get(x0 + 1, y0 + 1);
             if (v00 == Short.MIN_VALUE || v10 == Short.MIN_VALUE || v01 == Short.MIN_VALUE || v11 == Short.MIN_VALUE)
                 return Double.NaN;
-            return v00 * (1 - fx) * (1 - fy) + v10 * fx * (1 - fy)
-                    + v01 * (1 - fx) * fy + v11 * fx * fy;
+            return (v00 * (1 - fx) * (1 - fy) + v10 * fx * (1 - fy)
+                    + v01 * (1 - fx) * fy + v11 * fx * fy) / ELE_SCALE;
         } else {
             int ix = Math.max(0, Math.min(w - 1, (int) Math.round(px)));
             int iy = Math.max(0, Math.min(h - 1, (int) Math.round(py)));
             short val = tile.get(ix, iy);
             if (val == Short.MIN_VALUE) return Double.NaN;
-            return val;
+            return val / ELE_SCALE;
         }
     }
 
@@ -324,7 +327,8 @@ public class PMTilesElevationProvider implements ElevationProvider {
     }
 
     private File tileFile(long tileId) {
-        return new File(tileDir, tileId + "_" + zoom + ".tile");
+        // the version is part of the name so that different versions can share the directory
+        return new File(tileDir, tileId + "_" + zoom + "_v" + PackedTileCodec.VERSION + ".tile");
     }
 
     private PackedTileData loadTileData(File f) throws IOException {
@@ -494,7 +498,7 @@ public class PMTilesElevationProvider implements ElevationProvider {
                 // Mapbox uses rgb(0,0,0) = -10000 and Terrarium rgb(0,0,0) = -32768 for
                 // no-data/ocean. No real place is below -1000m, so treat as no-data marker.
                 short s = e < -1000 ? Short.MIN_VALUE
-                        : (short) Math.max(-32768, Math.min(32767, Math.round(e)));
+                        : (short) Math.max(-32768, Math.min(32767, Math.round(e * ELE_SCALE)));
                 if (s != 0) allSeaLevel = false;
 
                 // little-endian, matching ByteBuffer.LITTLE_ENDIAN order
