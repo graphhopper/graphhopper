@@ -630,12 +630,12 @@ public class PathTest {
         List<PathDetail> intersectionDetails = PathDetailsFromEdges.calcDetails(p, carManager, weighting,
                 List.of(INTERSECTION), new PathDetailsBuilderFactory(), 0, pathDetailGraph).get(INTERSECTION);
         assertEquals(Map.of("in", 1, "out", 2, "entries", List.of(true, false, true), "bearings", List.of(31, 149, 293)),
-                intersectionDetails.get(3).getValue());
+                intersectionDetails.get(1).getValue());
 
         intersectionDetails = PathDetailsFromEdges.calcDetails(p, carManager, new SpeedWeighting(carAvSpeedEnc, tcp),
                 List.of(INTERSECTION), new PathDetailsBuilderFactory(), 0, pathDetailGraph).get(INTERSECTION);
         assertEquals(Map.of("in", 1, "out", 2, "entries", List.of(false, false, true), "bearings", List.of(31, 149, 293)),
-                intersectionDetails.get(3).getValue());
+                intersectionDetails.get(1).getValue());
     }
 
     @Test
