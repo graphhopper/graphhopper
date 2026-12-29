@@ -23,6 +23,8 @@ import com.graphhopper.routing.util.EncodingManager;
 import org.junit.jupiter.api.Test;
 
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -124,6 +126,14 @@ public class CarAverageSpeedParserTest {
         edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
         speedParser.handleWayTags(edgeId, edgeIntAccess, way);
         assertEquals(20, avSpeedEnc.getDecimal(false, edgeId, edgeIntAccess), 1e-1);
+
+        // grade4, grade5 and unknown values are slower than grade3
+        for (String tracktype : List.of("grade4", "grade5", "grade6")) {
+            way.setTag("tracktype", tracktype);
+            edgeIntAccess = ArrayEdgeIntAccess.createFromBytes(em.getBytesForFlags());
+            speedParser.handleWayTags(edgeId, edgeIntAccess, way);
+            assertEquals(6, avSpeedEnc.getDecimal(false, edgeId, edgeIntAccess), 1e-1);
+        }
 
         way.clearTags();
         way.setTag("highway", "secondary");

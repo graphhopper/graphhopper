@@ -80,6 +80,8 @@ public class CarAverageSpeedParser extends AbstractAverageSpeedParser implements
         trackTypeSpeedMap.put("grade1", 20); // paved
         trackTypeSpeedMap.put("grade2", 15); // now unpaved - gravel mixed with ...
         trackTypeSpeedMap.put("grade3", 10); // ... hard and soft materials
+        trackTypeSpeedMap.put("grade4", 5); // ... some hard or compressed materials
+        trackTypeSpeedMap.put("grade5", 5); // ... no hard materials. soil/sand/grass
         trackTypeSpeedMap.put(null, defaultSpeedMap.get("track"));
     }
 
@@ -93,9 +95,8 @@ public class CarAverageSpeedParser extends AbstractAverageSpeedParser implements
         if (highwayValue.equals("track")) {
             String tt = way.getTag("tracktype");
             if (!Helper.isEmpty(tt)) {
-                Integer tInt = trackTypeSpeedMap.get(tt);
-                if (tInt != null)
-                    speed = tInt;
+                // an unknown value is handled like grade5, see TrackType.find
+                speed = trackTypeSpeedMap.getOrDefault(tt, trackTypeSpeedMap.get("grade5"));
             }
         }
 
