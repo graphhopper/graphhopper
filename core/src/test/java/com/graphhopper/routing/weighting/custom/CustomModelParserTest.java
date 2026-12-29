@@ -18,6 +18,7 @@
 
 package com.graphhopper.routing.weighting.custom;
 
+import com.graphhopper.json.Statement;
 import com.graphhopper.routing.ev.*;
 import com.graphhopper.routing.util.EncodingManager;
 import com.graphhopper.storage.BaseGraph;
@@ -344,6 +345,36 @@ class CustomModelParserTest {
         Exception ret = assertThrows(IllegalArgumentException.class,
                 () -> CustomModelParser.createWeightingParameters(customModel, encodingManager));
         assertTrue(ret.getMessage().contains("Only one statement allowed for an unconditional statement"), ret.getMessage());
+    }
+
+    @Test
+    public void testValueIsCheckedForEveryStatement() {
+        // a value must never be able to close the generated statement, regardless of its position in the group
+        String value = "1; } value *= 0.5; if (false) { value *= 1";
+        List<List<Statement>> lists = Arrays.asList(
+                Arrays.asList(If("true", MULTIPLY, value)),
+                Arrays.asList(If("true", MULTIPLY, "1"), Else(MULTIPLY, value)),
+                Arrays.asList(If("true", MULTIPLY, "1"), ElseIf("road_class == PRIMARY", MULTIPLY, value)),
+                Arrays.asList(If("road_class == PRIMARY", MULTIPLY, "1"), Else(MULTIPLY, value)),
+                Arrays.asList(If("road_class == PRIMARY", MULTIPLY, "1"), ElseIf("true", MULTIPLY, "1"), Else(MULTIPLY, value)),
+                Arrays.asList(If("true", Arrays.asList(If("true", MULTIPLY, "1"), Else(MULTIPLY, value)))),
+                Arrays.asList(If("road_class == PRIMARY", Arrays.asList(If("true", MULTIPLY, "1"))),
+                        Else(Arrays.asList(If("true", MULTIPLY, "1"), Else(MULTIPLY, value)))));
+        for (List<Statement> list : lists) {
+            CustomModel priorityModel = new CustomModel();
+            list.forEach(priorityModel::addToPriority);
+            priorityModel.addToSpeed(If("true", LIMIT, "100"));
+            assertThrows(IllegalArgumentException.class,
+                    () -> CustomModelParser.createWeightingParameters(priorityModel, encodingManager), list.toString());
+
+            if (list.get(0).isBlock()) continue;
+            // speed: the statements are appended to the unconditional statement like for a request
+            CustomModel speedModel = new CustomModel();
+            speedModel.addToSpeed(If("true", LIMIT, "100"));
+            list.forEach(speedModel::addToSpeed);
+            assertThrows(IllegalArgumentException.class,
+                    () -> CustomModelParser.createWeightingParameters(speedModel, encodingManager), list.toString());
+        }
     }
 
     @Test
