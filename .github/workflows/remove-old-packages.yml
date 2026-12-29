@@ -1,0 +1,27 @@
+name: Remove old packages
+on:
+  schedule:
+    - cron: '0 3 1 * *' # Every 1st of the month at 3am
+  workflow_dispatch:
+permissions:
+  packages: write
+jobs:
+  remove-old-packages:
+    if: github.repository_owner == 'graphhopper'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [ graphhopper-parent, graphhopper-web-api, graphhopper-core, graphhopper-reader-gtfs, graphhopper-tools,
+                   graphhopper-map-matching, directions-api-client-hc, graphhopper-web-bundle, graphhopper-nav,
+                   graphhopper-web, graphhopper-example ]
+    steps:
+      - uses: actions/delete-package-versions@v5
+        with:
+          package-name: com.graphhopper.${{ matrix.package }}
+          package-type: maven
+          # the newest versions stay, everything older is deleted
+          min-versions-to-keep: 500
+          # only versions that are a commit hash are deleted, never a release like 11.2
+          ignore-versions: '^(?![0-9a-f]{40}$).*$'
