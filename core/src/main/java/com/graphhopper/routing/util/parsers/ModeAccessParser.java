@@ -37,7 +37,7 @@ public class ModeAccessParser implements TagParser {
                 "unclassified", "residential", "living_street", "service", "road", "track", "pedestrian");
         public static final Set<String> CAR_BARRIERS = Set.of("kissing_gate", "fence", "bollard", "stile", "turnstile",
                 "cycle_barrier", "motorcycle_barrier", "block", "bus_trap", "sump_buster", "jersey_barrier");
-        static final Predicate<ReaderWay> IMPASSABLE = way -> way.hasTag("highway") && (way.hasTag("impassable", "yes") || way.hasTag("status", "impassable"));
+        static final Predicate<ReaderWay> IMPASSABLE = way -> (way.hasTag("impassable", "yes") || way.hasTag("status", "impassable")) && way.hasTag("highway");
         static final Predicate<ReaderWay> EMERGENCY_ACCESS = way -> way.hasTag("highway", "service") && way.hasTag("service", "emergency_access");
 
         final List<String> restrictionKeys;
@@ -138,7 +138,10 @@ public class ModeAccessParser implements TagParser {
         List<Predicate<ReaderWay>> blockingRules() {
             List<Predicate<ReaderWay>> rules = new ArrayList<>(blocked);
             if (highways != null)
-                rules.add(way -> way.hasTag("highway") && !way.hasTag("highway", highways));
+                rules.add(way -> {
+                    String highway = way.getTag("highway");
+                    return highway != null && !highways.contains(highway);
+                });
             return rules;
         }
 
@@ -252,7 +255,8 @@ public class ModeAccessParser implements TagParser {
     @Override
     public void handleWayTags(int edgeId, EdgeIntAccess edgeIntAccess, ReaderWay way, IntsRef relationFlags) {
         // don't want platforms and other random stuff here for now
-        if (!way.hasTag("highway") && !FerrySpeedCalculator.isFerry(way))
+        boolean ferry = FerrySpeedCalculator.isFerry(way);
+        if (!ferry && !way.hasTag("highway"))
             return;
         for (Predicate<ReaderWay> rule : blockingRules)
             if (rule.test(way))
@@ -268,7 +272,7 @@ public class ModeAccessParser implements TagParser {
                 return;
         }
 
-        if (FerrySpeedCalculator.isFerry(way)) {
+        if (ferry) {
             if (resolver.isAllowed(result.value())
                     // a restricted value here was lifted by a temporal conditional and counts like no value,
                     // implied default is allowed only if foot and bicycle is not specified:
@@ -282,9 +286,11 @@ public class ModeAccessParser implements TagParser {
         }
 
         boolean isRoundabout = roundaboutEnc.getBool(false, edgeId, edgeIntAccess);
-        if (isForwardAccessible(way))
+        String modeOneway = way.getFirstValue(onewayModeKeys);
+        String oneway = way.getTag("oneway", "");
+        if (isForwardAccessible(way, modeOneway, oneway))
             accessEnc.setBool(false, edgeId, edgeIntAccess, true);
-        if (isBackwardAccessible(way, isRoundabout))
+        if (isBackwardAccessible(way, modeOneway, oneway, isRoundabout))
             accessEnc.setBool(true, edgeId, edgeIntAccess, true);
     }
 
@@ -298,8 +304,7 @@ public class ModeAccessParser implements TagParser {
      * matches wins. More-specific tags come first, so a mode-specific tag always beats
      * a generic one.
      */
-    private boolean isForwardAccessible(ReaderWay way) {
-        String modeOneway = way.getFirstValue(onewayModeKeys);
+    private boolean isForwardAccessible(ReaderWay way, String modeOneway, String oneway) {
         // 1. explicit per-mode oneway override: oneway:<mode>=yes/-1/no
         if ("no".equals(modeOneway)) return true;
         if (ONEWAYS_FW.contains(modeOneway)) return true;
@@ -308,11 +313,10 @@ public class ModeAccessParser implements TagParser {
         if (isDirectionRestricted(way, vehicleForward)) return false;
         // 3. generic oneway tag (forward direction is only closed by oneway=-1;
         //    motorway/roundabout imply forward-oneway, which leaves forward open)
-        return !way.hasTag("oneway", "-1");
+        return !"-1".equals(oneway);
     }
 
-    private boolean isBackwardAccessible(ReaderWay way, boolean isRoundabout) {
-        String modeOneway = way.getFirstValue(onewayModeKeys);
+    private boolean isBackwardAccessible(ReaderWay way, String modeOneway, String oneway, boolean isRoundabout) {
         // 1. explicit per-mode oneway override
         if ("no".equals(modeOneway)) return true;
         if (ONEWAYS_FW.contains(modeOneway)) return false;
@@ -322,8 +326,8 @@ public class ModeAccessParser implements TagParser {
         if (isDirectionRestricted(way, vehicleBackward)) return false;
         // 3. generic oneway tag, then implied oneway from highway type / roundabout.
         //    oneway=no explicitly relaxes the motorway/roundabout implication.
-        if (way.hasTag("oneway", ONEWAYS_FW)) return false;
-        if (way.hasTag("oneway", "no") || way.hasTag("oneway", "-1")) return true;
+        if (ONEWAYS_FW.contains(oneway)) return false;
+        if ("no".equals(oneway) || "-1".equals(oneway)) return true;
         if (way.hasTag("highway", "motorway")) return false;
         return !isRoundabout;
     }
@@ -336,8 +340,11 @@ public class ModeAccessParser implements TagParser {
     private boolean isDirectionRestricted(ReaderWay way, List<String> directionKeys) {
         for (int i = 0; i < directionKeys.size(); i++) {
             String value = way.getTag(directionKeys.get(i));
-            if (value != null) return resolver.isRestricted(value);
-            if (resolver.isRecognized(way.getTag(options.restrictionKeys.get(i)))) return false;
+            if (value == null) continue;
+            // the plain keys are only read if a directional tag exists
+            for (int j = 0; j < i; j++)
+                if (resolver.isRecognized(way.getTag(options.restrictionKeys.get(j)))) return false;
+            return resolver.isRestricted(value);
         }
         return false;
     }
