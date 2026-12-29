@@ -75,7 +75,7 @@
             <dependency>
                 <groupId>io.dropwizard</groupId>
                 <artifactId>dropwizard-dependencies</artifactId>
-                <version>5.0.2</version>
+                <version>5.0.3</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -143,12 +143,6 @@
                         <artifactId>protobuf-java</artifactId>
                     </exclusion>
                 </exclusions>
-            </dependency>
-            <!-- fix for CVE-2026-1605 -->
-            <dependency>
-                <groupId>org.eclipse.jetty</groupId>
-                <artifactId>jetty-server</artifactId>
-                <version>12.1.8</version>
             </dependency>
             <!-- for reader-gtfs -->
             <dependency>
