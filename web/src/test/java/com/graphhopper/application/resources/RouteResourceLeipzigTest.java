@@ -80,12 +80,12 @@ public class RouteResourceLeipzigTest {
 
     @ParameterizedTest
     @CsvSource(value = {
-            "90,-1,algorithm=" + DIJKSTRA_BI,
-            "108,-1,algorithm=" + ASTAR_BI,
-            "31020,1,ch.disable=true&algorithm=" + DIJKSTRA,
-            "21247,1,ch.disable=true&algorithm=" + ASTAR,
-            "14836,1,ch.disable=true&algorithm=" + DIJKSTRA_BI,
-            "10500,1,ch.disable=true&algorithm=" + ASTAR_BI
+            "89,-1,algorithm=" + DIJKSTRA_BI,
+            "99,-1,algorithm=" + ASTAR_BI,
+            "30985,1,ch.disable=true&algorithm=" + DIJKSTRA,
+            "21228,1,ch.disable=true&algorithm=" + ASTAR,
+            "14830,1,ch.disable=true&algorithm=" + DIJKSTRA_BI,
+            "10494,1,ch.disable=true&algorithm=" + ASTAR_BI
     })
     void testTimeout(int expectedVisitedNodes, int timeout, String args) {
         {
