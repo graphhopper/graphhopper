@@ -141,4 +141,27 @@ class ValueExpressionVisitorTest {
         assertEquals(min, minmax.min, 0.1, expression);
         assertEquals(max, minmax.max, 0.1, expression);
     }
+
+    @Test
+    public void convertedIsBuiltFromParsedValue() {
+        NameValidator valid = s -> s.equals("my_speed");
+        // comments, line breaks and unicode escapes do not reach the compiler
+        assertEquals("my_speed * 0.9", parse("my_speed/* c */*0.9", valid).converted.toString());
+        assertEquals("0.5 * 2", parse("0.5 //\\u000a* 2", valid).converted.toString());
+        assertEquals("my_speed + 1", parse("my\\u005fspeed\n+\t1", valid).converted.toString());
+        assertEquals("Math.sqrt(my_speed * (1 - 0.2))", parse("Math.sqrt(my_speed*(1-0.2))", valid).converted.toString());
+        // two unary minus must not become the decrement operator
+        assertEquals("- -my_speed", parse("- -my_speed", valid).converted.toString());
+
+        // A value is a number: no text, char, boolean or null. Text was never executable, as it stays in its
+        // quotes and the compiler rejects it for its type. Now the check rejects it before the compiler.
+        for (String toParse : Arrays.asList("\"abc\"", "'c'", "Math.sqrt(\"x\")", "true", "null", "Math.sqrt()",
+                "Math.sqrt(2).intValue()", "0.5 //\\u000a* System.exit(1)",
+                "1 + \"); call(); (\"", "1 + ')'")) {
+            ParseResult res = parse(toParse, valid);
+            assertFalse(res.ok, "should be rejected: " + toParse);
+            assertNull(res.converted, toParse);
+            assertNotNull(res.invalidMessage, toParse);
+        }
+    }
 }
