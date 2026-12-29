@@ -9,6 +9,8 @@
     <properties>
         <graphhopper-maps.version>0.0.0-33b173e
         </graphhopper-maps.version>
+        <!-- sha512sum of the tgz, change it together with the version -->
+        <graphhopper-maps.sha512>d07604d90b96d163f5237c4f53981846ae1647a9f3a73df628a17c00fb6b56faf692c01fc0603013f8979bfd6055ce4ed83e09acc81e62a7a975a18ab394b38d</graphhopper-maps.sha512>
     </properties>
     <name>GraphHopper Dropwizard Bundle</name>
     <description>Use the GraphHopper routing engine as a web-service</description>
@@ -130,6 +132,11 @@
                                 <get src="https://registry.npmjs.org/@graphhopper/graphhopper-maps-bundle/-/graphhopper-maps-bundle-${graphhopper-maps.version}.tgz"
                                      dest="${basedir}/target/graphhopper-maps-bundle-${graphhopper-maps.version}.tgz"
                                      skipexisting="true"/>
+                                <checksum file="${basedir}/target/graphhopper-maps-bundle-${graphhopper-maps.version}.tgz"
+                                          algorithm="SHA-512" property="${graphhopper-maps.sha512}" verifyProperty="maps.checksum.ok"/>
+                                <fail message="graphhopper-maps-bundle has a wrong checksum">
+                                    <condition><isfalse value="${maps.checksum.ok}"/></condition>
+                                </fail>
                             </target>
                         </configuration>
                         <goals>

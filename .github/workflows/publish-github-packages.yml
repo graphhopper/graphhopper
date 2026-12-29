@@ -43,7 +43,7 @@ jobs:
       - name: Build and publish package ${{ matrix.java-version }}
         # special 'wagon' option due to https://github.com/orgs/community/discussions/49001
         run: |
-          mvn -B versions:set -DnewVersion=$GITHUB_SHA -DgenerateBackupPoms=false
-          mvn -Dmaven.resolver.transport=wagon -B -DskipTests -Pskip-shaded-web-jar -Pskip-tools-jar source:jar deploy
+          mvn -B org.codehaus.mojo:versions-maven-plugin:2.26.0:set -DnewVersion=$GITHUB_SHA -DgenerateBackupPoms=false
+          mvn -Dmaven.resolver.transport=wagon -B -DskipTests -Pskip-shaded-web-jar -Pskip-tools-jar org.apache.maven.plugins:maven-source-plugin:3.4.0:jar deploy
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
