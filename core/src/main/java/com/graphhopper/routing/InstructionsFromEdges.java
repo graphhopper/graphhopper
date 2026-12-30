@@ -109,6 +109,8 @@ public class InstructionsFromEdges implements Path.EdgeVisitor {
     private String prevInstructionName;
 
     private static final int MAX_U_TURN_DISTANCE = 35;
+    // Below this the traversed roundabout section is nearly straight and its curvature is only noise.
+    private static final double MIN_ROUNDABOUT_ROTATION = Math.toRadians(5);
 
     public InstructionsFromEdges(Graph graph, Weighting weighting, EncodedValueLookup evLookup,
                                  InstructionList ways, boolean includeRoundaboutExits) {
@@ -622,13 +624,13 @@ public class InstructionsFromEdges implements Path.EdgeVisitor {
     }
 
     /**
-     * Nonzero finite curvature selects the direction. Its sign is negated because a leftward sweep is
+     * Finite curvature above {@link #MIN_ROUNDABOUT_ROTATION} selects the direction. Its sign is negated because a leftward sweep is
      * counterclockwise, while {@link RoundaboutInstruction#setDirOfRotation} treats a positive value as clockwise.
-     * With no such curvature the entrance and exit turns are applied unchanged, so a straight edge can still
+     * With no such curvature the entrance and exit turns are applied unchanged, so a straight section can still
      * disagree with itself and leave the angle undefined.
      */
     private void applyRoundaboutDirection(RoundaboutInstruction instruction, double exitDelta) {
-        if (Double.isFinite(roundaboutRotation) && roundaboutRotation != 0) {
+        if (Double.isFinite(roundaboutRotation) && Math.abs(roundaboutRotation) > MIN_ROUNDABOUT_ROTATION) {
             instruction.setDirOfRotation(-roundaboutRotation);
             return;
         }

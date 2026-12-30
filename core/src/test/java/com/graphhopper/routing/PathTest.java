@@ -1136,6 +1136,26 @@ public class PathTest {
      * the direction; opposing turns stay undefined and the JSON angle is omitted.
      */
     @Test
+    public void testStraightRoundaboutWithIntermediateNodeKeepsEntranceExitEvidence() {
+        // the two halves of a straight section get slightly different headings, which must not decide the direction
+        for (int side : new int[]{1, -1}) {
+            BaseGraph g = newInstructionGraph();
+            NodeAccess na = g.getNodeAccess();
+            na.setNode(0, 48.000, 11.000);
+            na.setNode(1, 48.000, 11.000 + side * 0.002);
+            na.setNode(2, 48.001, 11.000 + side * 0.003); // halfway between 1 and 3
+            na.setNode(3, 48.002, 11.000 + side * 0.004);
+            na.setNode(4, 48.004, 11.000 + side * 0.004);
+            directed(g, 0, 1, 10, "Approach", false);
+            directed(g, 1, 2, 10, null, true);
+            directed(g, 2, 3, 10, null, true);
+            directed(g, 3, 4, 30, "Out", false);
+            RoundaboutInstruction instr = (RoundaboutInstruction) routeInstructions(g, 0, 4, false).get(1);
+            assertEquals(side * Math.PI / 2, instr.getTurnAngle(), 1e-9);
+        }
+    }
+
+    @Test
     public void testStraightRoundaboutEdgeKeepsEntranceExitEvidence() {
         BaseGraph agreeing = newInstructionGraph();
         NodeAccess agreeingNodes = agreeing.getNodeAccess();
