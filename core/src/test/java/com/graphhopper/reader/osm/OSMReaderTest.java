@@ -144,6 +144,19 @@ public class OSMReaderTest {
         assertEquals(9, na.getLon(findID(hopper.getLocationIndex(), 51.25, 9.43)), 1e-3);
     }
 
+    @Test
+    public void testEdgeDistanceUsesPlaneProjection() {
+        // stored edge distances must be calculated with DistancePlaneProjection like all query-time
+        // distances (e.g. the virtual edges of the QueryGraph), see #3296
+        GraphHopper hopper = new GraphHopperFacade("test-osm-long-edge.xml").importOrLoad();
+        BaseGraph graph = hopper.getBaseGraph();
+        assertEquals(2, graph.getNodes());
+        EdgeIteratorState edge = GHUtility.getEdge(graph, 0, 1);
+        PointList pointList = edge.fetchWayGeometry(FetchMode.ALL);
+        double planeDistance = DistancePlaneProjection.DIST_PLANE.calcDistance(pointList);
+        assertEquals(planeDistance, edge.getDistance(), 0.1);
+    }
+
     protected int findID(LocationIndex index, double lat, double lon) {
         return index.findClosest(lat, lon, EdgeFilter.ALL_EDGES).getClosestNode();
     }

@@ -88,7 +88,8 @@ public class OSMReader {
     private final NodeAccess nodeAccess;
     private final TurnCostStorage turnCostStorage;
     private final OSMParsers osmParsers;
-    private final DistanceCalc distCalc = DistanceCalcEarth.DIST_EARTH;
+    // use the same distance calculation as at query-time (e.g. for the virtual edges of the QueryGraph), see #3296
+    private final DistanceCalc distCalc = DistancePlaneProjection.DIST_PLANE;
     private final RestrictionSetter restrictionSetter;
     private ElevationProvider eleProvider = ElevationProvider.NOOP;
     private AreaIndex<CustomArea> areaIndex;
@@ -572,7 +573,7 @@ public class OSMReader {
             GHPoint3D point = coordinateSupplier.getCoordinate(nodes.get(i));
             if (point == null)
                 return Double.NaN;
-            distance += DistanceCalcEarth.DIST_EARTH.calcDist(prevPoint.lat, prevPoint.lon, point.lat, point.lon);
+            distance += DistancePlaneProjection.DIST_PLANE.calcDist(prevPoint.lat, prevPoint.lon, point.lat, point.lon);
             prevPoint = point;
         }
         return distance;

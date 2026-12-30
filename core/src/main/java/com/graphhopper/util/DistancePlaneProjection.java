@@ -64,7 +64,14 @@ public class DistancePlaneProjection extends DistanceCalcEarth {
     @Override
     public double calcNormalizedDist(double fromLat, double fromLon, double toLat, double toLon) {
         double dLat = toRadians(toLat - fromLat);
-        double dLon = toRadians(toLon - fromLon);
+        // normalize the longitude difference to [-180,180] so that the distance is also correct
+        // when the points are on different sides of the antimeridian, see #667 and #3296
+        double dLonRaw = toLon - fromLon;
+        if (dLonRaw > 180)
+            dLonRaw -= 360;
+        else if (dLonRaw < -180)
+            dLonRaw += 360;
+        double dLon = toRadians(dLonRaw);
         double left = cos(toRadians((fromLat + toLat) / 2)) * dLon;
         return dLat * dLat + left * left;
     }

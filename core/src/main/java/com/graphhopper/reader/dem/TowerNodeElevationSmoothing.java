@@ -364,7 +364,7 @@ public class TowerNodeElevationSmoothing {
                         pillars[i] = pl.shallowCopy(1, pl.size() - 1, false);
                     }
                     // like OSMReader, for the edge and its copies
-                    double distance = Math.min(BaseGraph.MAX_DIST_METERS, Math.max(0.001, DistanceCalcEarth.DIST_EARTH.calcDistance(pl)));
+                    double distance = Math.min(BaseGraph.MAX_DIST_METERS, Math.max(0.001, DistancePlaneProjection.DIST_PLANE.calcDistance(pl)));
                     for (IntCursor c : copies)
                         graph.getEdgeIteratorState(c.value, Integer.MIN_VALUE).setDistance(distance);
                 }
