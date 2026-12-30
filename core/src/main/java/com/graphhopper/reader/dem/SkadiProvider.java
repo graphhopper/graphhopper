@@ -20,7 +20,6 @@ package com.graphhopper.reader.dem;
 import java.io.*;
 import java.util.zip.GZIPInputStream;
 
-import static com.graphhopper.util.Helper.close;
 import static com.graphhopper.util.Helper.toLowerCase;
 
 /**
@@ -79,13 +78,13 @@ public class SkadiProvider extends AbstractSRTMElevationProvider {
 
     @Override
     byte[] readFile(File file) throws IOException {
-        InputStream is = new FileInputStream(file);
-        GZIPInputStream gzis = new GZIPInputStream(is, 8 * 1024);
-        BufferedInputStream buff = new BufferedInputStream(gzis, 16 * 1024);
-        ByteArrayOutputStream os = new ByteArrayOutputStream(64 * 1024);
-        buff.transferTo(os);
-        close(buff);
-        return os.toByteArray();
+        try (InputStream is = new FileInputStream(file)) {
+            GZIPInputStream gzis = new GZIPInputStream(is, 8 * 1024);
+            BufferedInputStream buff = new BufferedInputStream(gzis, 16 * 1024);
+            ByteArrayOutputStream os = new ByteArrayOutputStream(64 * 1024);
+            buff.transferTo(os);
+            return os.toByteArray();
+        }
     }
 
     private String getLatString(double lat) {
