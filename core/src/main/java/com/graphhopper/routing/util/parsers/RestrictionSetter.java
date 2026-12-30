@@ -105,6 +105,21 @@ public class RestrictionSetter {
                 incomingEdge = GHUtility.getEdgeFromEdgeKey(artificialEdgeKey);
             }
         }
+        // An artificial edge is only used when we came along the first edges of a via-edge restriction. But another
+        // restriction can start at one of these edges, so we have to apply the turns of the fallback edges as well.
+        IntIntMap fallbackEdges = findFallbackEdges(internalRestrictions, encBits, artificialEdgeKeysByIncViaPairs);
+        for (int i = 0; i < internalRestrictions.size(); i++) {
+            if (encBits.get(i).cardinality() < 1) continue;
+            IntArrayList edgeKeys = internalRestrictions.get(i).getEdgeKeys();
+            for (int j = 1; j < edgeKeys.size() - 1; ++j) {
+                int viaEdgeKey = edgeKeys.get(j);
+                artificialEdgesByEdge.getOrDefault(GHUtility.getEdgeFromEdgeKey(edgeKeys.get(j - 1)), EMPTY_SET).forEach((IntProcedure) incomingEdge -> {
+                    int artificialEdgeKey = findArtificialEdgeKey(incomingEdge, viaEdgeKey, artificialEdgeKeysByIncViaPairs, fallbackEdges);
+                    if (artificialEdgeKey >= 0)
+                        artificialEdgeKeysByIncViaPairs.put(BitUtil.LITTLE.toLong(incomingEdge, viaEdgeKey), artificialEdgeKey);
+                });
+            }
+        }
         artificialEdgeKeysByIncViaPairs.forEach((LongIntProcedure) (incViaPair, artificialEdgeKey) -> {
             int incomingEdge = BitUtil.LITTLE.getIntLow(incViaPair);
             int viaEdgeKey = BitUtil.LITTLE.getIntHigh(incViaPair);
@@ -143,19 +158,65 @@ public class RestrictionSetter {
                 int node = baseGraph.getEdgeIteratorStateForKey(viaEdgeKey).getAdjNode();
                 // For via-edge restrictions we deny turning from the from-edge onto the via-edge,
                 // but allow turning onto the artificial edge(s) instead (see above). Then we deny
-                // turning from the artificial edge onto the to-edge here.
+                // turning from the artificial edge onto the to-edge here. The same goes for all artificial edges
+                // that fall back to this one.
+                int originalViaEdge = GHUtility.getEdgeFromEdgeKey(restriction.getEdgeKeys().get(restriction.getEdgeKeys().size() - 2));
                 for (int j = 0; j < turnRestrictionEncs.size(); j++) {
                     BooleanEncodedValue turnRestrictionEnc = turnRestrictionEncs.get(j);
                     if (encBits.get(i).get(j)) {
-                        restrictTurn(turnRestrictionEnc, viaEdge, node, restriction.getToEdge());
-                        // also restrict the turns to the artificial edges corresponding to the to-edge
-                        artificialEdgesByEdge.getOrDefault(restriction.getToEdge(), EMPTY_SET).forEach(
-                                (IntProcedure) toEdge -> restrictTurn(turnRestrictionEnc, viaEdge, node, toEdge)
-                        );
+                        artificialEdgesByEdge.get(originalViaEdge).forEach((IntProcedure) fromEdge -> {
+                            if (!fallsBackTo(fromEdge, viaEdge, fallbackEdges))
+                                return;
+                            restrictTurn(turnRestrictionEnc, fromEdge, node, restriction.getToEdge());
+                            // also restrict the turns to the artificial edges corresponding to the to-edge
+                            artificialEdgesByEdge.getOrDefault(restriction.getToEdge(), EMPTY_SET).forEach(
+                                    (IntProcedure) toEdge -> restrictTurn(turnRestrictionEnc, fromEdge, node, toEdge)
+                            );
+                        });
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Every artificial edge belongs to the edges we used to get there, i.e. the first edges of a via-edge restriction.
+     * This method finds the edge we would be on if we had started later: The artificial edge for the longest possible
+     * end of this path that is also the beginning of a via-edge restriction, or the original edge if there is none.
+     */
+    private static IntIntMap findFallbackEdges(List<InternalRestriction> restrictions, List<BitSet> encBits, LongIntMap artificialEdgeKeysByIncViaPairs) {
+        IntIntScatterMap fallbackEdges = new IntIntScatterMap();
+        for (int i = 0; i < restrictions.size(); i++) {
+            if (encBits.get(i).cardinality() < 1) continue;
+            IntArrayList edgeKeys = restrictions.get(i).getEdgeKeys();
+            IntArrayList actualEdgeKeys = restrictions.get(i).getActualEdgeKeys();
+            // the earlier we start the longer the path, so we must keep the first edge we find
+            for (int start = 1; start < edgeKeys.size() - 1; start++) {
+                int edge = GHUtility.getEdgeFromEdgeKey(edgeKeys.get(start));
+                fallbackEdges.putIfAbsent(GHUtility.getEdgeFromEdgeKey(actualEdgeKeys.get(start)), edge);
+                for (int j = start + 1; j < edgeKeys.size() - 1; j++) {
+                    int artificialEdgeKey = artificialEdgeKeysByIncViaPairs.getOrDefault(BitUtil.LITTLE.toLong(edge, edgeKeys.get(j)), -1);
+                    if (artificialEdgeKey < 0) break;
+                    edge = GHUtility.getEdgeFromEdgeKey(artificialEdgeKey);
+                    fallbackEdges.putIfAbsent(GHUtility.getEdgeFromEdgeKey(actualEdgeKeys.get(j)), edge);
+                }
+            }
+        }
+        return fallbackEdges;
+    }
+
+    private static int findArtificialEdgeKey(int incomingEdge, int viaEdgeKey, LongIntMap artificialEdgeKeysByIncViaPairs, IntIntMap fallbackEdges) {
+        for (int edge = incomingEdge; edge >= 0; edge = fallbackEdges.getOrDefault(edge, -1)) {
+            int artificialEdgeKey = artificialEdgeKeysByIncViaPairs.getOrDefault(BitUtil.LITTLE.toLong(edge, viaEdgeKey), -1);
+            if (artificialEdgeKey >= 0) return artificialEdgeKey;
+        }
+        return -1;
+    }
+
+    private static boolean fallsBackTo(int edge, int otherEdge, IntIntMap fallbackEdges) {
+        while (edge >= 0 && edge != otherEdge)
+            edge = fallbackEdges.getOrDefault(edge, -1);
+        return edge == otherEdge;
     }
 
     private void disableRedundantRestrictions(List<InternalRestriction> restrictions, List<BitSet> encBits) {
