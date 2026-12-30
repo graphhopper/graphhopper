@@ -75,7 +75,9 @@ public class PtRouteResource {
                             @QueryParam("pt.beta_access_time") Double betaAccessTime,
                             @QueryParam("pt.egress_profile") String egressProfile,
                             @QueryParam("pt.beta_egress_time") Double betaEgressTime,
-                            @QueryParam("pt.algorithm") String algorithm) {
+                            @QueryParam("pt.algorithm") String algorithm,
+                            @QueryParam("points_encoded") @DefaultValue("false") boolean pointsEncoded,
+                            @QueryParam("points_encoded_multiplier") @DefaultValue("1e5") double pointsEncodedMultiplier) {
         PtRouter ptRouter = serviceLocator.getService(PtRouter.class, algorithm);
 
         StopWatch stopWatch = new StopWatch().start();
@@ -97,7 +99,7 @@ public class PtRouteResource {
         Optional.ofNullable(betaEgressTime).ifPresent(request::setBetaEgressTime);
 
         GHResponse route = ptRouter.route(request);
-        return ResponsePathSerializer.jsonObject(route, new ResponsePathSerializer.Info(config.getCopyrights(), Math.round(stopWatch.stop().getMillis()), null), true, true, false, false, -1);
+        return ResponsePathSerializer.jsonObject(route, new ResponsePathSerializer.Info(config.getCopyrights(), Math.round(stopWatch.stop().getMillis()), null), true, true, false, pointsEncoded, pointsEncodedMultiplier);
     }
 
 }
