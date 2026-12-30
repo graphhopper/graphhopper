@@ -20,6 +20,9 @@ package com.graphhopper.routing.util.parsers;
 import com.graphhopper.reader.ReaderRelation;
 import com.graphhopper.storage.IntsRef;
 
+import java.util.Arrays;
+import java.util.List;
+
 /**
  * This interface serves the purpose of creating relation flags (max. 64 bits) from ReaderRelation in handleRelationTags
  * and then allows converting the relation flags into the edge flags. A direct conversion of ReaderRelation into edge
@@ -32,4 +35,13 @@ public interface RelationTagParser extends TagParser {
      * In the pre-parsing step this method will be called to determine the useful relation tags.
      */
     void handleRelationTags(IntsRef relFlags, ReaderRelation relation);
+
+    /**
+     * Splits the value of a tag that can contain a list like route=bicycle;foot
+     */
+    static List<String> splitValues(String value) {
+        if (value.indexOf(';') < 0)
+            return List.of(value);
+        return Arrays.stream(value.split(";")).map(String::trim).toList();
+    }
 }

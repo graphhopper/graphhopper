@@ -23,6 +23,8 @@ import com.graphhopper.routing.ev.*;
 import com.graphhopper.storage.IntsRef;
 import com.graphhopper.util.Helper;
 
+import java.util.List;
+
 import static com.graphhopper.routing.util.EncodingManager.getKey;
 
 public class OSMFootNetworkTagParser implements RelationTagParser {
@@ -39,17 +41,17 @@ public class OSMFootNetworkTagParser implements RelationTagParser {
     public void handleRelationTags(IntsRef relFlags, ReaderRelation relation) {
         IntsRefEdgeIntAccess relIntAccess = new IntsRefEdgeIntAccess(relFlags);
         RouteNetwork oldFootNetwork = transformerRouteRelEnc.getEnum(false, -1, relIntAccess);
-        if (relation.hasTag("route", "hiking") || relation.hasTag("route", "foot")) {
-            String tag = Helper.toLowerCase(relation.getTag("network", ""));
+        List<String> routes = RelationTagParser.splitValues(relation.getTag("route", ""));
+        if (routes.contains("hiking") || routes.contains("foot")) {
+            List<String> networks = RelationTagParser.splitValues(
+                    Helper.toLowerCase(relation.getTag("network", "")));
             RouteNetwork newFootNetwork = RouteNetwork.LOCAL;
-            if ("lwn".equals(tag)) {
-                newFootNetwork = RouteNetwork.LOCAL;
-            } else if ("rwn".equals(tag)) {
-                newFootNetwork = RouteNetwork.REGIONAL;
-            } else if ("nwn".equals(tag)) {
-                newFootNetwork = RouteNetwork.NATIONAL;
-            } else if ("iwn".equals(tag)) {
+            if (networks.contains("iwn")) {
                 newFootNetwork = RouteNetwork.INTERNATIONAL;
+            } else if (networks.contains("nwn")) {
+                newFootNetwork = RouteNetwork.NATIONAL;
+            } else if (networks.contains("rwn")) {
+                newFootNetwork = RouteNetwork.REGIONAL;
             }
             if (oldFootNetwork == RouteNetwork.MISSING || oldFootNetwork.ordinal() > newFootNetwork.ordinal())
                 transformerRouteRelEnc.setEnum(false, -1, relIntAccess, newFootNetwork);
