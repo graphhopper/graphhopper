@@ -20,7 +20,6 @@ package com.graphhopper.routing.util.parsers;
 import com.graphhopper.reader.ReaderWay;
 import com.graphhopper.routing.ev.*;
 import com.graphhopper.storage.IntsRef;
-import com.graphhopper.util.Helper;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -52,15 +51,8 @@ public class OSMTollParser implements TagParser {
     }
 
     private static Toll parseDirectionalToll(String value, Toll defaultToll) {
-        if (value == null) return defaultToll;
-        if ("yes".equals(value)) return Toll.ALL;
-        if ("no".equals(value)) return Toll.NO;
-        // e.g. toll:forward=hgv
-        try {
-            return Toll.valueOf(Helper.toUpperCase(value));
-        } catch (IllegalArgumentException e) {
-            return defaultToll;
-        }
+        var toll = Toll.find(value);
+        return toll == Toll.MISSING ? defaultToll : toll;
     }
 
     private static Toll parseToll(ReaderWay readerWay) {

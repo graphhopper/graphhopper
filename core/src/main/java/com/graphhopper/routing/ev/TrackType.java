@@ -17,11 +17,6 @@
  */
 package com.graphhopper.routing.ev;
 
-import java.util.Arrays;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-
 import com.graphhopper.util.Helper;
 
 /**
@@ -36,7 +31,7 @@ public enum TrackType {
 
     public static final String KEY = "track_type";
 
-    private static final Map<String, TrackType> LOOKUP = Arrays.stream(values()).collect(Collectors.toUnmodifiableMap(TrackType::toString, Function.identity()));
+    private static final EnumLookup<TrackType> LOOKUP = new EnumLookup<>(values());
 
     public static EnumEncodedValue<TrackType> create() {
         return new EnumEncodedValue<>(KEY, TrackType.class);

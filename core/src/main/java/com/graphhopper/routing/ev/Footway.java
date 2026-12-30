@@ -34,14 +34,9 @@ public enum Footway {
         return Helper.toLowerCase(super.toString());
     }
 
-    public static Footway find(String name) {
-        if (name == null || name.isEmpty())
-            return MISSING;
+    private static final EnumLookup<Footway> LOOKUP = new EnumLookup<>(values());
 
-        try {
-            return Footway.valueOf(Helper.toUpperCase(name));
-        } catch (IllegalArgumentException ex) {
-            return MISSING;
-        }
+    public static Footway find(String name) {
+        return LOOKUP.getOrDefault(name, MISSING);
     }
 }

@@ -40,13 +40,9 @@ public enum RouteNetwork {
         return Helper.toLowerCase(super.toString());
     }
 
+    private static final EnumLookup<RouteNetwork> LOOKUP = new EnumLookup<>(values());
+
     public static RouteNetwork find(String name) {
-        if (Helper.isEmpty(name))
-            return MISSING;
-        try {
-            return RouteNetwork.valueOf(Helper.toUpperCase(name));
-        } catch (IllegalArgumentException ex) {
-            return MISSING;
-        }
+        return LOOKUP.getOrDefault(name, MISSING);
     }
 }
