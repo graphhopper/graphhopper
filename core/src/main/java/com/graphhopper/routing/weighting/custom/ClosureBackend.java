@@ -162,6 +162,13 @@ final class ClosureBackend {
             else
                 ops.add(condition == null ? op : (c, r, v) -> condition.eval(c, r) ? op.apply(c, r, v) : v);
         }
+        // tables that follow each other are merged so that they read the flags of the edge only once
+        for (int i = ops.size() - 2; i >= 0; i--) {
+            if (ops.get(i) instanceof EdgeTables first && ops.get(i + 1) instanceof EdgeTables second && first.canMerge(second)) {
+                ops.set(i, (Op<C>) new EdgeTables(first, second));
+                ops.remove(i + 1);
+            }
+        }
         if (ops.size() == 1) return ops.get(0);
         Op<C>[] array = ops.toArray(new Op[0]);
         return (c, r, v) -> {
@@ -288,23 +295,154 @@ final class ClosureBackend {
             // e.g. a division by zero for one of the values, which must happen when the statement is used and not now
             return null;
         }
-        // the int value of every encoded value (for an enum the ordinal, for a decimal the value before it is scaled)
-        IntEncodedValue intEnc = enc;
-        // Most encoded values have the same value for both directions (a negative minimum could mean that the value
-        // is negated for the reverse direction). Reading them without a check of the direction is faster.
-        if (!enc.isStoreTwoDirections() && min >= 0)
-            return switch (operation) {
-                case MULTIPLY -> (edge, reverse, v) -> v * table[edge.get(intEnc) - min];
-                case LIMIT -> (edge, reverse, v) -> Math.min(v, table[edge.get(intEnc) - min]);
-                case ADD -> (edge, reverse, v) -> v + table[edge.get(intEnc) - min];
-                default -> null;
-            };
-        return switch (operation) {
-            case MULTIPLY -> (edge, reverse, v) -> v * table[(reverse != backward ? edge.getReverse(intEnc) : edge.get(intEnc)) - min];
-            case LIMIT -> (edge, reverse, v) -> Math.min(v, table[(reverse != backward ? edge.getReverse(intEnc) : edge.get(intEnc)) - min]);
-            case ADD -> (edge, reverse, v) -> v + table[(reverse != backward ? edge.getReverse(intEnc) : edge.get(intEnc)) - min];
-            default -> null;
-        };
+        return new EdgeTables(enc, backward, operation, table);
+    }
+
+    /**
+     * Applies one or more tables (see createTable) to an edge. An encoded value reads one int of the flags of an
+     * edge from the graph every time its value is requested, and several encoded values are often stored in the
+     * same int. So this class reads every required int only once per edge (up to four different ones) and uses
+     * the bits of the encoded value directly as index of its table.
+     */
+    private static final class EdgeTables implements Op<EdgeIteratorState> {
+        private final Statement.Op[] operations;
+        // the ints of the flags that are read, null if not required
+        private final FlagsInt[] ints = new FlagsInt[4];
+        // All following arrays exist for both directions: [0] is forward and [1] is reverse.
+        // positions[direction][i] is the index in 'ints' for table i, the bits of the encoded value are: (int >>> shift) & mask
+        private final int[][] positions, shifts, masks;
+        private final double[][][] tables;
+
+        /**
+         * @param table the factor, limit or summand for every int value of the encoded value, starting with the smallest
+         */
+        EdgeTables(IntEncodedValueImpl enc, boolean backward, Statement.Op operation, double[] table) {
+            operations = new Statement.Op[]{operation};
+            positions = new int[2][1];
+            shifts = new int[2][1];
+            masks = new int[2][1];
+            tables = new double[2][1][];
+            for (int direction = 0; direction < 2; direction++) {
+                boolean reverse = (direction == 1) != backward;
+                FlagsInt flagsInt = new FlagsInt(enc.getDataIndex(reverse));
+                int position = direction == 1 && flagsInt.equals(ints[0]) ? 0 : direction;
+                ints[position] = flagsInt;
+                positions[direction][0] = position;
+                // the bits of the encoded value in the int of the flags
+                int bits = 0;
+                for (int bit = 0; bit < 32; bit++)
+                    if (enc.getInt(reverse, 1 << bit) != enc.getInt(reverse, 0)) bits |= 1 << bit;
+                shifts[direction][0] = Integer.numberOfTrailingZeros(bits);
+                masks[direction][0] = bits >>> shifts[direction][0];
+                tables[direction][0] = new double[masks[direction][0] + 1];
+                for (int raw = 0; raw < tables[direction][0].length; raw++) {
+                    int index = enc.getInt(reverse, raw << shifts[direction][0]) - enc.getMinStorableInt();
+                    // not all bit patterns are a value, e.g. an enum can have fewer values than it is possible to store
+                    tables[direction][0][raw] = index >= 0 && index < table.length ? table[index]
+                            : operation == Statement.Op.MULTIPLY ? 1 : operation == Statement.Op.LIMIT ? Double.POSITIVE_INFINITY : -0.0;
+                }
+            }
+        }
+
+        /**
+         * @return true if both together do not read more than four different ints of the flags
+         */
+        boolean canMerge(EdgeTables other) {
+            Set<FlagsInt> all = new HashSet<>(Arrays.asList(ints));
+            all.addAll(Arrays.asList(other.ints));
+            all.remove(null);
+            return all.size() <= ints.length;
+        }
+
+        /**
+         * Creates the tables of first followed by the tables of second
+         */
+        EdgeTables(EdgeTables first, EdgeTables second) {
+            int size = first.operations.length + second.operations.length;
+            operations = Arrays.copyOf(first.operations, size);
+            System.arraycopy(second.operations, 0, operations, first.operations.length, second.operations.length);
+            positions = new int[2][size];
+            shifts = new int[2][size];
+            masks = new int[2][size];
+            tables = new double[2][size][];
+            List<FlagsInt> all = new ArrayList<>();
+            for (int direction = 0; direction < 2; direction++) {
+                for (int i = 0; i < size; i++) {
+                    EdgeTables from = i < first.operations.length ? first : second;
+                    int fromIndex = i < first.operations.length ? i : i - first.operations.length;
+                    FlagsInt flagsInt = from.ints[from.positions[direction][fromIndex]];
+                    if (!all.contains(flagsInt)) all.add(flagsInt);
+                    positions[direction][i] = all.indexOf(flagsInt);
+                    shifts[direction][i] = from.shifts[direction][fromIndex];
+                    masks[direction][i] = from.masks[direction][fromIndex];
+                    tables[direction][i] = from.tables[direction][fromIndex];
+                }
+            }
+            for (int i = 0; i < all.size(); i++) ints[i] = all.get(i);
+        }
+
+        @Override
+        public double apply(EdgeIteratorState edge, boolean reverse, double value) {
+            int flags0 = edge.get(ints[0]), flags1 = ints[1] == null ? 0 : edge.get(ints[1]);
+            int flags2 = ints[2] == null ? 0 : edge.get(ints[2]), flags3 = ints[3] == null ? 0 : edge.get(ints[3]);
+            // the direction relative to the stored edge
+            int direction = edge.get(EdgeIteratorState.REVERSE_STATE) != reverse ? 1 : 0;
+            int[] positions = this.positions[direction], shifts = this.shifts[direction], masks = this.masks[direction];
+            double[][] tables = this.tables[direction];
+            for (int i = 0; i < operations.length; i++) {
+                int position = positions[i];
+                int flags = position == 0 ? flags0 : position == 1 ? flags1 : position == 2 ? flags2 : flags3;
+                double operand = tables[i][(flags >>> shifts[i]) & masks[i]];
+                value = operations[i] == Statement.Op.MULTIPLY ? value * operand : operations[i] == Statement.Op.LIMIT ? Math.min(value, operand) : value + operand;
+            }
+            return value;
+        }
+    }
+
+    /**
+     * Returns an int of the flags of an edge as it is stored, via edge.get(flagsInt). This works for every
+     * implementation of an edge, like EdgeIteratorState.REVERSE_STATE does it for the direction.
+     */
+    private record FlagsInt(int index) implements IntEncodedValue {
+        @Override
+        public int getInt(boolean reverse, int edgeId, EdgeIntAccess edgeIntAccess) {
+            return edgeIntAccess.getInt(edgeId, index);
+        }
+
+        @Override
+        public void setInt(boolean reverse, int edgeId, EdgeIntAccess edgeIntAccess, int value) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public int getMaxStorableInt() {
+            return Integer.MAX_VALUE;
+        }
+
+        @Override
+        public int getMinStorableInt() {
+            return Integer.MIN_VALUE;
+        }
+
+        @Override
+        public int getMaxOrMaxStorableInt() {
+            return Integer.MAX_VALUE;
+        }
+
+        @Override
+        public int init(InitializerConfig init) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public String getName() {
+            return "flags_int_" + index;
+        }
+
+        @Override
+        public boolean isStoreTwoDirections() {
+            return false;
+        }
     }
 
     // ---- variables

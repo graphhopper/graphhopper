@@ -204,6 +204,25 @@ public class IntEncodedValueImpl implements IntEncodedValue {
         }
     }
 
+    /**
+     * @return the index of the int in the flags of an edge that stores the value for the specified direction
+     */
+    public final int getDataIndex(boolean reverse) {
+        return storeTwoDirections && reverse ? bwdDataIndex : fwdDataIndex;
+    }
+
+    /**
+     * Like getInt(reverse, edgeId, edgeIntAccess), but for a caller that has already read the flags.
+     *
+     * @param flags the int of the flags of an edge at the index getDataIndex(reverse)
+     */
+    public final int getInt(boolean reverse, int flags) {
+        if (storeTwoDirections && reverse)
+            return minStorableValue + ((flags & bwdMask) >>> bwdShift);
+        int value = minStorableValue + ((flags & fwdMask) >>> fwdShift);
+        return negateReverseDirection && reverse ? -value : value;
+    }
+
     @Override
     public int getMaxStorableInt() {
         return maxStorableValue;
