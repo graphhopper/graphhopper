@@ -17,11 +17,11 @@
  */
 package com.graphhopper.gtfs;
 
-import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.Date;
-import java.util.Locale;
 
 /**
  * Generic helper for GTFS routines.
@@ -56,6 +56,6 @@ public class GtfsHelper {
     }
 
     public static LocalDateTime localDateTimeFromDate(Date date) {
-        return LocalDateTime.parse(new SimpleDateFormat("YYYY-MM-dd'T'HH:mm", Locale.ROOT).format(date));
+        return LocalDateTime.ofInstant(date.toInstant(), ZoneId.systemDefault()).truncatedTo(ChronoUnit.MINUTES);
     }
 }
