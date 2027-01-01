@@ -113,6 +113,15 @@ public final class DecimalEncodedValueImpl extends IntEncodedValueImpl implement
         return value * factor;
     }
 
+    /**
+     * @return the decimal value for the specified int value, which was returned from getInt
+     */
+    public double toDecimal(int value) {
+        if (useMaximumAsInfinity && value == maxStorableValue)
+            return Double.POSITIVE_INFINITY;
+        return value * factor;
+    }
+
     @Override
     public double getNextStorableValue(double value) {
         if (!useMaximumAsInfinity && value > getMaxStorableDecimal())

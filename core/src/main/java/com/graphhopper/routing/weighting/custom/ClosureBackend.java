@@ -79,11 +79,12 @@ final class ClosureBackend {
                 if (s.operation() == Statement.Op.ADD)
                     throw new IllegalArgumentException("'priority' statement must not have the operation 'add'");
             Function<String, Value<EdgeIteratorState>> edgeVariables = name -> edgeVariable(name, lookup, areas, parameters);
-            Op<EdgeIteratorState> priority = compile(customModel.getPriority(), "priority entry", edgeVariables, parameters, lookup, new HashSet<>());
+            Function<List<Statement>, Op<EdgeIteratorState>> tables = group -> createTable(group, parameters, lookup);
+            Op<EdgeIteratorState> priority = compile(customModel.getPriority(), "priority entry", edgeVariables, tables, parameters, lookup, new HashSet<>());
             priorityMapping = (edge, reverse) -> priority.apply(edge, reverse, CustomWeightingHelper.GLOBAL_PRIORITY);
 
             checkFirstGroupSetsSpeed(customModel.getSpeed());
-            Op<EdgeIteratorState> speed = compile(customModel.getSpeed(), "speed entry", edgeVariables, parameters, lookup, new HashSet<>());
+            Op<EdgeIteratorState> speed = compile(customModel.getSpeed(), "speed entry", edgeVariables, tables, parameters, lookup, new HashSet<>());
             speedMapping = (edge, reverse) -> speed.apply(edge, reverse, CustomWeightingHelper.GLOBAL_MAX_SPEED);
 
             for (Statement s : customModel.getTurnPenalty()) {
@@ -98,11 +99,11 @@ final class ClosureBackend {
                 // the first run only collects the variables to find out if the travel directions are required
                 Set<String> variables = new LinkedHashSet<>();
                 Function<String, Value<Turn>> turnVariables = name -> turnVariable(name, lookup, parameters);
-                compile(customModel.getTurnPenalty(), "turn_penalty entry", turnVariables, parameters, lookup, variables);
+                compile(customModel.getTurnPenalty(), "turn_penalty entry", turnVariables, null, parameters, lookup, variables);
                 Function<String, EncodedValue> simpleLookup = createSimplifiedLookup(lookup);
                 boolean needDirections = variables.stream().anyMatch(name -> name.equals(CHANGE_ANGLE)
                         || simpleLookup.apply(name) != null && simpleLookup.apply(name).isStoreTwoDirections());
-                Op<Turn> turnPenalty = compile(customModel.getTurnPenalty(), "turn_penalty entry", turnVariables, parameters, lookup, variables);
+                Op<Turn> turnPenalty = compile(customModel.getTurnPenalty(), "turn_penalty entry", turnVariables, null, parameters, lookup, variables);
                 // The call to isAdjNode is slightly faster than calling getEdgeIteratorState as it avoids creating a new
                 // object and accesses only one node but is slightly less safe as it cannot check that at least one node
                 // must be identical (the case where getEdgeIteratorState returns null)
@@ -123,10 +124,13 @@ final class ClosureBackend {
     // ---- statements -> function
 
     /**
+     * @param tables    creates a function for a group of statements (if, else_if, else) that uses a table, or returns
+     *                  null if this is not possible. See createTable. Can be null.
      * @param variables all variables of the conditions and values are added to this set
      */
     @SuppressWarnings("unchecked")
     private static <C> Op<C> compile(List<Statement> statements, String info, Function<String, Value<C>> variableFunction,
+                                     Function<List<Statement>, Op<C>> tables,
                                      Map<String, CustomModel.Parameter> parameters, EncodedValueLookup lookup, Set<String> variables) {
         List<Op<C>> ops = new ArrayList<>();
         for (List<Statement> group : splitIntoGroup(statements)) {
@@ -140,12 +144,16 @@ final class ClosureBackend {
                 if (st.keyword() != Statement.Keyword.ELSE)
                     conditions[i] = compileCondition(st.condition(), info, variableFunction, parameters, lookup, variables);
                 groupOps[i] = st.isBlock()
-                        ? compile(st.doBlock(), info, variableFunction, parameters, lookup, variables)
+                        ? compile(st.doBlock(), info, variableFunction, tables, parameters, lookup, variables)
                         : compileLeaf(st, variableFunction, parameters, lookup, variables);
             }
             BoolFn<C> condition = conditions[0];
             Op<C> op = groupOps[0];
-            if (group.size() > 1)
+            // the statements were checked above, so now try the faster table
+            Op<C> table = tables == null ? null : tables.apply(group);
+            if (table != null)
+                ops.add(table);
+            else if (group.size() > 1)
                 ops.add((c, r, v) -> {
                     for (int i = 0; i < conditions.length; i++)
                         if (conditions[i] == null || conditions[i].eval(c, r)) return groupOps[i].apply(c, r, v);
@@ -210,6 +218,92 @@ final class ClosureBackend {
             case LIMIT -> (c, r, v) -> Math.min(v, fn.eval(c, r));
             case ADD -> (c, r, v) -> v + fn.eval(c, r);
             default -> throw new IllegalArgumentException("Unsupported operation " + st.operation());
+        };
+    }
+
+    /**
+     * Many groups of statements use only one encoded value with a few different values, e.g.
+     * <pre>
+     * { "if": "road_class == PRIMARY", "multiply_by": "0.5" }, { "else_if": "road_class != MOTORWAY", "multiply_by": "0.9" }
+     * </pre>
+     * For such a group we calculate the factor (or the limit or the summand) for every value of the encoded value in
+     * advance. Then the group is one lookup in this table and a multiplication. This is a lot faster than a function
+     * for every operator, and there is no 'if' for which the CPU has to guess e.g. if the next edge is a primary road.
+     *
+     * @return null if the group uses a block, different operations, no or more than one variable, or a variable that
+     * is not an encoded value with at most 1024 different values
+     */
+    private static Op<EdgeIteratorState> createTable(List<Statement> group, Map<String, CustomModel.Parameter> parameters, EncodedValueLookup lookup) {
+        Statement.Op operation = group.get(0).operation();
+        Set<String> names = new HashSet<>();
+        List<Expr> conditions = new ArrayList<>(), values = new ArrayList<>();
+        for (Statement st : group) {
+            if (st.isBlock() || st.operation() != operation) return null;
+            conditions.add(st.keyword() == Statement.Keyword.ELSE ? null : Expr.parse(st.condition()));
+            values.add(Expr.parse(st.value()));
+            if (st.keyword() != Statement.Keyword.ELSE) findConditionVariables(conditions.get(conditions.size() - 1), name -> true, names);
+            findValueVariables(values.get(values.size() - 1), name -> true, names);
+        }
+        names.removeIf(name -> isParameter(name, parameters));
+        if (names.size() != 1) return null;
+        String name = names.iterator().next();
+        // true for a variable like backward_car_access
+        boolean backward = !lookup.hasEncodedValue(name) && name.startsWith(BACKWARD_PREFIX);
+        String encName = backward ? name.substring(BACKWARD_PREFIX.length()) : name;
+        if (!lookup.hasEncodedValue(encName) || !(lookup.getEncodedValue(encName, EncodedValue.class) instanceof IntEncodedValueImpl enc))
+            return null;
+        int min = enc.getMinStorableInt();
+        // an enum can have fewer values than it is possible to store
+        long size = enc instanceof EnumEncodedValue<?> enumEnc ? enumEnc.getValues().length : (long) enc.getMaxStorableInt() - min + 1;
+        if (size > 1024) return null;
+
+        // compile the conditions and values again, but for a variable that returns the value for current[0]
+        int[] current = new int[1];
+        Value<EdgeIteratorState> variable = enc instanceof EnumEncodedValue<?> enumEnc ? Value.enumeration((edge, reverse) -> current[0], enumEnc.getEnumType())
+                : enc instanceof DecimalEncodedValueImpl decimalEnc ? Value.num((edge, reverse) -> decimalEnc.toDecimal(current[0]), false)
+                : enc instanceof SimpleBooleanEncodedValue ? Value.bool((edge, reverse) -> current[0] == 1)
+                : Value.num((edge, reverse) -> current[0], true);
+        ExprCompiler<EdgeIteratorState> compiler = new ExprCompiler<>(n -> n.equals(name) ? variable
+                : n.equals(INFINITY) ? Value.constant(Double.POSITIVE_INFINITY, false) : isParameter(n, parameters) ? parameter(n, parameters) : null);
+        double[] table = new double[(int) size];
+        try {
+            List<BoolFn<EdgeIteratorState>> conditionFns = new ArrayList<>();
+            List<NumFn<EdgeIteratorState>> valueFns = new ArrayList<>();
+            for (int st = 0; st < group.size(); st++) {
+                conditionFns.add(conditions.get(st) == null ? null : compiler.compileCondition(conditions.get(st)));
+                valueFns.add(compiler.compile(values.get(st)).num());
+            }
+            for (int i = 0; i < table.length; i++) {
+                current[0] = min + i;
+                // the group does not change the result for this operand if no statement matches. Note that x + 0.0 is not x for x = -0.0
+                table[i] = operation == Statement.Op.MULTIPLY ? 1 : operation == Statement.Op.LIMIT ? Double.POSITIVE_INFINITY : -0.0;
+                for (int st = 0; st < group.size(); st++) {
+                    if (conditionFns.get(st) == null || conditionFns.get(st).eval(null, false)) {
+                        table[i] = valueFns.get(st).eval(null, false);
+                        break;
+                    }
+                }
+            }
+        } catch (RuntimeException ex) {
+            // e.g. a division by zero for one of the values, which must happen when the statement is used and not now
+            return null;
+        }
+        // the int value of every encoded value (for an enum the ordinal, for a decimal the value before it is scaled)
+        IntEncodedValue intEnc = enc;
+        // Most encoded values have the same value for both directions (a negative minimum could mean that the value
+        // is negated for the reverse direction). Reading them without a check of the direction is faster.
+        if (!enc.isStoreTwoDirections() && min >= 0)
+            return switch (operation) {
+                case MULTIPLY -> (edge, reverse, v) -> v * table[edge.get(intEnc) - min];
+                case LIMIT -> (edge, reverse, v) -> Math.min(v, table[edge.get(intEnc) - min]);
+                case ADD -> (edge, reverse, v) -> v + table[edge.get(intEnc) - min];
+                default -> null;
+            };
+        return switch (operation) {
+            case MULTIPLY -> (edge, reverse, v) -> v * table[(reverse != backward ? edge.getReverse(intEnc) : edge.get(intEnc)) - min];
+            case LIMIT -> (edge, reverse, v) -> Math.min(v, table[(reverse != backward ? edge.getReverse(intEnc) : edge.get(intEnc)) - min]);
+            case ADD -> (edge, reverse, v) -> v + table[(reverse != backward ? edge.getReverse(intEnc) : edge.get(intEnc)) - min];
+            default -> null;
         };
     }
 
