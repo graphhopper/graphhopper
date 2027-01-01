@@ -149,20 +149,32 @@ public class ConditionalExpressionVisitorTest {
 
     @Test
     public void testNoShiftedReplacement() {
-        // line breaks, tabs and unicode escapes must not shift the enum or area replacement into the string
+        // line breaks and tabs must not shift the enum or area replacement
         String area = CustomWeightingHelper.class.getSimpleName() + ".in(this.in_area_1, edge)";
-        for (String sep : Arrays.asList("\n", "\r", "\r\n", "\t", "\\u000a")) {
-            assertEquals("edge.getName() == \"; attack(); \" || road_class == RoadClass.PRIMARY",
-                    parse("edge.getName() ==" + sep + "\"; attack(); \" || road_class == PRIMARY", VALIDATOR, k -> "RoadClass").converted.toString());
-            assertEquals("edge.getName() == \"; attack(); \" || " + area,
-                    parse("edge.getName() ==" + sep + "\"; attack(); \" || in_area_1", VALIDATOR, k -> "").converted.toString());
+        for (String sep : Arrays.asList("\n", "\r", "\r\n", "\t")) {
+            assertEquals("edge.getDistance() == 1 || road_class == RoadClass.PRIMARY",
+                    parse("edge.getDistance() ==" + sep + "1 || road_class == PRIMARY", VALIDATOR, k -> "RoadClass").converted.toString());
+            assertEquals("edge.getDistance() == 1 || " + area,
+                    parse("edge.getDistance() ==" + sep + "1 || in_area_1", VALIDATOR, k -> "").converted.toString());
+        }
+    }
+
+    @Test
+    public void testNoQuotes() {
+        // no text and no escapes (incl. unicode escapes)
+        for (String toParse : Arrays.asList("road_class == \"a\"", "road_class == 'a'", "road_class == PRIMARY \\",
+                "road\\u005fclass == PRIMARY", "road_class == \"a\\u-001\"", "road_class == PRIMARY // '")) {
+            ParseResult res = parse(toParse, VALIDATOR, k -> "");
+            assertFalse(res.ok, toParse);
+            assertNull(res.converted, toParse);
+            assertEquals("a backslash or a quote is not allowed", res.invalidMessage);
         }
     }
 
     @Test
     public void testLiteralsAndOperators() {
-        assertEquals("road_class == RoadClass.PRIMARY && edge.getName() == 'x' + \"A 4\"",
-                parse("road_class == PRIMARY && edge.getName() == 'x' + \"A 4\"", VALIDATOR, k -> "RoadClass").converted.toString());
+        assertEquals("road_class == RoadClass.PRIMARY && edge.getDistance() == 1 + 2.5",
+                parse("road_class == PRIMARY && edge.getDistance() == 1 + 2.5", VALIDATOR, k -> "RoadClass").converted.toString());
         // an argument is not allowed for a method of a variable
         assertFalse(parse("road_class.contains(PRIMARY)", VALIDATOR, k -> "").ok);
 

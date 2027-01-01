@@ -78,9 +78,7 @@ class ConditionalExpressionVisitor {
             if (isValidIdentifier(arg)) return arg;
             throw new IllegalArgumentException("'" + arg + "' not available");
         } else if (rv instanceof Java.Literal) {
-            // Emit the token as scanned. Safe for text too: the scanner only yields
-            // a closed string with inner quotes escaped. A quote written as \\u0022 ends the string like a
-            // normal quote and the rest is parsed and validated as code, i.e. same as typing the quote.
+            // a number, true, false or null, as quotes are rejected (see checkNoQuotes)
             return ((Java.Literal) rv).value;
         } else if (rv instanceof Java.UnaryOperation) {
             Java.UnaryOperation uo = (Java.UnaryOperation) rv;
@@ -138,6 +136,14 @@ class ConditionalExpressionVisitor {
     }
 
     /**
+     * No text and no escapes (also no unicode escapes): nothing the compiler could read differently than the check.
+     */
+    static void checkNoQuotes(String expression) {
+        if (expression.indexOf('\\') >= 0 || expression.indexOf('"') >= 0 || expression.indexOf('\'') >= 0)
+            throw new IllegalArgumentException("a backslash or a quote is not allowed");
+    }
+
+    /**
      * Enforce simple expressions of user input to increase security.
      *
      * @return ParseResult with ok if it is a valid and "simple" expression. It contains all guessed variables and a
@@ -148,6 +154,7 @@ class ConditionalExpressionVisitor {
         ParseResult result = new ParseResult();
         result.guessedVariables = new LinkedHashSet<>();
         try {
+            checkNoQuotes(expression);
             // no file name => message starts with "Line 1, Column 7: ..."
             Parser parser = new Parser(new Scanner(null, new StringReader(expression)));
             Java.Atom atom = parser.parseConditionalExpression();
