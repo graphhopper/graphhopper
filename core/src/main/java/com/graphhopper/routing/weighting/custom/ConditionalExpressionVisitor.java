@@ -78,9 +78,7 @@ class ConditionalExpressionVisitor {
             if (isValidIdentifier(arg)) return arg;
             throw new IllegalArgumentException("'" + arg + "' not available");
         } else if (rv instanceof Java.Literal) {
-            // Emit the token as scanned. Safe for text too: the scanner only yields
-            // a closed string with inner quotes escaped. A quote written as \\u0022 ends the string like a
-            // normal quote and the rest is parsed and validated as code, i.e. same as typing the quote.
+            // a text cannot contain a quote or a backslash (see convertQuotes), so the compiler reads it the same way
             return ((Java.Literal) rv).value;
         } else if (rv instanceof Java.UnaryOperation) {
             Java.UnaryOperation uo = (Java.UnaryOperation) rv;
@@ -137,6 +135,23 @@ class ConditionalExpressionVisitor {
     }
 
     /**
+     * A text is written with single quotes like 'A 4'. It cannot contain a quote or a backslash, i.e. there is
+     * no escape that the compiler could read differently than the check.
+     *
+     * @return the expression with the Java quotes for the texts
+     */
+    static String convertQuotes(String expression) {
+        if (expression.indexOf('\\') >= 0 || expression.indexOf('"') >= 0)
+            throw new IllegalArgumentException("a backslash or a double quote is not allowed, write a text like 'A 4'");
+        return expression.replace('\'', '"');
+    }
+
+    static void checkNoQuotes(String expression) {
+        if (expression.indexOf('\\') >= 0 || expression.indexOf('"') >= 0 || expression.indexOf('\'') >= 0)
+            throw new IllegalArgumentException("a backslash or a quote is not allowed");
+    }
+
+    /**
      * Enforce simple expressions of user input to increase security.
      *
      * @return ParseResult with ok if it is a valid and "simple" expression. It contains all guessed variables and a
@@ -148,7 +163,7 @@ class ConditionalExpressionVisitor {
         result.guessedVariables = new LinkedHashSet<>();
         try {
             // no file name => message starts with "Line 1, Column 7: ..."
-            Parser parser = new Parser(new Scanner(null, new StringReader(expression)));
+            Parser parser = new Parser(new Scanner(null, new StringReader(convertQuotes(expression))));
             Java.Atom atom = parser.parseConditionalExpression();
             // after parsing the expression the input should end (otherwise it is not "simple")
             if (parser.peek().type != TokenType.END_OF_INPUT)

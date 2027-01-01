@@ -33,7 +33,7 @@ public class ConditionalExpressionVisitorTest {
                 "{ 5}",
                 "{ 5, 7 }",
                 "Object.class",
-                "System.out.println(\"\")",
+                "System.out.println('')",
                 "something.newInstance()",
                 "e.getClass ( )",
                 "edge.getDistance()*7/*test",
@@ -101,7 +101,7 @@ public class ConditionalExpressionVisitorTest {
         assertEquals("[edge]", result.guessedVariables.toString());
 
         // chained calls are not supported and the message must state a reason
-        result = parse("edge.getName().contains(\"A 4\")", validVariable, k -> "");
+        result = parse("edge.getName().contains('A 4')", validVariable, k -> "");
         assertFalse(result.ok);
         assertTrue(result.guessedVariables.isEmpty());
         assertEquals("contains is an illegal method in a conditional expression", result.invalidMessage);
@@ -157,20 +157,41 @@ public class ConditionalExpressionVisitorTest {
 
     @Test
     public void testNoShiftedReplacement() {
-        // line breaks, tabs and unicode escapes must not shift the enum or area replacement into the string
+        // line breaks and tabs must not shift the enum or area replacement into the string
         String area = CustomWeightingHelper.class.getSimpleName() + ".in(this.in_area_1, edge)";
-        for (String sep : Arrays.asList("\n", "\r", "\r\n", "\t", "\\u000a")) {
+        for (String sep : Arrays.asList("\n", "\r", "\r\n", "\t")) {
             assertEquals("street_name.equals(\"; attack(); \") || road_class == RoadClass.PRIMARY",
-                    parse("street_name.equals(" + sep + "\"; attack(); \") || road_class == PRIMARY", VALIDATOR, k -> "RoadClass").converted);
+                    parse("street_name.equals(" + sep + "'; attack(); ') || road_class == PRIMARY", VALIDATOR, k -> "RoadClass").converted);
             assertEquals("street_name.equals(\"; attack(); \") || " + area,
-                    parse("street_name.equals(" + sep + "\"; attack(); \") || in_area_1", VALIDATOR, k -> "").converted);
+                    parse("street_name.equals(" + sep + "'; attack(); ') || in_area_1", VALIDATOR, k -> "").converted);
+        }
+    }
+
+    @Test
+    public void testQuotes() {
+        assertEquals("street_name.equals(\"A 4\")", parse("street_name.equals('A 4')", VALIDATOR, k -> "").converted);
+        assertEquals("street_name.contains(\"\")", parse("street_name.contains('')", VALIDATOR, k -> "").converted);
+        // a text has no escapes: no backslash (incl. unicode escapes) and no double quote, neither in a text nor elsewhere
+        for (String toParse : Arrays.asList("street_name.equals(\"A 4\")", "street_name.equals('a\\u0041')",
+                "street_name.equals('a\\'')", "street_name.equals('a\\n')", "street\\u005fname.equals('a')",
+                "street_name.equals('a\\u-001')", "street_name.equals('a') \\", "street_name.equals('a\"b')")) {
+            ParseResult res = parse(toParse, VALIDATOR, k -> "");
+            assertFalse(res.ok, toParse);
+            assertNull(res.converted, toParse);
+            assertTrue(res.invalidMessage.startsWith("a backslash or a double quote is not allowed"), res.invalidMessage);
+        }
+        // a quote within a text ends it
+        for (String toParse : Arrays.asList("street_name.equals('a'b')", "street_name.equals('a)", "street_name.equals(a')")) {
+            ParseResult res = parse(toParse, VALIDATOR, k -> "");
+            assertFalse(res.ok, toParse);
+            assertNull(res.converted, toParse);
         }
     }
 
     @Test
     public void testLiteralsAndOperators() {
-        assertEquals("road_class == RoadClass.PRIMARY && prev_street_name.equals('x' + \"A 4\")",
-                parse("road_class == PRIMARY && prev_street_name.equals('x' + \"A 4\")", VALIDATOR, k -> "RoadClass").converted);
+        assertEquals("road_class == RoadClass.PRIMARY && prev_street_name.equals(\"x\" + \"A 4\")",
+                parse("road_class == PRIMARY && prev_street_name.equals('x' + 'A 4')", VALIDATOR, k -> "RoadClass").converted);
         assertTrue(parse("prev_street_name.equals(street_name)", VALIDATOR, k -> "").ok);
 
         // enum value is validated too

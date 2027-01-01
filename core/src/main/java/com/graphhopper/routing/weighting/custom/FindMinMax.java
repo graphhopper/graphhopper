@@ -140,7 +140,7 @@ public class FindMinMax {
      */
     private static Integer conditionDirection(String condition, String variable) {
         try {
-            Parser parser = new Parser(new Scanner("ignore", new StringReader(condition)));
+            Parser parser = new Parser(new Scanner("ignore", new StringReader(ConditionalExpressionVisitor.convertQuotes(condition))));
             Java.Atom atom = parser.parseConditionalExpression();
             if (parser.peek().type != TokenType.END_OF_INPUT) return null;
             return direction(atom.toRvalueOrCompileException(), variable);

@@ -420,6 +420,7 @@ class CustomModelParserTest {
         CustomModel customModel = new CustomModel();
         customModel.addToSpeed(If("true", LIMIT, "100"));
         customModel.addToTurnPenalty(If("prev_street_name.equals(street_name)", ADD, "100"));
+        customModel.addToTurnPenalty(If("street_name.contains('Oak')", ADD, "10"));
         CustomWeighting.TurnPenaltyMapping turnPenaltyMapping = CustomModelParser.createWeightingConfig(customModel, encodingManager).
                 getTurnPenaltyMapping();
 
@@ -429,7 +430,7 @@ class CustomModelParserTest {
         EdgeIteratorState edge3 = graph.edge(2, 3).setDistance(100).setKeyValues(Map.of(STREET_NAME, new KVStorage.KValue("Oak Ave")));
 
         assertEquals(100, turnPenaltyMapping.get(graph, graph.getEdgeAccess(), edge1.getEdge(), 1, edge2.getEdge()));
-        assertEquals(0, turnPenaltyMapping.get(graph, graph.getEdgeAccess(), edge2.getEdge(), 2, edge3.getEdge()));
+        assertEquals(10, turnPenaltyMapping.get(graph, graph.getEdgeAccess(), edge2.getEdge(), 2, edge3.getEdge()));
     }
 
     @Test

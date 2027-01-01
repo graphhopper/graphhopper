@@ -113,6 +113,7 @@ public class ValueExpressionVisitor {
         result.guessedVariables = new LinkedHashSet<>();
         result.operators = new LinkedHashSet<>();
         try {
+            ConditionalExpressionVisitor.checkNoQuotes(expression);
             // no file name => message starts with "Line 1, Column 7: ..."
             Parser parser = new Parser(new Scanner(null, new StringReader(expression)));
             Java.Atom atom = parser.parseConditionalExpression();
