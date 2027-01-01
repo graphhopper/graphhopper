@@ -305,7 +305,9 @@ class CustomModelParserTest {
         customModel3.addToSpeed(Else(MULTIPLY, "road_class"));
         ret = assertThrows(IllegalArgumentException.class,
                 () -> CustomModelParser.createWeightingConfig(customModel3, encodingManager));
-        assertTrue(ret.getMessage().contains("Binary numeric promotion not possible on types \"double\" and \"com.graphhopper.routing.ev.RoadClass\""), ret.getMessage());
+        assertTrue(ret.getMessage().contains(CustomModelParser.isUseJanino()
+                ? "Binary numeric promotion not possible on types \"double\" and \"com.graphhopper.routing.ev.RoadClass\""
+                : "the value must be a number: road_class"), ret.getMessage());
     }
 
     @Test

@@ -51,6 +51,12 @@ public class CustomModelParser {
     static final String STREET_NAME = "street_name";
     static final String EDGE = "edge";
     static final String PARAM_PREFIX = "p_";
+    /**
+     * Set this system property to "janino" to create the weighting from Java code that is generated and compiled
+     * with Janino. The default "closure" creates no code, see {@link ClosureBackend}.
+     */
+    public static final String BACKEND_PROPERTY = "graphhopper.custom_weighting.backend";
+    private static volatile boolean useJanino = "janino".equalsIgnoreCase(System.getProperty(BACKEND_PROPERTY, "closure"));
     private static final boolean JANINO_DEBUG = Boolean.getBoolean(Scanner.SYSTEM_PROPERTY_SOURCE_DEBUGGING_ENABLE);
     private static final String SCRIPT_FILE_DIR = System.getProperty(Scanner.SYSTEM_PROPERTY_SOURCE_DEBUGGING_DIR, "./src/main/java/com/graphhopper/routing/weighting/custom");
 
@@ -75,6 +81,17 @@ public class CustomModelParser {
         // utility class
     }
 
+    public static boolean isUseJanino() {
+        return useJanino;
+    }
+
+    /**
+     * Call this only on startup, before a weighting is created.
+     */
+    public static void setUseJanino(boolean useJanino) {
+        CustomModelParser.useJanino = useJanino;
+    }
+
     /**
      * This method creates a weighting from a CustomModel that must limit the speed. Either as an
      * unconditional statement <code>{ "if": "true", "limit_to": "car_average_speed" }<code/> or as
@@ -95,6 +112,7 @@ public class CustomModelParser {
     public static CustomWeighting.Config createWeightingConfig(CustomModel customModel, EncodedValueLookup lookup) {
         // outside of the class cache as the parameter values change without changing the class
         checkParameterDefinitions(customModel, lookup);
+        if (!useJanino) return ClosureBackend.createWeightingConfig(customModel, lookup);
         String key = customModel.createClassKey();
         Class<?> clazz = customModel.isInternal() ? INTERNAL_CACHE.get(key) : null;
         if (CACHE_SIZE > 0 && clazz == null)
@@ -226,7 +244,7 @@ public class CustomModelParser {
      * The first group under 'speed' must set the speed unconditionally via 'limit_to': a single 'if true'
      * statement or an if/else group. The statement can also be a block whose first group fulfills this again.
      */
-    private static void checkFirstGroupSetsSpeed(List<Statement> statements) {
+    static void checkFirstGroupSetsSpeed(List<Statement> statements) {
         if (statements.isEmpty())
             throw new IllegalArgumentException("At least one initial statement under 'speed' is required.");
         List<Statement> firstGroup = splitIntoGroup(statements).get(0);
@@ -311,8 +329,19 @@ public class CustomModelParser {
                     findVariablesForEncodedValuesString(statement.doBlock(), nameValidator, classHelper);
                 } else {
                     // ignore potential problems; collect only variables in this step
-                    ConditionalExpressionVisitor.parse(statement.condition(), nameValidator, classHelper);
-                    ValueExpressionVisitor.parse(statement.value(), nameValidator);
+                    if (useJanino) {
+                        ConditionalExpressionVisitor.parse(statement.condition(), nameValidator, classHelper);
+                        ValueExpressionVisitor.parse(statement.value(), nameValidator);
+                    } else {
+                        try {
+                            ClosureBackend.findConditionVariables(Expr.parse(statement.condition()), nameValidator, new HashSet<>());
+                        } catch (IllegalArgumentException ignore) {
+                        }
+                        try {
+                            ClosureBackend.findValueVariables(Expr.parse(statement.value()), nameValidator, new HashSet<>());
+                        } catch (IllegalArgumentException ignore) {
+                        }
+                    }
                 }
             }
         }
@@ -674,7 +703,7 @@ public class CustomModelParser {
                 parseBlockStatements();
     }
 
-    private static Function<String, EncodedValue> createSimplifiedLookup(EncodedValueLookup lookup) {
+    static Function<String, EncodedValue> createSimplifiedLookup(EncodedValueLookup lookup) {
         return key -> {
             if (key.equals(STREET_NAME) || key.equals(PREV_PREFIX + STREET_NAME))
                 return null;

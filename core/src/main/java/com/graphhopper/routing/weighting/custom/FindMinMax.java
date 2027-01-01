@@ -110,10 +110,10 @@ public class FindMinMax {
             // for speed and priority a smaller value means a larger weight, so the value must not increase
             if (pattern.matcher(statement.value()).find()) {
                 // findMinMax evaluates an encoded value only at its endpoints and misses interior extremes of a non-monotone expression
-                if (ValueExpressionVisitor.containsEncodedValue(statement.value(), newParams, lookup))
+                if (containsEncodedValue(statement.value(), newParams, lookup))
                     throw cannotChange(name, oldValue, newValue, "the value '" + statement.value() + "' uses an encoded value");
-                if (ValueExpressionVisitor.findMinMax(statement.value(), newParams, lookup).max
-                        > ValueExpressionVisitor.findMinMax(statement.value(), oldParams, lookup).min)
+                if (valueMinMax(statement.value(), newParams, lookup).max
+                        > valueMinMax(statement.value(), oldParams, lookup).min)
                     throw cannotChange(name, oldValue, newValue, "the value '" + statement.value() + "' could increase");
             }
             if (pattern.matcher(statement.condition()).find()) {
@@ -125,9 +125,9 @@ public class FindMinMax {
                         throw cannotChange(name, oldValue, newValue, "the condition '" + statement.condition() + "' would apply to fewer edges");
                     // applying to more edges increases the weight no matter which branch they were in
                     // before, but only when the statement blocks them, i.e. sets speed or priority to 0
-                    if (ValueExpressionVisitor.containsEncodedValue(statement.value(), newParams, lookup)
-                            || ValueExpressionVisitor.findMinMax(statement.value(), newParams, lookup).max > 0
-                            || ValueExpressionVisitor.findMinMax(statement.value(), oldParams, lookup).max > 0)
+                    if (containsEncodedValue(statement.value(), newParams, lookup)
+                            || valueMinMax(statement.value(), newParams, lookup).max > 0
+                            || valueMinMax(statement.value(), oldParams, lookup).max > 0)
                         throw cannotChange(name, oldValue, newValue, "a parameter in a condition is only supported for blocking statements (value 0)");
                 }
             }
@@ -139,6 +139,7 @@ public class FindMinMax {
      * to more edges when it decreases, 0 if it does not depend on the variable and null if unknown
      */
     private static Integer conditionDirection(String condition, String variable) {
+        if (!CustomModelParser.isUseJanino()) return ClosureBackend.conditionDirection(condition, variable);
         try {
             Parser parser = new Parser(new Scanner("ignore", new StringReader(condition)));
             Java.Atom atom = parser.parseConditionalExpression();
@@ -184,6 +185,14 @@ public class FindMinMax {
         return null;
     }
 
+    private static MinMax valueMinMax(String value, Map<String, CustomModel.Parameter> parameters, EncodedValueLookup lookup) {
+        return CustomModelParser.isUseJanino() ? ValueExpressionVisitor.findMinMax(value, parameters, lookup) : ClosureBackend.findMinMax(value, parameters, lookup);
+    }
+
+    private static boolean containsEncodedValue(String value, Map<String, CustomModel.Parameter> parameters, EncodedValueLookup lookup) {
+        return CustomModelParser.isUseJanino() ? ValueExpressionVisitor.containsEncodedValue(value, parameters, lookup) : ClosureBackend.containsEncodedValue(value, parameters, lookup);
+    }
+
     private static boolean isZero(Integer direction) {
         return direction != null && direction == 0;
     }
@@ -200,7 +209,7 @@ public class FindMinMax {
                 // a non-negative add increases the speed and so decreases the weight
                 throw new IllegalArgumentException("CustomModel in query must not use 'add'");
             } else if (statement.operation() == Statement.Op.MULTIPLY) {
-                MinMax minMax = ValueExpressionVisitor.findMinMax(statement.value(), parameters, lookup);
+                MinMax minMax = valueMinMax(statement.value(), parameters, lookup);
                 if (minMax.max > 1)
                     throw new IllegalArgumentException("maximum of value '" + statement.value() + "' cannot be larger than 1, but was: " + minMax.max);
                 else if (minMax.min < 0)
@@ -230,7 +239,7 @@ public class FindMinMax {
                 for (List<Statement> subGroup : CustomModelParser.splitIntoGroup(first.doBlock())) findMinMaxForGroup(minMax, subGroup, parameters, lookup);
                 return;
             } else {
-                minMaxGroup = first.operation().apply(minMax, ValueExpressionVisitor.findMinMax(first.value(), parameters, lookup));
+                minMaxGroup = first.operation().apply(minMax, valueMinMax(first.value(), parameters, lookup));
                 if (minMaxGroup.max < 0)
                     throw new IllegalArgumentException("statement resulted in negative value: " + first);
             }
@@ -244,7 +253,7 @@ public class FindMinMax {
                     tmp = new MinMax(minMax.min, minMax.max);
                     for (List<Statement> subGroup : CustomModelParser.splitIntoGroup(s.doBlock())) findMinMaxForGroup(tmp, subGroup, parameters, lookup);
                 } else {
-                    tmp = s.operation().apply(minMax, ValueExpressionVisitor.findMinMax(s.value(), parameters, lookup));
+                    tmp = s.operation().apply(minMax, valueMinMax(s.value(), parameters, lookup));
                     if (tmp.max < 0)
                         throw new IllegalArgumentException("statement resulted in negative value: " + s);
                 }
