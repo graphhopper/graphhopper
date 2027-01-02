@@ -1,5 +1,6 @@
 ### 12.0 [not yet released]
 
+- surface=bricks and surface=brick are now PAVING_STONES instead of OTHER (requires reimport), see #3481
 - custom model: a text in a condition is written with single quotes like street_name.contains('A 4'); a backslash or a double quote is rejected (no escapes, also no unicode escapes), a value accepts no quote at all
 - pmtiles elevation is stored in 0.5m (the precision of zoom 12 terrain tiles) instead of 1m, the cached files are now named <id>_<zoom>_v2.tile, older .tile files can be removed
 - breaking: mtb_access and racingbike_access were removed, use bike_access, see config-migration-11-12.md. barrier=kissing_gate, stile and turnstile no longer block bike_access, bike.json and racingbike.json block them via barrier == STILE instead (add barrier to graph.encoded_values)

@@ -47,6 +47,8 @@ public enum Surface {
         SURFACE_MAP.put("metal", PAVED);
         SURFACE_MAP.put("metal_grid", PAVED);
         SURFACE_MAP.put("chipseal", PAVED);
+        SURFACE_MAP.put("bricks", PAVING_STONES);
+        SURFACE_MAP.put("brick", PAVING_STONES);
         SURFACE_MAP.put("sett", COBBLESTONE);
         SURFACE_MAP.put("unhewn_cobblestone", COBBLESTONE);
         SURFACE_MAP.put("earth", DIRT);
