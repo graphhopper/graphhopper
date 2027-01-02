@@ -91,11 +91,12 @@ public class ClosureBackendTest {
 
     private CustomWeighting.Config create(CustomModel model, boolean janino) {
         CustomModelParser.setUseJanino(janino);
-        CustomModelParser.setUseClassFile(!janino && useClassFile());
+        boolean classFileBefore = CustomModelParser.isUseClassFile();
+        CustomModelParser.setUseClassFile(useClassFile());
         try {
             return CustomModelParser.createWeightingConfig(model, em);
         } finally {
-            CustomModelParser.setUseClassFile(false);
+            CustomModelParser.setUseClassFile(classFileBefore);
         }
     }
 
