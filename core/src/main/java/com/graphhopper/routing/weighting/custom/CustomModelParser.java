@@ -57,6 +57,8 @@ public class CustomModelParser {
      */
     public static final String BACKEND_PROPERTY = "graphhopper.custom_weighting.backend";
     private static volatile boolean useJanino = "janino".equalsIgnoreCase(System.getProperty(BACKEND_PROPERTY, "closure"));
+    // "classfile" creates a class like Janino, but writes the bytecode directly, see ClassFileBackend
+    private static volatile boolean useClassFile = "classfile".equalsIgnoreCase(System.getProperty(BACKEND_PROPERTY, "closure"));
     private static final boolean JANINO_DEBUG = Boolean.getBoolean(Scanner.SYSTEM_PROPERTY_SOURCE_DEBUGGING_ENABLE);
     private static final String SCRIPT_FILE_DIR = System.getProperty(Scanner.SYSTEM_PROPERTY_SOURCE_DEBUGGING_DIR, "./src/main/java/com/graphhopper/routing/weighting/custom");
 
@@ -79,6 +81,10 @@ public class CustomModelParser {
 
     private CustomModelParser() {
         // utility class
+    }
+
+    public static void setUseClassFile(boolean useClassFile) {
+        CustomModelParser.useClassFile = useClassFile;
     }
 
     public static boolean isUseJanino() {
@@ -112,6 +118,7 @@ public class CustomModelParser {
     public static CustomWeighting.Config createWeightingConfig(CustomModel customModel, EncodedValueLookup lookup) {
         // outside of the class cache as the parameter values change without changing the class
         checkParameterDefinitions(customModel, lookup);
+        if (useClassFile) return ClassFileBackend.createWeightingConfig(customModel, lookup);
         if (!useJanino) return ClosureBackend.createWeightingConfig(customModel, lookup);
         String key = customModel.createClassKey();
         Class<?> clazz = customModel.isInternal() ? INTERNAL_CACHE.get(key) : null;

@@ -82,9 +82,21 @@ public class ClosureBackendTest {
         CustomModelParser.setUseJanino(janinoBefore);
     }
 
+    /**
+     * @return true if the backend that is compared with Janino is the class file backend instead of the closure backend
+     */
+    protected boolean useClassFile() {
+        return false;
+    }
+
     private CustomWeighting.Config create(CustomModel model, boolean janino) {
         CustomModelParser.setUseJanino(janino);
-        return CustomModelParser.createWeightingConfig(model, em);
+        CustomModelParser.setUseClassFile(!janino && useClassFile());
+        try {
+            return CustomModelParser.createWeightingConfig(model, em);
+        } finally {
+            CustomModelParser.setUseClassFile(false);
+        }
     }
 
     private void assertSame(CustomModel model) {
